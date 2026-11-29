@@ -105,10 +105,10 @@ RSpec.describe Plurimath::Math do
   end
 
   describe ".render" do
-    it "raises RenderingUnavailable when lasem is unavailable" do
-      allow(Plurimath::Math::Renderer).to receive(:available?).and_return(false)
+    it "raises RenderingUnavailable when logifos is unavailable" do
+      allow(Plurimath::Math::Renderer::Logifos).to receive_messages(available?: false, load_error: nil)
       expect { described_class.render("sum", "asciimath", format: :svg) }
-        .to raise_error(Plurimath::Errors::RenderingUnavailable, /lasem-doctor/)
+        .to raise_error(Plurimath::Errors::RenderingUnavailable, /logifos native library/)
     end
 
     it "raises UnsupportedRenderFormat for an unsupported format" do

@@ -48,7 +48,7 @@ module MeasureOptionalStages
     "catalog_documentation" => %r{/plurimath/(?:documentation|symbol_documentation)/catalog_methods\.rb$},
     "formatter" => %r{/plurimath/(?:formatter(?:/|\.rb$)|number_formatter\.rb$)},
     "renderer" => %r{/plurimath/math/renderer\.rb$},
-    "native_backend" => %r{/(?:lasem\.rb|lasem/[^/]+\.(?:so|bundle|dll))$},
+    "native_backend" => %r{/(?:logifos\.rb|logifos/[^/]+\.(?:so|bundle|dll))$},
     "intent_processing" => %r{/plurimath/math/formula/intent_processing\.rb$},
   }.freeze
   ALLOWED = {
