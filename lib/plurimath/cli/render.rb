@@ -16,10 +16,12 @@ module Plurimath
         # Parse first: a malformed formula's diagnostics outrank the engine
         # inputs' absence.
         formula = Plurimath::Math.parse(text, options[:input_format])
-        warn_and_exit(
-          "logifos rendering needs a native library and a math font: pass " \
-          "--library-path and --font, or set LOGIFOS_LIBRARY_PATH and LOGIFOS_FONT",
-        ) unless logifos_inputs
+        unless logifos_inputs
+          warn_and_exit(
+            "logifos rendering needs a native library and a math font: pass " \
+            "--library-path and --font, or set LOGIFOS_LIBRARY_PATH and LOGIFOS_FONT",
+          )
+        end
         write_render_output(
           formula.render(format: render_format(output_path), **render_options),
           output_path,
@@ -56,8 +58,8 @@ module Plurimath
       # environment. nil when either is absent — the caller exits with the
       # guidance instead of crashing inside the engine.
       def logifos_inputs
-        library = options[:library_path] || ENV["LOGIFOS_LIBRARY_PATH"]
-        font = options[:font] || ENV["LOGIFOS_FONT"]
+        library = options[:library_path] || ENV.fetch("LOGIFOS_LIBRARY_PATH", nil)
+        font = options[:font] || ENV.fetch("LOGIFOS_FONT", nil)
         return nil unless library && font
 
         require "logifos"

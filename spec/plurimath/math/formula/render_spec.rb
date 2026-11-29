@@ -46,13 +46,13 @@ RSpec.describe Plurimath::Math::Formula do
     end
 
     context "with a real native logifos backend",
-            if: ENV["LOGIFOS_LIBRARY_PATH"] && ENV["LOGIFOS_FONT"] do
+            if: ENV.fetch("LOGIFOS_LIBRARY_PATH", nil) && ENV.fetch("LOGIFOS_FONT", nil) do
       it "produces a non-empty SVG string" do
         out = formula.render(
           format: :svg,
-          library_path: ENV["LOGIFOS_LIBRARY_PATH"],
+          library_path: ENV.fetch("LOGIFOS_LIBRARY_PATH", nil),
           fonts: [Logifos::NativeRuntime.font(
-            id: "stix", bytes: File.binread(ENV["LOGIFOS_FONT"]),
+            id: "stix", bytes: File.binread(ENV.fetch("LOGIFOS_FONT", nil)),
           )],
         )
         expect(out).to be_a(String)

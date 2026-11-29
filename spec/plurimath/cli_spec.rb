@@ -97,7 +97,7 @@ RSpec.describe Plurimath::Cli do
         allow(Plurimath::Math::Renderer).to receive(:available?).and_return(false)
       end
 
-      after { File.delete(font_path) if File.exist?(font_path) }
+      after { FileUtils.rm_f(font_path) }
 
       it "exits with the logifos guidance" do
         expect do

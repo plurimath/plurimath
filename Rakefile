@@ -125,8 +125,8 @@ namespace :render do
     require "logifos"
     engines = {
       logifos: {
-        library_path: ENV["LOGIFOS_LIBRARY_PATH"],
-        fonts: [Logifos::NativeRuntime.font(id: "stix", bytes: File.binread(ENV["LOGIFOS_FONT"]))],
+        library_path: ENV.fetch("LOGIFOS_LIBRARY_PATH", nil),
+        fonts: [Logifos::NativeRuntime.font(id: "stix", bytes: File.binread(ENV.fetch("LOGIFOS_FONT", nil)))],
       },
     }
 
