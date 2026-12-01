@@ -25,7 +25,25 @@ module Plurimath
         "relation1/lt" => Math::Symbols::Less,
         "relation1/geq" => Math::Symbols::Geq,
         "relation1/leq" => Math::Symbols::Leq,
+        "logic1/and" => Math::Symbols::Land,
+        "logic1/or" => Math::Symbols::Lor,
+        "logic1/xor" => Math::Symbols::Veebar,
+        "logic1/implies" => Math::Symbols::UpcaseRightarrow,
       }.freeze
+
+      # logic1 constants: the truth values the Evaluator reads from top/bot.
+      LOGIC_CONSTANTS = {
+        "true" => Math::Symbols::Top,
+        "false" => Math::Symbols::Bot,
+      }.freeze
+
+      # arith1/sum and arith1/product fold a lambda over an integer interval.
+      ITERATIONS = {
+        "arith1/sum" => Math::Function::Sum,
+        "arith1/product" => Math::Function::Prod,
+      }.freeze
+
+      INTEGER_OPERATIONS = %w[arith1/root integer1/quotient integer1/remainder].freeze
 
       UNARY_FUNCTIONS = {
         "arith1/abs" => Math::Function::Abs,
@@ -69,9 +87,11 @@ module Plurimath
 
           Math::Number.new(value.to_s)
         when ::Openmath::V2::Oms, ::Openmath::V3::Oms
-          if node.cd == "nums1" && node.name == "pi" &&
-              (node.cdbase.nil? || node.cdbase.delete_suffix("/") == "http://www.openmath.org/cd")
+          standard = node.cdbase.nil? || node.cdbase.delete_suffix("/") == "http://www.openmath.org/cd"
+          if node.cd == "nums1" && node.name == "pi" && standard
             Math::Symbols::Pi.new
+          elsif node.cd == "logic1" && LOGIC_CONSTANTS.key?(node.name) && standard
+            LOGIC_CONSTANTS.fetch(node.name).new
           else
             Symbol.new(node.name, cd: node.cd, cdbase: node.cdbase)
           end
@@ -97,6 +117,18 @@ module Plurimath
         raise UnsupportedError.new(node.to_xml, :openmath)
       end
 
+      def integer_operation(key, operands)
+        case key
+        when "arith1/root"
+          # arith1/root(x, n): the n-th root of x; Root takes (index, radicand).
+          Math::Function::Root.new(operands.last, operands.first)
+        when "integer1/quotient"
+          Math::Function::Floor.new(Math::Function::Frac.new(*operands))
+        else
+          Math::Function::Mod.new(*operands)
+        end
+      end
+
       def application(node)
         children = ::Openmath::Evaluation::Evaluator.ordered_children(node)
         operator = children.first
@@ -105,24 +137,23 @@ module Plurimath
         end
 
         key = "#{operator.cd}/#{operator.name}"
-        unless ::Openmath::Evaluation::BindingTable.default.lookup(operator.cd, operator.name)
-          raise UnsupportedError.new(key, :openmath)
-        end
-        if operator.cdbase && operator.cdbase.delete_suffix("/") != "http://www.openmath.org/cd"
-          raise UnsupportedError.new(key, :openmath)
-        end
+        check_binding(operator, key)
+        # The pmquant quantity constructors evaluate from the retained
+        # OpenMath source (Formula#evaluate); the node keeps the application
+        # and refuses every presentation, like any unbound CD symbol.
+        return Semantic.new(node.to_xml) if operator.cd == "pmquant"
+
+        return based_integer(node, children.drop(1)) if key == "nums1/based_integer"
+        return iteration(key, children.drop(1)) if ITERATIONS.key?(key)
 
         operands = children.drop(1).map { |child| operand(child) }
-        arity = case key
-                when "arith1/unary_minus", "nums1/integer", *UNARY_FUNCTIONS.keys then 1
-                when "arith1/plus", "arith1/times", "arith1/max", "arith1/min" then 1..Float::INFINITY
-                else 2
-                end
-        raise UnsupportedError.new(key, :openmath) unless arity === operands.size
+        raise UnsupportedError.new(key, :openmath) unless arity(key) === operands.size
 
         case key
         when "arith1/unary_minus"
           Math::Formula.new([Math::Symbols::Minus.new, operands.first])
+        when "logic1/not"
+          Math::Formula.new([Math::Symbols::Lnot.new, operands.first])
         when "arith1/power"
           Math::Function::Power.new(*operands)
         when "nums1/integer"
@@ -133,6 +164,8 @@ module Plurimath
           operands.first
         when "nums1/rational"
           Math::Function::Frac.new(*operands)
+        when *INTEGER_OPERATIONS
+          integer_operation(key, operands)
         when *UNARY_FUNCTIONS.keys
           UNARY_FUNCTIONS.fetch(key).new(operands.first)
         when "arith1/max", "arith1/min"
@@ -151,6 +184,90 @@ module Plurimath
             index.zero? ? [item] : [infix.new, item]
           end)
         end
+      end
+
+      # nums1/based_integer(base, digits): the integer the digit string
+      # spells in the base (2..36), converted to its decimal literal.
+      def based_integer(node, arguments)
+        raise UnsupportedError.new("nums1/based_integer", :openmath) unless arguments.size == 2
+
+        base, digits = arguments
+        unless base.is_a?(::Openmath::V2::Omi) || base.is_a?(::Openmath::V3::Omi)
+          raise UnsupportedError.new(node.to_s, :openmath)
+        end
+        unless digits.is_a?(::Openmath::V2::Omstr) || digits.is_a?(::Openmath::V3::Omstr)
+          raise UnsupportedError.new(node.to_s, :openmath)
+        end
+
+        radix = convert(base).value.to_i
+        text = digits.value.join.strip
+        unless radix.between?(2, 36) && text.match?(/\A[+-]?[0-9a-z]+\z/i)
+          raise UnsupportedError.new(node.to_s, :openmath)
+        end
+
+        Math::Number.new(Integer(text, radix).to_s)
+      rescue ArgumentError
+        raise UnsupportedError.new(node.to_s, :openmath)
+      end
+
+      # arith1/sum(interval1/interval(a, b), lambda(i, body)): the bounded
+      # Sum/Prod the numeric evaluator iterates. Other domains refuse.
+      def iteration(key, arguments)
+        raise UnsupportedError.new(key, :openmath) unless arguments.size == 2
+
+        domain, closure = arguments
+        unless domain.is_a?(::Openmath::V2::Oma) || domain.is_a?(::Openmath::V3::Oma)
+          raise UnsupportedError.new(key, :openmath)
+        end
+
+        head, low, high, *extra = ::Openmath::Evaluation::Evaluator.ordered_children(domain)
+        unless head.respond_to?(:cd) && head.cd == "interval1" && head.name == "interval" &&
+            high && extra.empty?
+          raise UnsupportedError.new(key, :openmath)
+        end
+
+        check_binding(head, "interval1/interval")
+        name, body = lambda_parts(closure, key)
+        lower = Math::Formula.new([Math::Symbols::Symbol.new(name), Math::Symbols::Equal.new, convert(low)])
+        ITERATIONS.fetch(key).new(lower, convert(high), convert(body))
+      end
+
+      def lambda_parts(node, key)
+        unless node.is_a?(::Openmath::V2::Ombind) || node.is_a?(::Openmath::V3::Ombind)
+          raise UnsupportedError.new(key, :openmath)
+        end
+
+        binder = node.oms_value.first
+        variables = node.ombvar_value.first
+        body = ::Openmath::Evaluation::Evaluator.ordered_children(node).drop(2)
+        names = variables ? ::Openmath::Evaluation::Evaluator.ordered_children(variables) : []
+        unless binder&.cd == "fns1" && binder.name == "lambda" && body.size == 1 &&
+            names.size == 1 && (names.first.is_a?(::Openmath::V2::Omv) || names.first.is_a?(::Openmath::V3::Omv))
+          raise UnsupportedError.new(key, :openmath)
+        end
+
+        [names.first.name, body.first]
+      end
+
+      def arity(key)
+        case key
+        when "arith1/unary_minus", "nums1/integer", "logic1/not", *UNARY_FUNCTIONS.keys then 1
+        when "logic1/and", "logic1/or", "logic1/xor" then 2..Float::INFINITY
+        when "arith1/plus", "arith1/times", "arith1/max", "arith1/min" then 1..Float::INFINITY
+        else 2
+        end
+      end
+
+      def check_binding(operator, key)
+        unless ::Openmath::Evaluation::BindingTable.default.lookup(operator.cd, operator.name)
+          raise UnsupportedError.new(key, :openmath)
+        end
+
+        base = operator.cdbase&.delete_suffix("/")
+        return if base.nil? || base == "http://www.openmath.org/cd"
+        return if operator.cd == "pmquant" && base == "http://www.plurimath.org/cd"
+
+        raise UnsupportedError.new(key, :openmath)
       end
 
       def operand(node)

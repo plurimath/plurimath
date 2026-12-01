@@ -106,8 +106,8 @@ def write_intent_doc_file(file)
 end
 
 namespace :render do
-  desc "A/B the shared mathml corpus through the render engines " \
-       "(rake render:ab[CORPUS_DIR,OUT_DIR]; logifos via LOGIFOS_LIBRARY_PATH/LOGIFOS_FONT)"
+  desc "Grade the shared mathml corpus through the logifos engine " \
+       "(rake render:ab[CORPUS_DIR,OUT_DIR]; requires LOGIFOS_LIBRARY_PATH/LOGIFOS_FONT)"
   task :ab, [:corpus, :out] do |_task, args|
     require "yaml"
     require "json"
@@ -117,16 +117,18 @@ namespace :render do
       File.expand_path("../plurimath-testsuite/stages/mathml", __dir__)
     out = args[:out] || "tmp/render-ab"
     raise "corpus not found: #{corpus}" unless File.directory?(corpus)
+    unless ENV["LOGIFOS_LIBRARY_PATH"] && ENV["LOGIFOS_FONT"]
+      raise "set LOGIFOS_LIBRARY_PATH and LOGIFOS_FONT to grade through logifos"
+    end
 
     FileUtils.mkdir_p(out)
-    engines = { lasem: {} }
-    if ENV["LOGIFOS_LIBRARY_PATH"] && ENV["LOGIFOS_FONT"]
-      require "logifos"
-      engines[:logifos] = {
-        library_path: ENV["LOGIFOS_LIBRARY_PATH"],
-        fonts: [Logifos::NativeRuntime.font(id: "stix", bytes: File.binread(ENV["LOGIFOS_FONT"]))],
-      }
-    end
+    require "logifos"
+    engines = {
+      logifos: {
+        library_path: ENV.fetch("LOGIFOS_LIBRARY_PATH", nil),
+        fonts: [Logifos::NativeRuntime.font(id: "stix", bytes: File.binread(ENV.fetch("LOGIFOS_FONT", nil)))],
+      },
+    }
 
     cases = render_ab_cases(corpus)
     raise "no corpus cases under #{corpus}" if cases.empty?

@@ -13,11 +13,19 @@ module Plurimath
 
         output_path = options[:output]
         configure_xml_engine(options[:input_format], "mathml")
-        bytes = Plurimath::Math.render(
-          text, options[:input_format],
-          format: render_format(output_path), **render_options
+        # Parse first: a malformed formula's diagnostics outrank the engine
+        # inputs' absence.
+        formula = Plurimath::Math.parse(text, options[:input_format])
+        unless logifos_inputs
+          warn_and_exit(
+            "logifos rendering needs a native library and a math font: pass " \
+            "--library-path and --font, or set LOGIFOS_LIBRARY_PATH and LOGIFOS_FONT",
+          )
+        end
+        write_render_output(
+          formula.render(format: render_format(output_path), **render_options),
+          output_path,
         )
-        write_render_output(bytes, output_path)
       rescue Plurimath::Error => e
         warn_and_exit(e.message)
       end
@@ -46,18 +54,27 @@ module Plurimath
         :svg
       end
 
-      # Keyword options forwarded to Plurimath::Math.render. --display-style is
-      # passed only when given, so the formula's own display style is honored by
-      # default; nil-valued numeric options are dropped.
+      # The logifos engine's required inputs: the CLI options, else the
+      # environment. nil when either is absent — the caller exits with the
+      # guidance instead of crashing inside the engine.
+      def logifos_inputs
+        library = options[:library_path] || ENV.fetch("LOGIFOS_LIBRARY_PATH", nil)
+        font = options[:font] || ENV.fetch("LOGIFOS_FONT", nil)
+        return nil unless library && font
+
+        require "logifos"
+        { library_path: library,
+          fonts: [Logifos::NativeRuntime.font(id: "logifos", bytes: File.binread(font))] }
+      end
+
+      # Keyword options forwarded to Formula#render. --display-style is
+      # passed only when given, so the formula's own display style is honored
+      # by default.
       def render_options
         opts = {}
         opts[:display_style] = options[:display_style] unless options[:display_style].nil?
         opts[:split_on_linebreak] = options[:split_on_linebreak] unless options[:split_on_linebreak].nil?
-        Plurimath::Math::Renderer::LASEM_OPTIONS.each do |key|
-          value = options[key]
-          opts[key] = value unless value.nil?
-        end
-        opts
+        opts.merge(logifos_inputs || {})
       end
     end
   end

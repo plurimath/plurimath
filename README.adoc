@@ -119,6 +119,10 @@ Specifies the DisplayStyle for OMML and MathML outputs only. Boolean option
 Splits MathML and OMML output into multiple equations. Boolean option (`true`,
 `false`).
 
+`--openmath-version <2|3>`::
+Selects the OpenMath version for the `openmath` and `content_mathml` input and
+output formats. Defaults to 2.
+
 
 [example]
 .Convert an AsciiMath equation to MathML
@@ -534,6 +538,25 @@ omml = formula.to_omml
 
 
 [#image-rendering]
+=== Rendering to SVG
+
+`Formula#to_svg` returns an SVG string. Plurimath serializes the formula to
+MathML and passes it to a backend you register; it ships no renderer and has no
+dependency on one. A backend is any object with
+`render_svg(mathml, **options)` returning an SVG string.
+
+[source,ruby]
+----
+Plurimath::Math::SvgRenderer.backend = MyRenderer.new
+Plurimath::Math.svg_available? # => true
+svg = Plurimath::Math.parse("x^2", :asciimath).to_svg(font_size: 18)
+----
+
+The MathML options listed under "Rendering to images" are used for the MathML
+step; other options go to the backend unchanged. With no backend registered,
+`Plurimath::Errors::SvgBackendUnavailable` is raised; a backend failure raises
+`Plurimath::Errors::RenderingFailed`.
+
 === Rendering to images
 
 `Formula#render` produces a binary image (`:svg`, `:png`, `:pdf`, or `:ps`) by
@@ -2655,6 +2678,12 @@ the test run never regenerates expectations. Missing, empty or unsupported
 corpora fail the run. The golden bytes were recorded with Ox, so these specs
 run once with Ox. Existing native specs still run with Ox and Oga. The native
 filesystem/YAML adapter is excluded from Opal test discovery.
+
+The HTML rejection stage is also pinned independently in
+`spec/fixtures/html-pin.yml`. `spec/conformance/html_stage_spec.rb` verifies
+the testsuite commit and the generation's ledger and snapshot digest before
+replaying its preprocessing, public refusals and rejection positions. This
+uses the existing facade as the HTML consumer.
 
 Portable parser and renderer expectations also live in the pinned repository's
 `fixtures/` directory. Native specs select shared case IDs instead of embedding
