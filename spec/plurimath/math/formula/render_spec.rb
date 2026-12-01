@@ -4,24 +4,25 @@ RSpec.describe Plurimath::Math::Formula do
   let(:formula) { Plurimath::Math.parse("sum", "asciimath") }
 
   describe "#render" do
-    it "rejects an unsupported format before touching lasem" do
+    it "rejects an unsupported format before touching the engine" do
       expect { formula.render(format: :gif) }
         .to raise_error(Plurimath::Errors::UnsupportedRenderFormat, /Unsupported render format/)
     end
 
-    it "raises RenderingUnavailable when lasem is unavailable" do
-      allow(Plurimath::Math::Renderer).to receive(:available?).and_return(false)
+    it "raises RenderingUnavailable when logifos is unavailable" do
+      allow(Plurimath::Math::Renderer::Logifos).to receive_messages(available?: false, load_error: nil)
       expect { formula.render(format: :svg) }
-        .to raise_error(Plurimath::Errors::RenderingUnavailable, /lasem-doctor/)
+        .to raise_error(Plurimath::Errors::RenderingUnavailable, /logifos native library/)
     end
 
     context "with the bridge stubbed at the boundary" do
       before { allow(Plurimath::Math::Renderer).to receive(:render).and_return("X") }
 
-      it "serializes to MathML and forwards format + geometry to the renderer" do
-        expect(formula.render(format: :png, ppi: 144, zoom: 2)).to eq("X")
+      it "serializes to MathML and forwards format + engine options to the renderer" do
+        expect(formula.render(format: :svg, library_path: "lib", fonts: []))
+          .to eq("X")
         expect(Plurimath::Math::Renderer).to have_received(:render)
-          .with(a_string_matching(/<math/), format: :png, ppi: 144, zoom: 2)
+          .with(a_string_matching(/<math/), format: :svg, library_path: "lib", fonts: [])
       end
 
       it "honors the formula's display style when display_style is omitted" do
@@ -44,9 +45,16 @@ RSpec.describe Plurimath::Math::Formula do
       end
     end
 
-    context "with a real native lasem backend", if: Plurimath::Math::Renderer.available? do
+    context "with a real native logifos backend",
+            if: ENV.fetch("LOGIFOS_LIBRARY_PATH", nil) && ENV.fetch("LOGIFOS_FONT", nil) do
       it "produces a non-empty SVG string" do
-        out = formula.render(format: :svg)
+        out = formula.render(
+          format: :svg,
+          library_path: ENV.fetch("LOGIFOS_LIBRARY_PATH", nil),
+          fonts: [Logifos::NativeRuntime.font(
+            id: "stix", bytes: File.binread(ENV.fetch("LOGIFOS_FONT", nil)),
+          )],
+        )
         expect(out).to be_a(String)
         expect(out).to include("<svg")
       end

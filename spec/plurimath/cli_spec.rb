@@ -2,6 +2,7 @@ require "spec_helper"
 require_relative "../support/shared_cli_examples"
 require "plurimath/cli"
 require "tmpdir"
+require "digest"
 require "fileutils"
 
 RSpec.describe Plurimath::Cli do
@@ -71,34 +72,74 @@ RSpec.describe Plurimath::Cli do
       end
     end
 
-    context "when lasem is unavailable" do
-      before { allow(Plurimath::Math::Renderer).to receive(:available?).and_return(false) }
+    context "when the logifos inputs are absent" do
+      around do |example|
+        saved_library = ENV.delete("LOGIFOS_LIBRARY_PATH")
+        saved_font = ENV.delete("LOGIFOS_FONT")
+        example.run
+      ensure
+        ENV["LOGIFOS_LIBRARY_PATH"] = saved_library if saved_library
+        ENV["LOGIFOS_FONT"] = saved_font if saved_font
+      end
 
-      it "exits with the lasem guidance" do
+      it "exits non-zero with the logifos-input guidance on stderr" do
         expect do
           described_class.start(["render", "-i", "sum", "-o", out_path])
+        end.to raise_error(SystemExit) { |error| expect(error.status).to eq(1) }
+          .and output(/native library and a math font/).to_stderr
+      end
+    end
+
+    context "when logifos is unavailable with inputs supplied" do
+      let(:font_path) { File.join(Dir.tmpdir, "plurimath_render_font_#{Process.pid}.ttf") }
+
+      before do
+        File.binwrite(font_path, "FONT")
+        allow(Plurimath::Math::Renderer).to receive(:available?).and_return(false)
+      end
+
+      after { FileUtils.rm_f(font_path) }
+
+      it "exits with the logifos guidance" do
+        expect do
+          described_class.start(["render", "-i", "sum", "-o", out_path,
+                                 "--library-path", "lib", "--font", font_path])
         end.to raise_error(SystemExit) { |error| expect(error.status).to eq(1) }
       end
     end
 
-    context "with the bridge stubbed to succeed" do
-      before { allow(Plurimath::Math).to receive(:render).and_return("<svg/>") }
+    context "with the render boundary stubbed to succeed" do
+      let(:font_path) { File.join(Dir.tmpdir, "plurimath_render_font_#{Process.pid}.ttf") }
+
+      before do
+        File.binwrite(font_path, "FONT")
+        allow(Plurimath::Math::Renderer).to receive(:render).and_return("<svg/>")
+      end
+
+      after { FileUtils.rm_f(font_path) }
 
       it "writes the rendered bytes to the --output path" do
-        described_class.start(["render", "-i", "sum", "-o", out_path])
+        described_class.start(["render", "-i", "sum", "-o", out_path,
+                               "--library-path", "lib", "--font", font_path])
         expect(File.binread(out_path)).to eq("<svg/>")
       end
 
       it "writes bytes to stdout when --output is omitted" do
         expect do
-          described_class.start(["render", "-i", "sum", "--format", "svg"])
+          described_class.start(["render", "-i", "sum", "--format", "svg",
+                                 "--library-path", "lib", "--font", font_path])
         end.to output("<svg/>").to_stdout
       end
 
-      it "forwards geometry flags to Math.render" do
-        described_class.start(["render", "-i", "sum", "-o", out_path, "--ppi", "144", "--zoom", "2"])
-        expect(Plurimath::Math).to have_received(:render)
-          .with("sum", "asciimath", hash_including(:ppi, :zoom, format: :svg))
+      it "forwards the logifos inputs to the renderer" do
+        described_class.start(["render", "-i", "sum", "-o", out_path,
+                               "--library-path", "lib", "--font", font_path])
+        expect(Plurimath::Math::Renderer).to have_received(:render)
+          .with(a_string_matching(/<math/),
+                format: :svg, library_path: "lib",
+                fonts: [hash_including(
+                  id: "logifos", sha256: Digest::SHA256.hexdigest("FONT"),
+                )])
       end
     end
 
@@ -111,11 +152,18 @@ RSpec.describe Plurimath::Cli do
     end
 
     context "used as a standalone command object" do
-      it "forwards symbol-keyed geometry options into render_options" do
+      it "forwards the logifos inputs into render_options" do
+        font_path = File.join(Dir.tmpdir, "plurimath_render_font_#{Process.pid}.ttf")
+        File.binwrite(font_path, "FONT")
         cmd = Plurimath::Cli::Render.new(
-          { input: "sum", input_format: "asciimath", ppi: 144, zoom: 2 },
+          { input: "sum", input_format: "asciimath",
+            library_path: "lib", font: font_path },
         )
-        expect(cmd.send(:render_options)).to eq(ppi: 144, zoom: 2)
+        opts = cmd.send(:render_options)
+        expect(opts[:library_path]).to eq("lib")
+        expect(opts[:fonts].first).to include(
+          id: "logifos", bytes_base64: ["FONT"].pack("m0"),
+        )
       end
     end
 

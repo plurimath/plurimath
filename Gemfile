@@ -10,12 +10,6 @@ gem "fiddle", "~> 1.1"
 # Candidate adds boxed parsing; replace this development pin after latexmath#72 is released.
 gem "latexmath", github: "plurimath/latexmath", ref: "b013c397b6dd68d953a43edb757efc43d4281d64"
 gem "leptris" # third XML engine under test (spec_helper runs each example per engine)
-# Optional native image-rendering backend for `Formula#render` / `plurimath
-# render`. Git-pinned until `lasem` ships to RubyGems; intentionally NOT a
-# gemspec runtime dependency so Opal/plurimath-js and lasem-less installs keep
-# working. For local dev against an in-progress checkout:
-#   bundle config set --local local.lasem /path/to/lasem-ruby
-gem "lasem", github: "plurimath/lasem-ruby", branch: "main", submodules: true
 # The logifos render engine (`Formula#render(engine: :logifos)`): MathML to
 # SVG through the logifos native library the caller supplies with
 # library_path: and fonts:. Git-pinned until `logifos` ships to RubyGems;

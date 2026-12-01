@@ -402,20 +402,19 @@ options:)
         )
       end
 
-      # Render this formula to a binary image string via the optional `lasem`
-      # gem (https://github.com/plurimath/lasem-ruby).
+      # Render this formula to a binary image string via the optional
+      # `logifos` engine (https://github.com/logifos/logifos-rs), which
+      # supersedes the retired `lasem` gem.
       #
-      # +format+ is the output image format, one of :svg, :png, :pdf, :ps.
+      # +format+ is the output image format, :svg.
       #
       # Remaining keyword options are split between the stages:
       #   * to_mathml options (forwarded to #to_mathml): :intent, :formatter,
       #     :unitsml, :split_on_linebreak, :display_style,
       #     :unary_function_spacing. When :display_style is omitted the
       #     formula's own displaystyle is used.
-      #   * the render engine (:engine, default :lasem), plus that engine's
-      #     own options: lasem geometry (:ppi, :zoom, :width, :height,
-      #     :offset_x, :offset_y — omit them for lasem defaults), or for
-      #     logifos :library_path and :fonts (required) plus :font_size_px,
+      #   * the render engine (:engine, default :logifos) and its options:
+      #     :library_path and :fonts (required) plus :font_size_px,
       #     :display, :color, :limits.
       # Unrecognized keyword options are ignored.
       #
@@ -424,9 +423,7 @@ options:)
       # when the selected engine is unknown or unavailable, the format is
       # unsupported for it, or rendering fails.
       # A malformed formula surfaces as Plurimath::Math::ParseError from
-      # #to_mathml, not as a rendering error. Note: :split_on_linebreak emits
-      # multiple <math> roots,
-      # which lasem cannot render as a single document.
+      # #to_mathml, not as a rendering error.
       def render(format: :svg, **opts)
         mathml = to_mathml(**opts.slice(*Renderer::MATHML_OPTIONS).compact)
         Renderer.render(

@@ -3,9 +3,9 @@
 module Plurimath
   module Math
     # Backend registry for image rendering: a MathML document renders to an
-    # image through the selected engine. The default engine is `:lasem`
-    # (via the optional `lasem` gem); `:logifos` renders through the
-    # optional `logifos` gem and its native library.
+    # image through the selected engine. The engine is `:logifos` (via the
+    # optional `logifos` gem and its native library); logifos supersedes
+    # the retired `lasem` gem.
     #
     # This is NOT part of the public API: reach rendering via Plurimath::Math.render
     # or Plurimath::Math::Formula#render. Renderer is the single place any
@@ -13,16 +13,11 @@ module Plurimath
     # the library stays decoupled from them. Opal excludes the guarded
     # native requires when compiling these autoloaded backends, and every
     # backend's available? is always false under Opal.
-    #
-    # Not thread-safe: the lasem native render keeps static parser state and
-    # the backends record load diagnostics in module state, so callers
-    # should not render concurrently.
     module Renderer
-      autoload :Lasem, "#{__dir__}/renderer/lasem"
       autoload :Logifos, "#{__dir__}/renderer/logifos"
 
       # Output image formats accepted across all engines.
-      OUTPUT_FORMATS = %i[svg png pdf ps].freeze
+      OUTPUT_FORMATS = %i[svg].freeze
 
       # Keyword options forwarded to Formula#to_mathml (the serialization step).
       MATHML_OPTIONS = %i[
@@ -30,15 +25,10 @@ module Plurimath
         unary_function_spacing
       ].freeze
 
-      # Keyword options accepted by the lasem backend (geometry forwarded to
-      # Lasem.render; nil values are dropped so lasem applies its defaults).
-      LASEM_OPTIONS = %i[ppi zoom width height offset_x offset_y].freeze
-
       # Engines by name, in registration order. Values are the backend
       # modules' names, autoloaded on first use — resolving one engine must
       # not load the others (or their native stacks).
       ENGINES = {
-        lasem: "Lasem",
         logifos: "Logifos",
       }.freeze
 
@@ -48,7 +38,7 @@ module Plurimath
       # selected engine. Raises a Plurimath::Errors rendering error
       # (UnsupportedRenderFormat, UnsupportedRenderEngine,
       # RenderingUnavailable, or RenderingFailed) on any problem.
-      def render(mathml, format:, engine: :lasem, **opts)
+      def render(mathml, format:, engine: :logifos, **opts)
         format = normalize_format(format)
         name = normalize_engine(engine)
         backend = backend_for(name)
@@ -57,11 +47,11 @@ module Plurimath
         backend.render(mathml, format: format, **opts)
       end
 
-      # True when the default engine (lasem) renders here. Never raises.
+      # True when the default engine (logifos) renders here. Never raises.
       def available?
         return false if RUBY_ENGINE == "opal"
 
-        backend_for(:lasem).available?
+        backend_for(:logifos).available?
       end
 
       # The engine names that render on this runtime. Probing every engine
