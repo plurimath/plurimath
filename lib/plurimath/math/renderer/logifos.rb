@@ -3,10 +3,11 @@
 module Plurimath
   module Math
     module Renderer
-      # The logifos backend: MathML to SVG through the `logifos` gem and its
-      # native library. The caller supplies the library path and the grading
-      # fonts per call — the gem ships no engine artifact and no font. See
-      # Renderer::ENGINES for the shared contract.
+      # The logifos backend: MathML to SVG through the `logifos` gem, whose
+      # native engine ships inside the gem (the parsanol bundled-library
+      # pattern). The caller supplies only the grading fonts; a library
+      # path override is accepted but defaults to the gem's bundled cdylib.
+      # No font ships. See Renderer::ENGINES for the shared contract.
       module Logifos
         FORMATS = %i[svg].freeze
 
@@ -19,17 +20,17 @@ module Plurimath
           FORMATS
         end
 
-        # Render a MathML document to an SVG string. Engine failures (bad
-        # library path, typed core refusals) wrap as RenderingFailed.
+        # Render a MathML document to an SVG string. Engine failures (a
+        # missing bundled library, typed core refusals) wrap as
+        # RenderingFailed.
         def render(mathml, format:, **opts)
-          library_path = required_option(opts, :library_path)
           fonts = required_option(opts, :fonts)
-          rendered(library_path, fonts, mathml, format, opts)
+          rendered(opts[:library_path], fonts, mathml, format, opts)
         end
 
         # True only when this is a non-Opal runtime and the `logifos` gem
-        # loads. The library and fonts are per-call inputs; a call without
-        # them fails with a diagnostic, not at detection time. Never raises.
+        # loads. Fonts are per-call inputs; a call without them fails with
+        # a diagnostic, not at detection time. Never raises.
         def available?
           return false if RUBY_ENGINE == "opal"
 
@@ -53,8 +54,8 @@ module Plurimath
         def required_option(opts, key)
           opts.fetch(key) do
             raise ArgumentError,
-                  "the logifos engine requires #{key.inspect}: pass a native " \
-                  "library path and the grading fonts (Logifos::NativeRuntime.font)"
+                  "the logifos engine requires #{key.inspect}: pass the " \
+                  "grading fonts (Logifos::NativeRuntime.font)"
           end
         end
 
