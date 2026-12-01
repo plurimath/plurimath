@@ -9,7 +9,7 @@ module SharedFacadeFixtures
          else
            File.expand_path("../../submodules/plurimath-testsuite", __dir__)
          end
-  METHODS = %w[localized_number twitter_cldr_reader formatted_number].freeze
+  METHODS = %w[localized_number number_symbols_reader formatted_number].freeze
   PROJECTIONS = %w[value base integer_part fraction_part decimal_separator digits_string base_notation prefix to_s].freeze
   STEP_FIELDS = {
     "build" => %w[kind save recipe], "facade_array" => %w[kind save items],
@@ -106,7 +106,7 @@ module SharedFacadeFixtures
                    raise Error, "unsupported facade formatter call"
                  end
                  args, kwargs = arguments(step, slots)
-                 wanted = method == "twitter_cldr_reader" ? 0 : 1
+                 wanted = method == "number_symbols_reader" ? 0 : 1
                  raise Error, "facade formatter arity differs" unless args.length == wanted
                  receiver.public_send(method, *args, **kwargs)
                when "facade_parse"

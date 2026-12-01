@@ -58,7 +58,7 @@ module Plurimath
       formatted_number(number.value.to_s, format: format)
     end
 
-    def twitter_cldr_reader(locale: @locale)
+    def number_symbols_reader(locale: @locale)
       symbols_for(supported_locale(locale), {})
     end
 
