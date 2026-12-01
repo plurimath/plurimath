@@ -119,6 +119,10 @@ Specifies the DisplayStyle for OMML and MathML outputs only. Boolean option
 Splits MathML and OMML output into multiple equations. Boolean option (`true`,
 `false`).
 
+`--openmath-version <2|3>`::
+Selects the OpenMath version for the `openmath` and `content_mathml` input and
+output formats. Defaults to 2.
+
 
 [example]
 .Convert an AsciiMath equation to MathML
@@ -2674,6 +2678,12 @@ the test run never regenerates expectations. Missing, empty or unsupported
 corpora fail the run. The golden bytes were recorded with Ox, so these specs
 run once with Ox. Existing native specs still run with Ox and Oga. The native
 filesystem/YAML adapter is excluded from Opal test discovery.
+
+The HTML rejection stage is also pinned independently in
+`spec/fixtures/html-pin.yml`. `spec/conformance/html_stage_spec.rb` verifies
+the testsuite commit and the generation's ledger and snapshot digest before
+replaying its preprocessing, public refusals and rejection positions. This
+uses the existing facade as the HTML consumer.
 
 Portable parser and renderer expectations also live in the pinned repository's
 `fixtures/` directory. Native specs select shared case IDs instead of embedding

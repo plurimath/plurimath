@@ -54,11 +54,15 @@ module Plurimath
            default: "ox",
            desc: "XML engine to use for parsing and rendering (ox, oga or leptris)"
 
+    option :openmath_version,
+           type: :numeric,
+           desc: "OpenMath version (2 or 3) for the openmath and content_mathml formats, input and output (default: 2)"
+
     def convert
       Convert.new(options).call
     end
 
-    desc "render", "Render math to an image (svg/png/pdf/ps) via the optional lasem gem"
+    desc "render", "Render math to an SVG image via the optional logifos engine"
 
     option :input,
            aliases: "-i",
@@ -76,11 +80,11 @@ module Plurimath
 
     option :output,
            aliases: "-o",
-           desc: "Output file path; the image format is taken from its extension (.svg/.png/.pdf/.ps). When omitted, the rendered bytes are written to stdout."
+           desc: "Output file path; the image format is taken from its extension (.svg). When omitted, the rendered bytes are written to stdout."
 
     option :format,
            aliases: "-r",
-           desc: "Image format (svg, png, pdf, ps). Used for stdout or when --output has no usable extension; a file's extension takes precedence. Defaults to svg."
+           desc: "Image format (svg). Used for stdout or when --output has no usable extension; a file's extension takes precedence. Defaults to svg."
 
     option :display_style,
            aliases: "-d",
@@ -89,15 +93,14 @@ module Plurimath
 
     option :split_on_linebreak,
            aliases: "-s",
-           desc: "Splits into multiple equations. Note: lasem renders a single MathML document.",
+           desc: "Splits into multiple equations. Note: logifos renders a single MathML document.",
            force: :boolean
 
-    option :ppi, type: :numeric, desc: "Pixels per inch for raster output (lasem)"
-    option :zoom, type: :numeric, desc: "Render scale factor (lasem)"
-    option :width, type: :numeric, desc: "Explicit output width (lasem)"
-    option :height, type: :numeric, desc: "Explicit output height (lasem)"
-    option :offset_x, type: :numeric, desc: "Horizontal offset (lasem)"
-    option :offset_y, type: :numeric, desc: "Vertical offset (lasem)"
+    option :library_path,
+           desc: "Path to the logifos native library. Defaults to LOGIFOS_LIBRARY_PATH."
+
+    option :font,
+           desc: "Path to a math font file the engine renders with. Defaults to LOGIFOS_FONT."
 
     option :xml_engine,
            aliases: "-e",

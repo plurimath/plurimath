@@ -68,16 +68,16 @@ module Plurimath
       end
     end
 
-    # Parse +text+ of +type+ and render the resulting formula to a binary image
-    # (one of :svg, :png, :pdf, :ps) through the selected render engine
-    # (:engine, default :lasem — the optional `lasem` gem; :logifos renders
-    # through the optional `logifos` gem and needs its library_path: and
-    # fonts: options). Parse options (e.g. :locale) are routed to .parse; the
-    # rest go to Formula#render. Raises a Plurimath::Errors rendering error
-    # (RenderingUnavailable, UnsupportedRenderFormat, UnsupportedRenderEngine,
-    # or RenderingFailed) when the engine is unavailable, the format is
-    # unsupported, or rendering fails, and Plurimath::Math::ParseError when
-    # +text+ cannot be parsed (raised during parsing, before rendering).
+    # Parse +text+ of +type+ and render the resulting formula to a binary
+    # image (:svg) through the render engine (:engine, default :logifos —
+    # the optional `logifos` gem, which needs its library_path: and fonts:
+    # options and supersedes the retired `lasem` gem). Parse options (e.g.
+    # :locale) are routed to .parse; the rest go to Formula#render. Raises a
+    # Plurimath::Errors rendering error (RenderingUnavailable,
+    # UnsupportedRenderFormat, UnsupportedRenderEngine, or RenderingFailed)
+    # when the engine is unavailable, the format is unsupported, or
+    # rendering fails, and Plurimath::Math::ParseError when +text+ cannot
+    # be parsed (raised during parsing, before rendering).
     def render(text, type, format: :svg, **options)
       parse_options = options.slice(*SUPPORTED_PARSE_OPTIONS)
       render_options = options.except(*SUPPORTED_PARSE_OPTIONS)
@@ -91,7 +91,7 @@ module Plurimath
     end
 
     # True when image rendering is available with the default engine (the
-    # `lasem` gem and its native extension; always false under Opal). Never
+    # `logifos` gem and its native library; always false under Opal). Never
     # raises. See Renderer.available_engines for every engine that renders
     # on this runtime.
     def render_available?

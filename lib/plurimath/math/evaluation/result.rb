@@ -8,7 +8,8 @@ module Plurimath
       # when strict mode stopped at a boundary.
       #
       # value: a Numeric (Integer/Rational exact, Float/BigDecimal past a
-      # boundary), or nil when strict mode deferred.
+      # boundary), true/false for a relation1/logic1 verdict, or nil when
+      # strict mode deferred.
       #
       # boundaries: ordered records
       #   { operation:, operands:, operand_accuracy:, action:, result: }
@@ -18,9 +19,13 @@ module Plurimath
       #
       # unevaluated: norm-text of subtrees left symbolic in strict mode.
       class Result
-        attr_reader :value, :boundaries, :unevaluated
+        # quantity: the uncertain quantity (Openmath::Evaluation::Uncertain)
+        # when the expression constructs one through the pmquant CD; value
+        # is then its reported value and quantity keeps the category.
+        attr_reader :value, :boundaries, :unevaluated, :quantity
 
-        def initialize(value:, boundaries: [], unevaluated: [])
+        def initialize(value:, boundaries: [], unevaluated: [], quantity: nil)
+          @quantity = quantity
           @value = value
           @boundaries = boundaries.freeze
           @unevaluated = unevaluated.freeze
@@ -37,7 +42,8 @@ module Plurimath
 
         def ==(other)
           other.is_a?(Result) && value == other.value &&
-            boundaries == other.boundaries && unevaluated == other.unevaluated
+            boundaries == other.boundaries && quantity == other.quantity &&
+            unevaluated == other.unevaluated
         end
       end
     end
