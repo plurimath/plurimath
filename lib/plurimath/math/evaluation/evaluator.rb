@@ -66,14 +66,105 @@ module Plurimath
           Result.new(value: value, boundaries: @boundaries,
                      unevaluated: @unevaluated)
         rescue BoundaryReached
-          Result.new(value: nil, boundaries: @boundaries,
-                     unevaluated: @deferred_representation || [@formula.to_asciimath])
+          boundaries, tree = residual_tree
+          Result.new(value: nil, boundaries: boundaries,
+                     unevaluated: @deferred_representation || [@formula.to_asciimath],
+                     residual_tree: tree)
         rescue ::Math::DomainError => e
           raise Errors::Evaluation::MathDomainError, e.message
         rescue ::FloatDomainError
           raise Errors::Evaluation::NonFiniteResultError
         rescue ::ZeroDivisionError
           raise Errors::Evaluation::DivisionByZeroError
+        end
+
+        # Strict-mode partial evaluation (plurimath#543): every subtree that
+        # evaluates cleanly folds to its value, every deferred subtree stays
+        # symbolic, so the residual is a Formula with the exact parts folded
+        # rather than the whole source text. Each subtree is tried whole
+        # first; a deferral recurses into its children and rebuilds the node
+        # through the Core accessors. The boundary records collected here are
+        # the deferred subtrees', in left-to-right order; a clean subtree
+        # records nothing.
+        def residual_tree
+          @boundaries = []
+          tree = Formula.new(rewrite_expression(@formula.value))
+          # A span's deferral record and its deferred token's record are the
+          # same record whenever the token pass can re-record it (sin(x));
+          # a log-like function takes its argument as a separate token, so
+          # only the span records there. Identical records collapse; the
+          # singleton survives.
+          [@boundaries.uniq, tree]
+        end
+
+        ADDITIVE = %w[+ -].freeze
+
+        # The formula's node list is a flat token sequence the precedence
+        # ladder parses at evaluation; a product or power is not a node to
+        # try. Splitting the top level at additive operators yields operand
+        # spans that each evaluate as a unit - `sin(x) + 2*3` folds the
+        # product to 6 while the sine span recurses per token. Parenthesized
+        # groups are nested Formula nodes, so the scan stays at depth zero.
+        def rewrite_expression(nodes)
+          segments = [[]]
+          operators = []
+          nodes.each do |node|
+            if additive_operator?(node)
+              operators << node
+              segments << []
+            else
+              segments.last << node
+            end
+          end
+          rewritten = segments.map { |segment| rewrite_span(segment) }
+          rewritten.each_with_index.flat_map do |nodes, index|
+            index.zero? ? nodes : [operators[index - 1]] + nodes
+          end
+        end
+
+        def additive_operator?(node)
+          node.is_a?(Symbols::Symbol) && ADDITIVE.include?(node.to_asciimath)
+        end
+
+        def rewrite_span(nodes)
+          if (value = try_evaluate_nodes(nodes))
+            return [Math::Number.new(value)]
+          end
+
+          nodes.map { |node| rewrite_node(node) }
+        end
+
+        def try_evaluate_nodes(nodes)
+          recorded = @boundaries.length
+          value = evaluate_nodes(nodes)
+          @boundaries.slice!(recorded..) if @boundaries.length > recorded
+          value
+        rescue BoundaryReached, Errors::Evaluation::UnsupportedExpressionError
+          @boundaries.slice!(recorded..) if @boundaries.length > recorded &&
+            @boundaries.last[:action] != :deferred
+          nil
+        end
+
+        def rewrite_node(node)
+          return node unless node.is_a?(Core)
+
+          if (value = try_evaluate_nodes([node]))
+            return Math::Number.new(value)
+          end
+
+          rebuilt = node.class.new(nil)
+          node.variables.each do |variable|
+            rebuilt.set(variable, rewrite_children(node.get(variable)))
+          end
+          rebuilt
+        end
+
+        def rewrite_children(value)
+          case value
+          when Core then rewrite_node(value)
+          when Array then value.map { |child| rewrite_children(child) }
+          else value
+          end
         end
 
         def evaluate_formula(formula)
