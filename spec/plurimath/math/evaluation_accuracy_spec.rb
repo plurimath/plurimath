@@ -47,6 +47,28 @@ RSpec.describe "accuracy-aware evaluation" do # rubocop:disable RSpec/DescribeCl
     expect(outcome).not_to be_exact
   end
 
+  it "limits a sum of limited decimals to the coarser decimal place" do
+    # JCGM-style additive accuracy: 123.4 (one place) + 0.567 (three places)
+    # is limited to one decimal place - 124.0, four significant digits -
+    # where the min-significant rule would claim three.
+    expect(value("x+y", { x: BigDecimal("123.4"), y: BigDecimal("0.567") }))
+      .to eq(BigDecimal("124.0"))
+    expect(value("x-y", { x: BigDecimal("123.4"), y: BigDecimal("0.567") }))
+      .to eq(BigDecimal("122.8"))
+    # An exact operand imposes no place: the limited operand's places rule.
+    expect(value("x+y", { x: BigDecimal("1.23"), y: Rational(1, 2) }))
+      .to eq(BigDecimal("1.73"))
+    # The units place yields an Integer from BigDecimal#round; the value
+    # stays a limited BigDecimal, never an exact Integer.
+    limited = result("x+y", { x: BigDecimal("123"), y: BigDecimal("1") })
+    expect(limited.value).to be_a(BigDecimal)
+    expect(limited.value).to eq(BigDecimal("124"))
+    expect(limited).not_to be_exact
+    # Multiplication keeps the least-significant rule: 2 significant digits.
+    expect(value("x*y", { x: BigDecimal("123.4"), y: BigDecimal("0.567") }))
+      .to eq(BigDecimal("69.9678"))
+  end
+
   it "records the float crossing in approximate mode" do
     outcome = result("1/3")
 

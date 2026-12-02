@@ -213,11 +213,43 @@ module Plurimath
         end
 
         def add(left, right)
-          numeric!(left) + numeric!(right)
+          align_sum(numeric!(left) + numeric!(right), left, right)
         end
 
         def subtract(left, right)
-          numeric!(left) - numeric!(right)
+          align_sum(numeric!(left) - numeric!(right), left, right)
+        end
+
+        # JCGM-style additive accuracy (plurimath#543): a sum or difference
+        # of limited decimal operands is limited to the coarser DECIMAL
+        # PLACE of its operands, not to the least significant-digit count
+        # the multiplicative rule uses - 123.4 + 0.567 is limited to one
+        # decimal place (124.0, four significant digits), where the
+        # min-significant rule would claim three. Quantizing the result
+        # makes the BigDecimal itself carry the aligned accuracy, so
+        # `Accuracy.of` and the boundary records read it without a second
+        # channel. Exact operands and floats (undeclared accuracy) pass
+        # through unchanged; a BigDecimal's places may be negative
+        # (1.2e3 is limited to the hundreds).
+        def align_sum(result, left, right)
+          return result unless result.is_a?(BigDecimal)
+
+          places = [left, right].filter_map { |value| decimal_places(value) }.min
+          return result unless places
+
+          rounded = result.round(places, BigDecimal::ROUND_HALF_UP)
+          # BigDecimal#round returns an Integer at zero or negative places;
+          # the value stays a limited BigDecimal, never an exact Integer.
+          rounded.is_a?(Integer) ? BigDecimal(rounded) : rounded
+        end
+
+        # Ruby's BigDecimal convention is 0.d1d2… × 10^exponent, so the
+        # digits after the point are precision − exponent (123.4: 4 − 3 =
+        # 1; 1.2e3: 2 − 4 = −2, the hundreds place).
+        def decimal_places(value)
+          return nil unless value.is_a?(BigDecimal)
+
+          value.precision - value.exponent
         end
 
         def multiply(left, right, implicit:)
