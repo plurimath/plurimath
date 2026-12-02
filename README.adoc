@@ -686,7 +686,7 @@ priority, ordered from highest to lowest precedence:
 
 . The `format` hash given to `Plurimath::NumberFormatter#localized_number`
 . The `localize_number` string in the creation of a `Plurimath::NumberFormatter`
-. The `localizer_symbols` hash in the creation of a `Plurimath::NumberFormatter`
+. The `symbols` hash in the creation of a `Plurimath::NumberFormatter`
 . The **default configuration** of the locale of the `Plurimath::NumberFormatter`
 
 `precision` is resolved separately: the `precision:` keyword passed to
@@ -726,7 +726,7 @@ Syntax:
 formatter = Plurimath::NumberFormatter.new(
   <locale-symbol>,                    # mandatory <1>
   localize_number: <localize-string>, # optional <2>
-  localizer_symbols: <format-hash>,   # optional <3>
+  symbols: <format-hash>,   # optional <3>
   precision: <precision-number>,      # optional <4>
 )
 ----
@@ -743,15 +743,15 @@ Accepted values are listed in the
 
 `localize_number: <localize-string>`:: (optional, default `nil`) A string containing a specific
 sequence of characters that defines the number formatting. Use either
-`localize_number` or `localizer_symbols` to set the number formatting pattern.
+`localize_number` or `symbols` to set the number formatting pattern.
 +
 See <<localize_number,`localize_number`>> for details.
 
-`localizer_symbols: <format-hash>`:: (optional, default `{}`) A hash containing the relevant
+`symbols: <format-hash>`:: (optional, default `{}`) A hash containing the relevant
 options for number formatting. Use either `localize_number` or
-`localizer_symbols` to set the number formatting pattern.
+`symbols` to set the number formatting pattern.
 +
-See <<localizer_symbols,format options hash>> for details.
+See <<symbols,format options hash>> for details.
 
 `precision: <precision-number>`:: (optional, default `nil`)
 Number of decimal places to keep; the fraction is truncated, not
@@ -778,16 +778,16 @@ formatter = Plurimath::NumberFormatter.new(:en)
 ==== Configuring the number formatter
 
 The `Plurimath::NumberFormatter` object can be configured using either the
-`localize_number` or `localizer_symbols` options.
+`localize_number` or `symbols` options.
 
 `Plurimath::Formatter::Standard` exposes the same configuration through the
 `string_format` and `options` initializer arguments.
 
 
-[[localizer_symbols]]
-===== Via "format options" using `localizer_symbols`
+[[symbols]]
+===== Via "format options" using `symbols`
 
-The `localizer_symbols` key is used to set the number formatting pattern
+The `symbols` key is used to set the number formatting pattern
 through a Hash object containing specified options.
 
 This Hash object is called the "format options Hash".
@@ -819,11 +819,11 @@ Available options are explained below.
 NOTE: Each option takes an input of a certain specified type. Using an input
 type other than the specified type will result in errors or incorrect output.
 
-The values passed to `localizer_symbols` persist as long as the initialized
+The values passed to `symbols` persist as long as the initialized
 `NumberFormatter` instance is accessible. It is therefore useful in scenarios
 when configuration will be static or changes are not required very often.
 
-The same option keys can be passed through `localizer_symbols`, through the
+The same option keys can be passed through `symbols`, through the
 per-call `format:` hash, or through `Plurimath::Formatter::Standard`'s
 `options:` argument.
 
@@ -1402,7 +1402,7 @@ are:
 
 These options are to be grouped under a single Hash object.
 
-.Format options Hash for `localizer_symbols`
+.Format options Hash for `symbols`
 [source,ruby]
 ----
 {
@@ -1436,11 +1436,11 @@ The `localize_number` option accepts a formatting pattern specified as a string,
 using the hash symbol `#` to represent a digit placeholder.
 
 The `localize_number` option is useful when you want to format numbers in a
-specific way that is not covered by the `localizer_symbols` option.
+specific way that is not covered by the `symbols` option.
 // TODO When is that?
 
 A sample value of `\#,\##0.\### \###` is interpreted as the following
-configuration in the <<localizer_symbols,format options hash>>:
+configuration in the <<symbols,format options hash>>:
 
 `group`::
 This parameter is set to the very first non-hash character before 0.
@@ -1528,9 +1528,9 @@ not provided, the locale of the `NumberFormatter` instance will be used.
 be used.
 
 `format: <format-hash>`:: (optional, default `{}`) A Hash containing the relevant
-options for number formatting, that overrides the `localizer_symbols`
+options for number formatting, that overrides the `symbols`
 configuration of the `NumberFormatter`.
-Takes a Hash in the form of the <<localizer_symbols,format options hash>>.
+Takes a Hash in the form of the <<symbols,format options hash>>.
 
 `precision: <precision-number>`::
 Number of decimal places to keep; the fraction is truncated, not
@@ -1586,7 +1586,7 @@ formatter.localized_number("1234.56789", locale: :de, precision: 6)
 The `format` option is used to override the specified configuration of the
 `NumberFormatter` object.
 
-It expects a Hash in the form of the <<localizer_symbols,format options hash>>.
+It expects a Hash in the form of the <<symbols,format options hash>>.
 
 .Using the `format` key to override the decimal point symbol with `x`
 [example]
@@ -1955,7 +1955,7 @@ locales are listed in the link:/blog/2024-07-09-number-formatter[number formatte
 
 `options`:: (default: empty) a hash of options. This is the
 `Plurimath::Formatter::Standard` alias for
-`Plurimath::NumberFormatter`'s `localizer_symbols` argument.
+`Plurimath::NumberFormatter`'s `symbols` argument.
 
 `string_format`:: (default: `nil`, disabled) a string value. This is the
 `Plurimath::Formatter::Standard` alias for

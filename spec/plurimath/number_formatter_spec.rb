@@ -4,14 +4,14 @@ require_relative "../support/shared_facade_examples"
 RSpec.describe Plurimath::NumberFormatter do
   subject(:formatter) do
     described_class.new(locale, localize_number: localize_number,
-                                localizer_symbols: localizer_symbols)
+                                symbols: symbols)
   end
 
   describe ".initialize" do
     context "class variables" do
       let(:locale) { :de }
       let(:localize_number) { nil }
-      let(:localizer_symbols) { {} }
+      let(:symbols) { {} }
 
       it "matches class to be correct" do
         expect(formatter).to be_a(described_class)
@@ -20,7 +20,7 @@ RSpec.describe Plurimath::NumberFormatter do
       it "matches instance variables values" do
         expect(formatter.locale).to be(:de)
         expect(formatter.localize_number).to be_nil
-        expect(formatter.localizer_symbols).to eql({})
+        expect(formatter.symbols).to eql({})
       end
     end
   end
@@ -30,7 +30,7 @@ RSpec.describe Plurimath::NumberFormatter do
       let(:locale) { :en }
       let(:number) { "14000" }
       let(:localize_number) { nil }
-      let(:localizer_symbols) { {} }
+      let(:symbols) { {} }
 
       it_behaves_like "shared facade expectation", "facade-number-formatter-34"
 
@@ -69,7 +69,7 @@ RSpec.describe Plurimath::NumberFormatter do
       let(:locale) { :en }
       let(:number) { "14236.39239" }
       let(:localize_number) { "#,##0.### #" }
-      let(:localizer_symbols) { {} }
+      let(:symbols) { {} }
 
       it_behaves_like "shared facade expectation", "facade-number-formatter-164"
     end
@@ -78,7 +78,7 @@ RSpec.describe Plurimath::NumberFormatter do
       let(:locale) { :en }
       let(:number) { "14236.39239" }
       let(:localize_number) { nil }
-      let(:localizer_symbols) { {} }
+      let(:symbols) { {} }
 
       it_behaves_like "shared facade expectation", "facade-number-formatter-178"
     end
@@ -87,7 +87,7 @@ RSpec.describe Plurimath::NumberFormatter do
       let(:locale) { :en }
       let(:number) { "14236.39239" }
       let(:localize_number) { nil }
-      let(:localizer_symbols) { {} }
+      let(:symbols) { {} }
 
       it_behaves_like "shared facade expectation", "facade-number-formatter-193"
 
@@ -100,7 +100,7 @@ RSpec.describe Plurimath::NumberFormatter do
       let(:locale) { :en }
       let(:number) { "14236.39239" }
       let(:localize_number) { nil }
-      let(:localizer_symbols) { {} }
+      let(:symbols) { {} }
 
       it_behaves_like "shared facade expectation", "facade-number-formatter-222"
     end
@@ -113,7 +113,7 @@ RSpec.describe Plurimath::NumberFormatter do
       let(:locale) { :de }
       let(:number) { "327428.000878432992" }
       let(:localize_number) { nil }
-      let(:localizer_symbols) { {} }
+      let(:symbols) { {} }
 
       it_behaves_like "shared facade expectation", "facade-number-formatter-239"
     end
@@ -126,7 +126,7 @@ RSpec.describe Plurimath::NumberFormatter do
       let(:locale) { :de }
       let(:number) { "0.001" }
       let(:localize_number) { nil }
-      let(:localizer_symbols) { {} }
+      let(:symbols) { {} }
 
       it_behaves_like "shared facade expectation", "facade-number-formatter-277"
     end
@@ -138,7 +138,7 @@ RSpec.describe Plurimath::NumberFormatter do
       # group_digits => 3
       let(:locale) { :de }
       let(:localize_number) { nil }
-      let(:localizer_symbols) { {} }
+      let(:symbols) { {} }
 
       it_behaves_like "shared facade expectation", "facade-number-formatter-314"
 
@@ -162,7 +162,7 @@ RSpec.describe Plurimath::NumberFormatter do
       # group_digits => 3
       let(:locale) { :de }
       let(:localize_number) { nil }
-      let(:localizer_symbols) { {} }
+      let(:symbols) { {} }
 
       it_behaves_like "shared facade expectation", "facade-number-formatter-373"
 
@@ -180,7 +180,7 @@ RSpec.describe Plurimath::NumberFormatter do
     context "testing number_sign with different notations" do
       let(:locale) { :en }
       let(:localize_number) { nil }
-      let(:localizer_symbols) { {} }
+      let(:symbols) { {} }
 
       context "testing number_sign with and notations for positive number" do
         let(:number) { "14236.39239" }
@@ -209,7 +209,7 @@ RSpec.describe Plurimath::NumberFormatter do
       context "testing digit_count with custom format options from plurimath/plurimath#360" do
         let(:locale) { :en }
         let(:localize_number) { nil }
-        let(:localizer_symbols) { {} }
+        let(:symbols) { {} }
         let(:format_options) do
           {
             decimal: ",",
@@ -229,7 +229,7 @@ RSpec.describe Plurimath::NumberFormatter do
       context "testing digit_count with e notation from plurimath/plurimath#360" do
         let(:locale) { :en }
         let(:localize_number) { nil }
-        let(:localizer_symbols) { {} }
+        let(:symbols) { {} }
         let(:format_options) do
           {
             notation: :e,
@@ -248,7 +248,7 @@ RSpec.describe Plurimath::NumberFormatter do
     context "testing base conversion arguments" do
       let(:locale) { :en }
       let(:localize_number) { nil }
-      let(:localizer_symbols) { {} }
+      let(:symbols) { {} }
 
       # Use a small group size by default to exercise separators; override in individual tests when needed.
       let(:base_format_defaults) do
@@ -550,7 +550,7 @@ RSpec.describe Plurimath::NumberFormatter do
     context "testing option and input hardening" do
       let(:locale) { :en }
       let(:localize_number) { nil }
-      let(:localizer_symbols) { {} }
+      let(:symbols) { {} }
 
       context "with invalid number input" do
         it_behaves_like "shared facade expectation", "facade-number-formatter-1888"
@@ -627,14 +627,14 @@ RSpec.describe Plurimath::NumberFormatter do
       end
 
       context "with post-construction writers" do
-        it "validates localizer_symbols and localize_number when used" do
+        it "validates symbols and localize_number when used" do
           [5, "x", []].each do |value|
             formatter = described_class.new(:en)
-            formatter.localizer_symbols = value
+            formatter.symbols = value
             expect { formatter.localized_number("1234") }
               .to raise_error(Plurimath::ConfigurationError,
-                              /formatter option :localizer_symbols/),
-                  "expected localizer_symbols= #{value.inspect} to raise"
+                              /formatter option :symbols/),
+                  "expected symbols= #{value.inspect} to raise"
           end
           [5, true, []].each do |value|
             formatter = described_class.new(:en)
@@ -664,7 +664,7 @@ RSpec.describe Plurimath::NumberFormatter do
   describe ".formatted_number" do
     let(:locale) { :en }
     let(:localize_number) { nil }
-    let(:localizer_symbols) { {} }
+    let(:symbols) { {} }
 
     it_behaves_like "shared facade expectation", "facade-number-formatter-2220"
 

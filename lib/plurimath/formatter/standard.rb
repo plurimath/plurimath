@@ -29,7 +29,7 @@ module Plurimath
         super(
           locale,
           localize_number: string_format,
-          localizer_symbols: set_default_options(options),
+          symbols: set_default_options(options),
           precision: precision,
         )
       end
