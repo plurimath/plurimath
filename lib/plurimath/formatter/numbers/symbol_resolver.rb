@@ -8,30 +8,30 @@ module Plurimath
       class SymbolResolver
         LOCALIZE_NUMBER_REGEX = %r{(?<group>[^#])?(?<groupdigits>#+0)(?<decimal>.)(?<fractdigits>#+)(?<fractgroup>[^#])?}
 
-        def initialize(locale, localizer_symbols:, localize_number:)
+        def initialize(locale, symbols:, localize_number:)
           @locale = locale
-          @localizer_symbols = localizer_symbols
+          @symbols = symbols
           @localize_number = localize_number
         end
 
         def resolve
           locale_symbols
-            .merge(localizer_symbols_hash)
+            .merge(override_symbols_hash)
             .merge(localize_number_symbols)
         end
 
         private
 
-        attr_reader :locale, :localizer_symbols, :localize_number
+        attr_reader :locale, :symbols, :localize_number
 
         def locale_symbols
           Formatter::SupportedLocales::LOCALES[locale.to_sym].dup
         end
 
-        def localizer_symbols_hash
-          return {} unless localizer_symbols
+        def override_symbols_hash
+          return {} unless symbols
 
-          localizer_symbols.respond_to?(:to_h) ? localizer_symbols.to_h : localizer_symbols
+          symbols.respond_to?(:to_h) ? symbols.to_h : symbols
         end
 
         def localize_number_symbols

@@ -16,10 +16,8 @@ RSpec.describe Plurimath::Math::Renderer::Logifos do
   end
 
   describe ".render" do
-    it "requires the library path and the grading fonts up front" do
+    it "requires the grading fonts up front; the library path defaults to the bundled engine" do
       expect { described_class.render("<math/>", format: :svg) }
-        .to raise_error(ArgumentError, /requires :library_path/)
-      expect { described_class.render("<math/>", format: :svg, library_path: "/nowhere") }
         .to raise_error(ArgumentError, /requires :fonts/)
     end
 

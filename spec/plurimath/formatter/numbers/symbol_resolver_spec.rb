@@ -8,7 +8,7 @@ RSpec.describe Plurimath::Formatter::Numbers::SymbolResolver do
       locale_symbols = Plurimath::Formatter::SupportedLocales::LOCALES[:en]
       resolver = described_class.new(
         :en,
-        localizer_symbols: { decimal: "@" },
+        symbols: { decimal: "@" },
         localize_number: nil,
       )
 
@@ -21,7 +21,7 @@ RSpec.describe Plurimath::Formatter::Numbers::SymbolResolver do
     it "parses localize_number templates into formatter symbols" do
       resolver = described_class.new(
         :en,
-        localizer_symbols: {},
+        symbols: {},
         localize_number: "#,##0.### #",
       )
 

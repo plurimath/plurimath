@@ -2,17 +2,17 @@
 
 module Plurimath
   class NumberFormatter
-    attr_accessor :locale, :localize_number, :localizer_symbols, :precision
+    attr_accessor :locale, :localize_number, :symbols, :precision
 
     def initialize(
       locale = "en",
       localize_number: nil,
-      localizer_symbols: {},
+      symbols: {},
       precision: nil
     )
       @locale = supported_locale(locale)
       @localize_number = localize_number
-      @localizer_symbols = localizer_symbols
+      @symbols = symbols
       @precision = precision
     end
 
@@ -91,7 +91,7 @@ module Plurimath
     def symbol_resolver(locale)
       Formatter::Numbers::SymbolResolver.new(
         locale,
-        localizer_symbols: validated_localizer_symbols(localizer_symbols),
+        symbols: validated_symbols(symbols),
         localize_number: validated_localize_number(localize_number),
       )
     end
@@ -130,12 +130,12 @@ module Plurimath
       )
     end
 
-    def validated_localizer_symbols(value)
+    def validated_symbols(value)
       return {} if value.nil?
       return value if value.is_a?(Hash)
 
       raise Plurimath::ConfigurationError.new(
-        :invalid_formatter_option, option: :localizer_symbols, value: value, supported: "a Hash"
+        :invalid_formatter_option, option: :symbols, value: value, supported: "a Hash"
       )
     end
   end
