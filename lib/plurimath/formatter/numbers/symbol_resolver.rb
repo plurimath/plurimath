@@ -24,8 +24,32 @@ module Plurimath
 
         attr_reader :locale, :symbols, :localize_number
 
+        # CLDR 49 via rhoella is the locale-symbol authority (plurimath#641,
+        # the rhoella alignment): rhoella resolves every locale this table
+        # carries, matching 87/96 byte-for-byte and correcting the rest to
+        # current CLDR (en-ZA's comma decimal, ar/fa Arabic-Indic
+        # separators, the Swiss groupings). The hand table serves only the
+        # runtimes that cannot load rhoella (Opal) or lack the optional
+        # rhoella-cldr data package — the same fallback law as the logifos
+        # renderer.
         def locale_symbols
-          Formatter::SupportedLocales::LOCALES[locale.to_sym].dup
+          rhoella_locale_symbols ||
+            Formatter::SupportedLocales::LOCALES[locale.to_sym].dup
+        end
+
+        def rhoella_locale_symbols
+          return nil if RUBY_ENGINE == "opal"
+
+          require "rhoella"
+          raw = ::Rhoella.number_symbols(locale.to_s) or return nil
+          symbols = raw["symbols"] or return nil
+          table_keys.filter_map { |key| [key, symbols[key.to_s]] if symbols[key.to_s] }.to_h
+        rescue LoadError, ::Rhoella::CldrError
+          nil
+        end
+
+        def table_keys
+          %i[decimal group]
         end
 
         def override_symbols_hash
