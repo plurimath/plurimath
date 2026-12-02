@@ -25,6 +25,14 @@ gem "nokogiri"
 gem "opal-rspec", "~> 1.1.0a"
 gem "ox"
 gem "parsanol"
+# The locale-symbol authority for the number formatter (plurimath#641):
+# CLDR 49 via Rhoella.number_symbols, with the hand table as the
+# fallback for runtimes that cannot load rhoella's native binding
+# (Opal) or lack the optional rhoella-cldr data package. Native
+# extensions are intentionally NOT gemspec runtime dependencies so
+# Opal builds and rhoella-less installs keep working.
+gem "rhoella", "~> 0.1.7"
+gem "rhoella-cldr", "~> 0.2.1"
 gem "umath", "~> 0.1"
 # Qualify the serialized quantity profile against the exact conversion producer.
 # Remove this development pin when the exact fractional conversion ships.
