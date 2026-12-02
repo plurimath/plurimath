@@ -78,6 +78,84 @@ Sources: https://www.bipm.org/documents/20126/2071204/JCGM_100_2008_E.pdf[JCGM 1
 https://www.bipm.org/documents/20126/2071204/JCGM_101_2008_E.pdf[JCGM 101:2008],
 and the BIPM JCGM publications for GUM 100:2008/Amd.1:2026 and GUM 5:2026.
 
+=== The Amd.1 H.1.7 second-order terms
+
+JCGM 100:2008/Amd.1:2026 rewrites H.1.7 and ends its first paragraph with a
+literal ellipsis where the two promised second-order terms belong. NOTE 1 to
+4.1.4 supplies the expression to apply; the derivation below fills the gap.
+The evaluator's `hessian` fixture above carries exactly these couplings.
+
+The model, Equation (H.3): `l = l_s + d − l_s(δα·θ + α_s·δθ)`.
+
+Step 1 — the estimate correction vanishes. Every diagonal second derivative
+`∂²l/∂X_i²` is zero (each input enters linearly or bilinearly), so NOTE 1's
+`(1/2) Σ ∂²f/∂X_i² u²(x_i)` is identically zero — "the estimate correction is
+zero", exactly as the amendment states, and the published `l = l_s + d̄`
+estimate stands.
+
+Step 2 — the variance correction. For independent inputs the quadratic Taylor
+term contributes to the variance through the quartic moment
+`E[δX_i δX_j δX_k δX_l]`, whose pairwise-index contractions give
+`(1/4) Σ_{i,k} f_ik² u²(x_i) u²(x_k)` (the `f_ii f_kk` contraction vanishes by
+Step 1, and the `f_i f_ijj` linear-by-cubic term vanishes because every nonzero
+third derivative has three distinct indices). The result is
+`Σ_{i<k} (∂²l/∂X_i∂X_k)² u²(x_i) u²(x_k)` — a sum over the mixed second
+derivatives only.
+
+Step 3 — the nonzero couplings. The Hessian has two large entries and four
+small ones:
+
+[cols="1,1,1,1"]
+|===
+| Coupling | ∂²l/∂X_i∂X_k | Term (nm²) | std (nm)
+
+| `α_s × δθ`
+| `−l_s`
+| `(l_s u(α_s) u(δθ))²` = (50 000 623 × 1.2×10⁻⁶ × 0.029)² = 2.78
+| 1.67
+
+| `θ × δα`
+| `−l_s`
+| `(l_s u(θ) u(δα))²` = (50 000 623 × 0.41 × 5.77×10⁻⁷)² = 140.09
+| 11.84
+
+| `l_s × δα`, `l_s × θ`, `l_s × α_s`, `l_s × δθ`
+| `−θ̄`, `−δα`, `−δθ`, `−α_s`
+| ≤ 10⁻²⁷
+| —
+|===
+
+These are the amendment's "two distinct non-negligible second-order terms":
+the `α_s × δθ` and `θ × δα` couplings of the bilinear corrections. They are
+precisely why H.1.3.3 and H.1.3.4 remark that `u(α_s)` and `u(θ)` "contribute
+nothing in first order" yet "have a second-order contribution" — their
+first-order sensitivity coefficients are zero at the estimates (`δα = δθ = 0`,
+`c_αs = c_θ = 0`), while their bilinear couplings with `δθ` and `δα` survive.
+
+Step 4 — the amended uncertainty. Adding the terms to Equation (H.5):
+
+`u_c²(l) = 1002 + 2.78 + 140.09 = 1144.9 nm²`, so `u_c(l) = 33.8 nm`
+against the published first-order 32 nm.
+
+Step 5 — numerical verification. Because the model is exactly bilinear, the
+second-order variance is the exact propagation result under matching PDFs: an
+independent 2×10⁶-trial Monte Carlo over the same inputs reproduces
+`l = 50 000 838.0 nm` and `u(l) = 33.82 nm`, agreeing with GUF₂ (33.84 nm) to
+0.02 nm. JCGM 101 Table 11 reports MCM `u(δL) = 36 nm` under its Table 10 PDF
+set; the `jcgm101_table10_pdf` profile in the fixture carries the second-order
+population-moment result for that convention. The 36 nm figure is a
+finite-sample MCM standard deviation under heavy-tailed (Student-t) inputs, not
+a closed-form population value; the two are recorded as distinct columns of the
+conformance vector, never equated.
+
+The conformance triple therefore reads: 2008 first-order GUF₁ = 32 nm;
+amended GUF₂ (this derivation) = 33.8 nm; JCGM 101 MCM (Table 11) = 36 nm —
+with the MCM cross-check under matching PDFs agreeing with GUF₂.
+
+A candidate JCGM liaison note (the amendment's ellipsis, this derivation, the
+numerical check) is drafted here for maintainer review; it is not filed
+externally without approval.
+
 This entrypoint supplies numerical propagation, not a complete JCGM engine.
 Unsupported function derivatives, automatic unit-aware GUM propagation,
 correlated inputs, global risks and Ruby/TS wire conformance remain outside
