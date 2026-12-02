@@ -22,13 +22,15 @@ module Plurimath
         # quantity: the uncertain quantity (Openmath::Evaluation::Uncertain)
         # when the expression constructs one through the pmquant CD; value
         # is then its reported value and quantity keeps the category.
-        attr_reader :value, :boundaries, :unevaluated, :quantity
+        attr_reader :value, :boundaries, :unevaluated, :quantity, :residual_tree
 
-        def initialize(value:, boundaries: [], unevaluated: [], quantity: nil)
+        def initialize(value:, boundaries: [], unevaluated: [], quantity: nil,
+                       residual_tree: nil)
           @quantity = quantity
           @value = value
           @boundaries = boundaries.freeze
           @unevaluated = unevaluated.freeze
+          @residual_tree = residual_tree
         end
 
         def exact?
