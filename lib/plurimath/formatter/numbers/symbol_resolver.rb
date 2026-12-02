@@ -49,7 +49,7 @@ module Plurimath
         end
 
         def table_keys
-          %i[decimal group]
+          %i[decimal group plusSign minusSign percentSign]
         end
 
         def override_symbols_hash
