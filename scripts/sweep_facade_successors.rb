@@ -67,6 +67,46 @@ module CallOptions
   end
 end
 
+# The two decode boundaries that read the spec's own helpers
+# (spec/plurimath/mathml/utility_spec.rb, spec/plurimath/omml/utility_spec.rb).
+class DecodeContext
+  def parse_mathml(body)
+    Plurimath::Mathml::Parser.new("<math xmlns=\"http://www.w3.org/1998/Math/MathML\">#{body}</math>").parse
+  end
+
+  def parse_omml(body)
+    wrapper = "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\">"
+    Plurimath::Omml::Parser.new("#{wrapper}<m:oMath>#{body}</m:oMath></m:oMathPara>").parse
+  end
+end
+
+# Whether a comparison still holds, read the way spec/support/shared_renderer_examples.rb
+# reads it. Only the three string equalities may be replaced by a successor.
+module RendererCheck
+  module_function
+
+  def satisfied?(observed, expected, comparison)
+    case comparison
+    when "eq", "eql" then observed == expected
+    when "be_xml_equivalent_to" then observed == expected
+    when "match" then observed.match?(Regexp.new(expected))
+    when "be_empty" then observed.empty?
+    when "not_be_nil" then !observed.nil?
+    when "include" then observed.include?(expected)
+    when "not_include" then !observed.include?(expected)
+    when "start_with" then observed.start_with?(expected)
+    when "not_start_with" then !observed.start_with?(expected)
+    when "end_with" then observed.end_with?(expected)
+    when "not_end_with" then !observed.end_with?(expected)
+    when "model_class" then observed.is_a?(SharedModelRecipes.model_class(expected))
+    when "not_model_class" then !observed.is_a?(SharedModelRecipes.model_class(expected))
+    when "text_kind" then observed.is_a?(String)
+    when "roundtrip_model_eq" then observed.fetch(:actual) == observed.fetch(:expected)
+    else raise "unsupported renderer comparison #{comparison.inspect}"
+    end
+  end
+end
+
 existing = Dir.glob(File.join(root, "contracts/facade/*.json")).sort.map do |path|
   FacadeSuccessors.load(root, File.basename(path, ".json"))
 end
@@ -125,31 +165,40 @@ corpus_cases = cases.length
 # --- renderer fixture rows ---------------------------------------------------
 
 path = "fixtures/renderer-expectations.yaml"
+checked = lambda do |row, line, observed, expected, comparison|
+  return if RendererCheck.satisfied?(observed, expected, comparison)
+
+  unless STRING_COMPARISONS.include?(comparison) && expected.is_a?(String)
+    abort "#{path}##{row.fetch('id')} assertion #{line} is not a string equality a successor may replace"
+  end
+  { "assertion_line" => line, "expected" => observed }
+end
 applied.call(path, YAML.safe_load_file(File.join(root, path), aliases: false).fetch("cases")).each do |row|
   replacements = []
   if row.key?("program")
     checks = row.fetch("program").fetch("steps").select { |step| %w[assert assert_refusal].include?(step["kind"]) }
     index = 0
-    SharedRendererFixtures.run_program(row) do |actual, expected, comparison|
+    SharedRendererFixtures.run_program(row, context: DecodeContext.new) do |actual, expected, comparison|
       step = checks.fetch(index)
       index += 1
       next if step["kind"] == "assert_refusal"
-      next if actual == expected
 
-      unless STRING_COMPARISONS.include?(comparison) && expected.is_a?(String)
-        abort "#{path}##{row.fetch('id')} assertion #{step['assertion_line']} is not a string equality a successor may replace"
-      end
-      replacements << { "assertion_line" => step.fetch("assertion_line"), "expected" => actual }
+      replacement = checked.call(row, step.fetch("assertion_line"), actual, expected, comparison)
+      replacements << replacement if replacement
     end
   else
     actual = SharedRendererFixtures.render(row)
-    if actual != row.fetch("expected")
-      abort "#{path}##{row.fetch('id')} carries observations a successor cannot replace" if row.key?("observations")
-      replacements << { "assertion_line" => row.fetch("source").fetch("assertion_line"), "expected" => actual }
+    observations = row["observations"] || [{ "comparison" => row.fetch("comparison"), "expected" => row.fetch("expected") }]
+    observations.each do |observation|
+      observed = observation["observation"] ? SharedRendererFixtures.observe(actual, observation.fetch("observation")) : actual
+      replacement = checked.call(row, observation.fetch("assertion_line") { row.fetch("source").fetch("assertion_line") },
+                                 observed, observation.fetch("expected"), observation.fetch("comparison"))
+      replacements << replacement if replacement
     end
   end
   next if replacements.empty?
 
+  abort "#{path}##{row.fetch('id')} changes an observation, which no successor may replace" if row.key?("observations")
   cases << claim.call(path, row.fetch("id")).merge("renderer_assertions" => replacements)
 end
 
