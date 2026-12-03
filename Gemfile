@@ -31,8 +31,9 @@ gem "parsanol"
 # (Opal) or lack the optional rhoella-cldr data package. Native
 # extensions are intentionally NOT gemspec runtime dependencies so
 # Opal builds and rhoella-less installs keep working.
-gem "rhoella", "~> 0.1.7"
-gem "rhoella-cldr", "~> 0.2.1"
+gem "rhoella", "~> 0.2.1"
+gem "rhoella-cldr", "~> 0.2.2"
+gem "rhoella-dictionaries", "~> 0.1.0"
 gem "umath", "~> 0.1"
 # Qualify the serialized quantity profile against the exact conversion producer.
 # Remove this development pin when the exact fractional conversion ships.

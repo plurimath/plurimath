@@ -17,6 +17,7 @@ module Plurimath
       autoload :OmmlRenderer, "#{__dir__}/numbers/omml_renderer"
       autoload :Parts, "#{__dir__}/numbers/parts"
       autoload :PrecisionResolver, "#{__dir__}/numbers/precision_resolver"
+      autoload :RhoellaDelta, "#{__dir__}/numbers/rhoella_delta"
       autoload :SignRenderer, "#{__dir__}/numbers/sign_renderer"
       autoload :Significant, "#{__dir__}/numbers/significant"
       autoload :Source, "#{__dir__}/numbers/source"

@@ -39,6 +39,14 @@ module Plurimath
     )
       locale = supported_locale(locale)
       format = validated_format(format)
+      symbols = symbols_for(locale, format)
+      if (unsupported = Formatter::Numbers::RhoellaDelta.unsupported(symbols)).empty?
+        return render_through_rhoella(number_string, locale, symbols, precision)
+      end
+
+      # Options the delta algebra cannot express keep the native renderer
+      # until rhoella carries them (filed upstream); the option set is
+      # reported, never dropped silently.
       base = format.fetch(:base, Formatter::Numbers::Base::DEFAULT_BASE)
       source = Formatter::Numbers::Source.new(number_string, base: base)
       options = format_options(source, locale, precision, format)
@@ -48,6 +56,16 @@ module Plurimath
       end
 
       render_localized_number(source, options)
+    end
+
+    # The rendering seam (plurimath#652): the option vocabulary becomes an
+    # inline delta over rhoella's base profile, the language resolves the
+    # locale-keyed symbols, and the caller's symbols win as the last word of
+    # the delta chain.
+    def render_through_rhoella(number_string, locale, symbols, precision)
+      require "rhoella"
+      delta = Formatter::Numbers::RhoellaDelta.build(symbols, precision)
+      ::Rhoella.render_number(number_string.to_s, profile: "base", lang: locale.to_s, delta: delta)
     end
 
     # Formula-aware entry point. Returns a FormattedNumber,
