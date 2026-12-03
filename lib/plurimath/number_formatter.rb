@@ -101,11 +101,24 @@ module Plurimath
     end
 
     # Locale always falls back to :en for any unsupported value, including
-    # nil and non-string/symbol types; it never raises.
+    # nil and non-string/symbol types; it never raises. rhoella's baked
+    # locale set is the authority (plurimath#649); the hand table covers
+    # the runtimes without rhoella data (Opal / no rhoella-cldr).
     def supported_locale(locale)
       return :en unless locale.is_a?(String) || locale.is_a?(Symbol)
 
-      Formatter::SupportedLocales::LOCALES.key?(locale.to_sym) ? locale.to_sym : :en
+      sym = locale.to_sym
+      return sym if rhoella_locale?(sym)
+      return sym if Formatter::SupportedLocales::LOCALES.key?(sym)
+
+      :en
+    end
+
+    def rhoella_locale?(sym)
+      require "rhoella"
+      ::Rhoella.number_symbols(sym.to_s)
+    rescue LoadError, ::Rhoella::CldrError
+      nil
     end
 
     def validated_format(format)
