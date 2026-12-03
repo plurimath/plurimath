@@ -404,8 +404,8 @@ WordprocessingML elements, and the `m:` elements with Word names such as
 |`m:m` |`CTM` |`matrix_to_plurimath`
 |`m:mr` |`CTMR` |`matrix_row_to_plurimath`
 |`m:nary` |`CTNary` |`nary_to_plurimath`
-|`m:oMath` |`OMath` |`formula_from_omml_children`
 |`m:oMath` |`CTOMath` |`formula_from_omml_children`
+|`m:oMath` |`OMath` |`formula_from_omml_children`
 |`m:oMathPara` |`OMathPara` |`flattened_formula_from_omml_children`
 |`m:oMathPara` |`CTOMathPara` |`flattened_formula_from_omml_children`
 |`m:oMathParaPr` |`CTOMathParaPr` |ignored, no node
@@ -557,7 +557,7 @@ meets a node it does not support. The original error is not kept as the
 == Conformance
 
 // BEGIN GENERATED conformance
-Shared testsuite at `bcd1a578adcb7230639f6c366d034d85f933c7b2` (the `submodules/plurimath-testsuite` commit):
+Shared testsuite at `e0ccaa74578a3e4665aa9999d0536ed45a5ce0a3` (the `submodules/plurimath-testsuite` commit):
 
 [cols="3,1,3"]
 |===
