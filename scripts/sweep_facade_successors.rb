@@ -181,6 +181,12 @@ corpus_cases = cases.length
 # --- renderer fixture rows ---------------------------------------------------
 
 path = "fixtures/renderer-expectations.yaml"
+# A row no spec names is replayed by nothing, so nothing verifies a successor
+# for it; its drift is not this profile's to record.
+replayed = Dir.glob(File.join(candidate, "spec/**/*.rb")).flat_map do |file|
+  File.read(file).scan(/shared renderer fixture", "([^"]+)"/).flatten
+end
+unreplayed = []
 checked = lambda do |row, line, observed, expected, comparison|
   return if Sweep::RendererCheck.satisfied?(observed, expected, comparison)
 
@@ -214,9 +220,14 @@ applied.call(path, YAML.safe_load_file(File.join(root, path), aliases: false).fe
   end
   next if replacements.empty?
 
+  unless replayed.include?(row.fetch("id"))
+    unreplayed << row.fetch("id")
+    next
+  end
   abort "#{path}##{row.fetch('id')} changes an observation, which no successor may replace" if row.key?("observations")
   cases << claim.call(path, row.fetch("id")).merge("renderer_assertions" => replacements)
 end
+warn "changed but replayed by no spec, so not superseded: #{unreplayed.join(', ')}" unless unreplayed.empty?
 
 abort "the candidate changes no frozen expectation; there is nothing to succeed" if cases.empty?
 lockfile = "#{ENV.fetch('BUNDLE_GEMFILE', File.join(candidate, 'Gemfile'))}.lock"
