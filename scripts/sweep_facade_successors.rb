@@ -111,7 +111,9 @@ module Sweep
 
     # What canon's be_xml_equivalent_to matcher decides, with its default profile.
     def xml_equivalent?(observed, expected)
+      require "canon"
       require "canon/comparison"
+      require "canon/config"
       result = Canon::Comparison.equivalent?(expected, observed)
       return result.equivalent? if result.is_a?(Canon::Comparison::ComparisonResult)
       return result[:differences].empty? if result.is_a?(Hash)
