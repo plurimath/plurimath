@@ -15,6 +15,8 @@ require "open3"
 require "pathname"
 require "yaml"
 require "plurimath"
+require "plurimath/xml_engine/oga"
+require "nokogiri"
 
 profile, destination, testsuite = ARGV
 abort "usage: #{$PROGRAM_NAME} PROFILE OUTPUT.json [TESTSUITE]" unless profile && destination && (2..3).cover?(ARGV.length)
