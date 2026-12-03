@@ -350,7 +350,10 @@ options:)
                                                   namespace: "m")
           mgrow = XmlHelper.ox_element("grow", namespace: "m")
           mdpr = XmlHelper.ox_element("dPr", namespace: "m")
-          XmlHelper.update_nodes(mdpr, [begchr, endchr, sepchr, mgrow])
+          # ECMA-376 CT_DPr is a sequence: begChr?, sepChr?, endChr?, grow?,
+          # shp?, ctrlPr?. A strict-schema validator rejects sepChr after
+          # endChr (plurimath#651).
+          XmlHelper.update_nodes(mdpr, [begchr, sepchr, endchr, mgrow])
         end
 
         def begchr
