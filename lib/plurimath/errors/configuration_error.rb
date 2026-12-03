@@ -23,6 +23,12 @@ module Plurimath
       when :invalid_formatter_option
         "invalid value #{@value.inspect} for formatter option " \
         "#{@option.inspect}#{" (expected #{@supported})" if @supported}"
+      when :unknown_number_authority
+        "unknown number authority #{@value.inspect}; " \
+        "known authorities: #{@supported.inspect}"
+      when :unknown_number_format
+        "unknown number format #{@value.inspect} for authority " \
+        "#{@option.inspect}; known formats: #{@supported.inspect}"
       else
         "invalid Plurimath configuration"
       end

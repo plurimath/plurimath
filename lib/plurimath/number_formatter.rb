@@ -2,46 +2,57 @@
 
 module Plurimath
   class NumberFormatter
-    attr_accessor :locale, :localize_number, :symbols, :precision
+    attr_accessor :locale, :localize_number, :symbols, :precision, :authority
 
     def initialize(
       locale = "en",
       localize_number: nil,
       symbols: {},
-      precision: nil
+      precision: nil,
+      authority: nil
     )
       @locale = supported_locale(locale)
       @localize_number = localize_number
       @symbols = symbols
       @precision = precision
+      @authority = authority
     end
 
     def localized_number(
       number_string,
       locale: @locale,
       precision: @precision,
-      format: {}
+      format: {},
+      authority: @authority
     )
       result = formatted_number(
         number_string,
         locale: locale,
         precision: precision,
         format: format,
+        authority: authority,
       )
       result.to_s
     end
 
+    # `authority:` selects a number authority (Formatter::Numbers::Authorities
+    # — the publication conventions of ISO, ITU, BIPM as data, plurimath#657);
+    # with one selected, `format:` may name one of its declared formats
+    # ("iso-5") instead of carrying inline options. Opt-in: without an
+    # authority the output is unchanged.
     def formatted_number(
       number_string,
       locale: @locale,
       precision: @precision,
-      format: {}
+      format: {},
+      authority: @authority
     )
       locale = supported_locale(locale)
+      format, named_format = resolved_format(format, authority)
       format = validated_format(format)
       base = format.fetch(:base, Formatter::Numbers::Base::DEFAULT_BASE)
       source = Formatter::Numbers::Source.new(number_string, base: base)
-      options = format_options(source, locale, precision, format)
+      options = format_options(source, locale, precision, format, authority, named_format)
 
       if options.notation_supported?
         return notation_renderer(options).render(source, options.notation)
@@ -54,8 +65,13 @@ module Plurimath
     # FormattedNotation, or String. Override in subclasses that need the
     # Formula/Number context for rendering decisions; the default delegates
     # to #formatted_number with the merged format hash.
-    def format_number(_formula, number, format: {})
-      formatted_number(number.value.to_s, format: format)
+    def format_number(_formula, number, format: {}, authority: @authority)
+      # custom formatters override formatted_number with the two-argument
+      # contract; the authority travels only when one is in play (the
+      # constructor default already covers the formatter's own)
+      return formatted_number(number.value.to_s, format: format) unless authority
+
+      formatted_number(number.value.to_s, format: format, authority: authority)
     end
 
     def number_symbols_reader(locale: @locale)
@@ -64,13 +80,34 @@ module Plurimath
 
     private
 
-    def format_options(source, locale, precision, format)
+    # `format:` is the inline options Hash or, with an authority selected,
+    # the String/Symbol name of a format it declares (resolved in
+    # authority_options); without one a String stays the caller error it
+    # always was.
+    def resolved_format(format, authority)
+      case format
+      when String, Symbol then authority ? [{}, format] : [format, nil]
+      else [format, nil]
+      end
+    end
+
+    def format_options(source, locale, precision, format, authority, named_format)
       Formatter::Numbers::FormatOptions.new(
         source,
-        symbols: symbols_for(locale, format),
+        symbols: symbols_for(locale, format, authority: authority, named_format: named_format),
         precision: precision,
         precision_resolver: precision_resolver,
       )
+    end
+
+    # The authority's options for the locale, with its named format layered
+    # over them; nothing without an authority.
+    def authority_options(authority, locale, named_format)
+      return {} if authority.nil?
+
+      record = Formatter::Numbers::Authorities.fetch(authority)
+      options = record.options_for(locale)
+      named_format ? options.merge(record.format(named_format)) : options
     end
 
     def notation_renderer(options)
@@ -96,8 +133,15 @@ module Plurimath
       )
     end
 
-    def symbols_for(locale, format)
-      symbol_resolver(locale).resolve.merge(format)
+    # The locale config (rhoella's CLDR number config, or the hand table)
+    # ⊕ the authority's options for the locale ⊕ its named format ⊕ the
+    # caller's override symbols and localize_number template ⊕ the inline
+    # options — later layers win; FormatOptions validates the merged set
+    # like any caller-supplied options.
+    def symbols_for(locale, format, authority: nil, named_format: nil)
+      symbol_resolver(locale)
+        .resolve(authority: authority_options(authority, locale, named_format))
+        .merge(format)
     end
 
     # Locale always falls back to :en for any unsupported value, including
