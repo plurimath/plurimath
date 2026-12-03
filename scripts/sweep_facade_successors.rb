@@ -89,7 +89,8 @@ module Sweep
 
     def satisfied?(observed, expected, comparison)
       case comparison
-      when "eq", "eql", "be_xml_equivalent_to" then observed == expected
+      when "eq", "eql" then observed == expected
+      when "be_xml_equivalent_to" then xml_equivalent?(observed, expected)
       when "not_eq", "not_eql" then observed != expected
       when "match" then observed.match?(Regexp.new(expected))
       when "be_empty" then observed.empty?
@@ -106,6 +107,16 @@ module Sweep
       when "roundtrip_model_eq" then observed.fetch(:actual) == observed.fetch(:expected)
       else raise "unsupported renderer comparison #{comparison.inspect}"
       end
+    end
+
+    # What canon's be_xml_equivalent_to matcher decides, with its default profile.
+    def xml_equivalent?(observed, expected)
+      require "canon/comparison"
+      result = Canon::Comparison.equivalent?(expected, observed)
+      return result.equivalent? if result.is_a?(Canon::Comparison::ComparisonResult)
+      return result[:differences].empty? if result.is_a?(Hash)
+
+      result
     end
   end
 end
@@ -157,8 +168,8 @@ Dir.glob(File.join(root, "corpus/*/*.yaml")).each do |path|
     end
     next if changes.empty?
 
-    expressible = SUPERSEDABLE_FORMATS.include?(relative.split("/")[1]) &&
-                  (changes.keys - SUPERSEDABLE_TARGETS).empty? && !row.key?("call")
+    in_schema = SUPERSEDABLE_FORMATS.include?(relative.split("/")[1]) && (changes.keys - SUPERSEDABLE_TARGETS).empty?
+    expressible = in_schema && !row.key?("call")
     abort "#{relative}##{row.fetch('id')} changes #{changes.keys.inspect}, which no successor may replace" unless expressible
     cases << claim.call(relative, row.fetch("id")).merge("expected" => changes)
   end
