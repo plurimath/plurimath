@@ -35,5 +35,13 @@ RSpec.describe Plurimath::Formatter::Numbers::SymbolResolver do
         fraction_group: "\u00A0",
       )
     end
+
+    it "returns independent hashes across cached calls for the same locale" do
+      first = described_class.new(:en, symbols: {}, localize_number: nil).resolve
+      first[:decimal] = "!"
+
+      second = described_class.new(:en, symbols: {}, localize_number: nil).resolve
+      expect(second[:decimal]).to eq(".")
+    end
   end
 end

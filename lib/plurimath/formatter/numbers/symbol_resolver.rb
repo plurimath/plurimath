@@ -7,6 +7,8 @@ module Plurimath
       # into a fresh symbol hash for one formatter call.
       class SymbolResolver
         LOCALIZE_NUMBER_REGEX = %r{(?<group>[^#])?(?<groupdigits>#+0)(?<decimal>.)(?<fractdigits>#+)(?<fractgroup>[^#])?}
+        TABLE_KEYS = %i[decimal group plusSign minusSign percentSign].freeze
+        LOCALE_SYMBOLS_CACHE = {}
 
         def initialize(locale, symbols:, localize_number:)
           @locale = locale
@@ -18,10 +20,13 @@ module Plurimath
         # number authority's options for the locale ⊕ the caller's override
         # symbols ⊕ the localize_number template — later layers win.
         def resolve(authority: {})
-          locale_symbols
-            .merge(authority)
-            .merge(override_symbols_hash)
-            .merge(localize_number_symbols)
+          base = locale_symbols
+          result = authority.empty? ? base.dup : base.merge(authority)
+          overrides = override_symbols_hash
+          result.merge!(overrides) unless overrides.empty?
+          loc = localize_number_symbols
+          result.merge!(loc) unless loc.empty?
+          result
         end
 
         private
@@ -39,8 +44,10 @@ module Plurimath
         # that cannot load rhoella (Opal) or lack the optional rhoella-cldr
         # data package — the same fallback law as the logifos renderer.
         def locale_symbols
-          rhoella_locale_symbols ||
-            Formatter::SupportedLocales::LOCALES[locale.to_sym].dup
+          sym = locale.to_sym
+          LOCALE_SYMBOLS_CACHE[sym] ||=
+            (rhoella_locale_symbols ||
+             Formatter::SupportedLocales::LOCALES[sym].dup).freeze
         end
 
         def rhoella_locale_symbols
@@ -49,7 +56,7 @@ module Plurimath
           require "rhoella"
           config = ::Rhoella.number_format(locale.to_s) or return nil
           symbols = config["symbols"] or return nil
-          table_keys.filter_map { |key| [key, symbols[key.to_s]] if symbols[key.to_s] }
+          TABLE_KEYS.filter_map { |key| [key, symbols[key.to_s]] if symbols[key.to_s] }
                     .to_h
                     .merge(grouping_config(config))
         rescue LoadError, ::Rhoella::CldrError
@@ -63,10 +70,6 @@ module Plurimath
           minimum = config["minimum_grouping_digits"].to_i
           resolved[:minimum_grouping_digits] = minimum if minimum > 1
           resolved
-        end
-
-        def table_keys
-          %i[decimal group plusSign minusSign percentSign]
         end
 
         def override_symbols_hash

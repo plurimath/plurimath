@@ -2,6 +2,8 @@
 
 module Plurimath
   class NumberFormatter
+    RHOELLA_LOCALE_CACHE = {}
+
     attr_accessor :locale, :localize_number, :symbols, :precision, :authority
 
     def initialize(
@@ -139,9 +141,23 @@ module Plurimath
     # options — later layers win; FormatOptions validates the merged set
     # like any caller-supplied options.
     def symbols_for(locale, format, authority: nil, named_format: nil)
-      symbol_resolver(locale)
+      base = resolved_base_symbols(locale, authority, named_format)
+      format.empty? ? base.dup : base.merge(format)
+    end
+
+    def resolved_base_symbols(locale, authority, named_format)
+      current_symbols = validated_symbols(symbols)
+      current_localize = validated_localize_number(localize_number)
+      if @resolved_symbols_snapshot != current_symbols ||
+         @resolved_localize_snapshot != current_localize
+        @resolved_base_cache = {}
+        @resolved_symbols_snapshot = current_symbols.dup.freeze
+        @resolved_localize_snapshot = current_localize&.dup.freeze
+      end
+      key = [locale, authority, named_format]
+      @resolved_base_cache[key] ||= symbol_resolver(locale)
         .resolve(authority: authority_options(authority, locale, named_format))
-        .merge(format)
+        .freeze
     end
 
     # Locale always falls back to :en for any unsupported value, including
@@ -149,6 +165,7 @@ module Plurimath
     # locale set is the authority (plurimath#649); the hand table covers
     # the runtimes without rhoella data (Opal / no rhoella-cldr).
     def supported_locale(locale)
+      return @locale if defined?(@locale) && !@locale.nil? && locale.equal?(@locale)
       return :en unless locale.is_a?(String) || locale.is_a?(Symbol)
 
       sym = locale.to_sym
@@ -159,10 +176,14 @@ module Plurimath
     end
 
     def rhoella_locale?(sym)
-      require "rhoella"
-      ::Rhoella.number_symbols(sym.to_s)
-    rescue LoadError, ::Rhoella::CldrError
-      nil
+      return RHOELLA_LOCALE_CACHE[sym] if RHOELLA_LOCALE_CACHE.key?(sym)
+
+      RHOELLA_LOCALE_CACHE[sym] = begin
+        require "rhoella"
+        !::Rhoella.number_symbols(sym.to_s).nil?
+      rescue LoadError, ::Rhoella::CldrError
+        false
+      end
     end
 
     def validated_format(format)
