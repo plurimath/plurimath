@@ -3,6 +3,8 @@
 module Plurimath
   module Formatter
     module Numbers
+      autoload :Authorities, "#{__dir__}/numbers/authorities"
+      autoload :Authority, "#{__dir__}/numbers/authorities"
       autoload :Base, "#{__dir__}/numbers/base"
       autoload :BaseNotation, "#{__dir__}/numbers/base_notation"
       autoload :DigitSequence, "#{__dir__}/numbers/digit_sequence"

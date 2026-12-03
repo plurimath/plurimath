@@ -85,6 +85,33 @@ module Plurimath
           integer_option(:group_digits, default: DEFAULT_GROUP_DIGITS)
         end
 
+        # The hanging-digit rule: :isolate keeps a lone leading digit on its
+        # own (1 234, the default); :fold merges it into the next group (1234,
+        # BIPM SI Brochure §5.4.4).
+        def hanging
+          value = symbol_option(:hanging)
+          return :isolate if value.nil?
+
+          unless Integer::HANGING_MODES.include?(value)
+            invalid_option!(:hanging, value, expected: "one of isolate, fold")
+          end
+
+          value
+        end
+
+        # CLDR secondaryGroupingSize: the size of every group above the
+        # primary one (the Indian 3-2-2 pattern, hi/en-IN); 0 = none.
+        def secondary_group_digits
+          integer_option(:secondary_group_digits, default: 0)
+        end
+
+        # CLDR minimumGroupingDigits: a number with fewer than this many
+        # digits plus the primary size is not grouped at all (UTS #35); 1 is
+        # the CLDR default.
+        def minimum_grouping_digits
+          integer_option(:minimum_grouping_digits, default: 1)
+        end
+
         def hex_capital
           value = symbols[:hex_capital]
           # nil is handled first: under Opal `when nil` spuriously matches

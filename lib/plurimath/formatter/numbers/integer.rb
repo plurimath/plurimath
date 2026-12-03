@@ -5,12 +5,18 @@ module Plurimath
     module Numbers
       # Converts integer digits to the target base and applies integer grouping.
       class Integer < Base
-        attr_reader :separator, :groups, :padding, :padding_digits,
+        HANGING_MODES = %i[isolate fold].freeze
+
+        attr_reader :separator, :groups, :secondary_groups,
+                    :minimum_grouping_digits, :hanging, :padding, :padding_digits,
                     :padding_group_digits
 
         def initialize(options)
           super
           @groups = self.options.group_digits
+          @secondary_groups = self.options.secondary_group_digits
+          @minimum_grouping_digits = self.options.minimum_grouping_digits
+          @hanging = self.options.hanging || :isolate
           @separator = self.options.group
           @padding = self.options.padding
           @padding_digits = self.options.padding_digits
@@ -26,15 +32,22 @@ module Plurimath
           string = pad_integer(string)
           # group_digits: 0 disables grouping, mirroring fraction grouping.
           return string unless groups.positive?
+          # CLDR minimumGroupingDigits (UTS #35): a number with fewer than
+          # minimum_grouping_digits + primary digits is not grouped at all.
+          return string if string.length < minimum_grouping_digits + groups
 
           tokens = []
+          size = groups
 
           until string.empty?
-            tokens << chop_group(string, groups)
+            tokens << chop_group(string, size)
             string = string[0...-tokens.last.size]
+            size = secondary_groups if secondary_groups.positive?
           end
 
-          tokens.compact.reverse.join(separator)
+          tokens.compact!
+          fold_hanging_digit(tokens)
+          tokens.reverse.join(separator)
         end
 
         def chop_group(string, size)
@@ -64,6 +77,17 @@ module Plurimath
           return string.length if remainder.zero?
 
           string.length + padding_group_digits - remainder
+        end
+
+        # BIPM SI Brochure §5.4.4: a lone leading (hanging) digit folds into
+        # the following group — 1234 stays ungrouped, 12345 is still 12 345.
+        # The default, isolate, keeps the hanging digit on its own (1 234).
+        def fold_hanging_digit(tokens)
+          return unless hanging == :fold
+          return unless tokens.length == 2 && tokens.last.length == 1
+
+          leading = tokens.pop
+          tokens[0] = leading + tokens[0]
         end
       end
     end

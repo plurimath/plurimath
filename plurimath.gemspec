@@ -31,7 +31,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "bigdecimal"
   # the locale-symbol authority (rhoella-cldr 0.2.1's sealed 96-locale bake;
   # plurimath#649 — Plurimath MUST USE RHOELLA)
-  spec.add_dependency "rhoella", ">= 0.1.7"
+  spec.add_dependency "rhoella", ">= 0.2.2"
   spec.add_dependency "htmlentities"
   spec.add_dependency "latexmath", "~> 1.0"
   spec.add_dependency "umath", "~> 0.1"
