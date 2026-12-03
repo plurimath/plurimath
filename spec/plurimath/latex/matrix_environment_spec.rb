@@ -9,10 +9,13 @@ RSpec.describe Plurimath::Latex::Parser, :shared_corpus do
       File.join(SharedCorpus::CORPUS_ROOT, "latex", "matrices.yaml"), aliases: false
     ).fetch("cases")
   end
+  let(:matrix_rows) do
+    matrix_cases.map { |row| SharedFacadeSuccessors.row("corpus/latex/matrices.yaml", row) }
+  end
 
   %w[latex-matrix-parens latex-matrix-bars].each do |id|
     it "preserves the native matrix model and renderings for #{id}" do
-      fixture = matrix_cases.find { |row| row.fetch("id") == id }
+      fixture = matrix_rows.find { |row| row.fetch("id").start_with?(id) }
       skip "Parsanol native extension unavailable" unless Parsanol::Native.available?
       allow(Parsanol::Native).to receive(:parse).and_call_original
 
