@@ -5,9 +5,9 @@ require "support/shared_facade_successors"
 require "support/shared_renderer_fixtures"
 
 RSpec.describe SharedFacadeSuccessors do
-  it "pins twenty-four successors and preserves the unselected legacy renderer rows" do
-    expect(described_class::PROFILES).to eq(%w[writer-fidelity-v1 writer-authored-v1])
-    expect(described_class.data.fetch("cases").length).to eq(24)
+  it "pins fifty-three successors and preserves the unselected legacy renderer rows" do
+    expect(described_class::PROFILES).to eq(%w[writer-fidelity-v1 writer-authored-v1 writer-delimiter-order-v1])
+    expect(described_class.data.fetch("cases").length).to eq(53)
     original = { "id" => "unselected", "expected" => "unchanged" }
     expect(described_class.row("fixtures/renderer-expectations.yaml", original)).to equal(original)
   end

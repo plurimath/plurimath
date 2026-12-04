@@ -93,4 +93,19 @@ RSpec.describe Plurimath::Math::Function::Table do
 
     it_behaves_like "shared renderer fixture", "function-table-319-1"
   end
+
+  describe ".to_omml delimiter properties" do
+    # ECMA-376 CT_DPr is a sequence begChr?, sepChr?, endChr?, grow?, shp?,
+    # ctrlPr?; a bracketed table's m:dPr must serialize in that order or
+    # strict OOXML validation rejects sepChr after endChr (plurimath#651).
+    it "emits the children in CT_DPr schema order" do
+      mathml = <<~MATHML
+        <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo stretchy="false">〖</mo><mtable><mtr><mtd><mn>0</mn></mtd></mtr></mtable><mo stretchy="false">〗</mo></mrow></math>
+      MATHML
+      omml = Plurimath::Mathml::Parser.new(mathml).parse.to_omml
+      children = omml.scan(/<m:dPr>.*?<\/m:dPr>/m).first.scan(/<m:(\w+)/).flatten
+
+      expect(children).to eq(%w[dPr begChr sepChr endChr grow])
+    end
+  end
 end

@@ -1,0 +1,243 @@
+# frozen_string_literal: true
+
+# Sweep successor profile. Measures every legacy corpus case and every
+# renderer fixture row against the candidate, after the profiles the
+# testsuite already holds are applied, and records under a new profile the
+# expectations the candidate changes. The corpus stays frozen: a successor
+# replaces only the named expectation of a frozen row.
+#
+# Run from the candidate with its bundle, against a clean committed candidate:
+#   bundle exec ruby scripts/sweep_facade_successors.rb PROFILE OUTPUT.json [TESTSUITE]
+# Never writes corpus/, fixtures/, provenance/, stages/ or generations/.
+require "digest"
+require "json"
+require "open3"
+require "pathname"
+require "yaml"
+require "plurimath"
+require "plurimath/xml_engine/oga"
+require "nokogiri"
+
+profile, destination, testsuite = ARGV
+abort "usage: #{$PROGRAM_NAME} PROFILE OUTPUT.json [TESTSUITE]" unless profile && destination && (2..3).cover?(ARGV.length)
+abort "profile must be named like writer-fidelity-v1" unless /\A[a-z0-9]+(?:-[a-z0-9]+)*-v[1-9][0-9]*\z/.match?(profile)
+candidate = File.realpath(Dir.pwd)
+$LOAD_PATH.unshift(File.join(candidate, "spec"))
+require File.join(candidate, "spec/support/shared_renderer_fixtures")
+root = File.realpath(testsuite || File.join(candidate, "submodules/plurimath-testsuite"))
+loaded = File.realpath($LOADED_FEATURES.find { |path| path.end_with?("/plurimath.rb") })
+abort "bundle does not load the candidate" unless loaded.start_with?("#{candidate}/")
+git = lambda do |*args|
+  output, error, status = Open3.capture3("git", "-C", candidate, *args)
+  abort error unless status.success?
+  output.strip
+end
+abort "candidate must be clean" unless git.call("status", "--porcelain", "--untracked-files=no").empty?
+script = Pathname.new(File.expand_path(__FILE__)).relative_path_from(candidate).to_s
+_, _, committed = Open3.capture3("git", "-C", candidate, "ls-files", "--error-unmatch", script)
+abort "commit #{script} in the candidate first: the profile records its hash" unless committed.success?
+Plurimath.xml_engine = Plurimath::XmlEngine::OxEngine
+Mml::V4::Configuration.adapter = :ox
+require File.join(root, "scripts/validate-facade-successors")
+
+# The schema names the formats, targets and assertions a successor may replace.
+SUPERSEDABLE_FORMATS = %w[asciimath latex mathml omml].freeze
+SUPERSEDABLE_TARGETS = %w[asciimath latex omml].freeze
+STRING_COMPARISONS = %w[eq eql be_xml_equivalent_to].freeze
+CHECK_STEPS = %w[assert assert_refusal].freeze
+
+module Sweep
+  # The corpus call rows' options, built the way the conformance spec builds them.
+  module CallOptions
+    module_function
+
+    def symbolize_keys(value)
+      case value
+      when Hash then value.to_h { |key, item| [key.to_sym, symbolize_keys(item)] }
+      when Array then value.map { |item| symbolize_keys(item) }
+      else value
+      end
+    end
+
+    def build(call)
+      args = symbolize_keys(call.fetch("args"))
+      case call.fetch("method")
+      when "number_formatter" then { formatter: Plurimath::Formatter::Standard.new(**args) }
+      when "unitsml" then { unitsml: args }
+      else raise "unsupported call #{call.inspect}"
+      end
+    end
+  end
+
+  # The two decode boundaries that read the spec's own helpers
+  # (spec/plurimath/mathml/utility_spec.rb, spec/plurimath/omml/utility_spec.rb).
+  class DecodeContext
+    def parse_mathml(body)
+      Plurimath::Mathml::Parser.new("<math xmlns=\"http://www.w3.org/1998/Math/MathML\">#{body}</math>").parse
+    end
+
+    def parse_omml(body)
+      wrapper = "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\">"
+      Plurimath::Omml::Parser.new("#{wrapper}<m:oMath>#{body}</m:oMath></m:oMathPara>").parse
+    end
+  end
+
+  # Whether a comparison still holds, read the way spec/support/shared_renderer_examples.rb
+  # reads it. Only the three string equalities may be replaced by a successor.
+  module RendererCheck
+    module_function
+
+    def satisfied?(observed, expected, comparison)
+      case comparison
+      when "eq", "eql" then observed == expected
+      when "be_xml_equivalent_to" then xml_equivalent?(observed, expected)
+      when "not_eq", "not_eql" then observed != expected
+      when "match" then observed.match?(Regexp.new(expected))
+      when "be_empty" then observed.empty?
+      when "not_be_nil" then !observed.nil?
+      when "include" then observed.include?(expected)
+      when "not_include" then !observed.include?(expected)
+      when "start_with" then observed.start_with?(expected)
+      when "not_start_with" then !observed.start_with?(expected)
+      when "end_with" then observed.end_with?(expected)
+      when "not_end_with" then !observed.end_with?(expected)
+      when "model_class" then observed.is_a?(SharedModelRecipes.model_class(expected))
+      when "not_model_class" then !observed.is_a?(SharedModelRecipes.model_class(expected))
+      when "text_kind" then observed.is_a?(String)
+      when "roundtrip_model_eq" then observed.fetch(:actual) == observed.fetch(:expected)
+      else raise "unsupported renderer comparison #{comparison.inspect}"
+      end
+    end
+
+    # What canon's be_xml_equivalent_to matcher decides, with its default profile.
+    def xml_equivalent?(observed, expected)
+      require "canon"
+      require "canon/comparison"
+      require "canon/config"
+      result = Canon::Comparison.equivalent?(expected, observed)
+      return result.equivalent? if result.is_a?(Canon::Comparison::ComparisonResult)
+      return result[:differences].empty? if result.is_a?(Hash)
+
+      result
+    end
+  end
+end
+
+existing = Dir.glob(File.join(root, "contracts/facade/*.json")).map do |path|
+  FacadeSuccessors.load(root, File.basename(path, ".json"))
+end
+superseded = existing.flat_map do |data|
+  data.fetch("cases").map { |entry| entry.fetch("source").values_at("path", "id") }
+end
+applied = lambda do |path, rows|
+  existing.reduce(rows) { |acc, data| FacadeSuccessors.select(data, path, acc) }
+end
+claim = lambda do |path, id|
+  abort "#{path}##{id} is already superseded by another profile" if superseded.include?([path, id])
+  { "id" => "#{id}-#{profile}",
+    "source" => { "path" => path, "id" => id,
+                  "sha256" => Digest::SHA256.file(File.join(root, path)).hexdigest } }
+end
+cases = []
+
+# --- corpus rows -----------------------------------------------------------
+
+Dir.glob(File.join(root, "corpus/*/*.yaml")).each do |path|
+  relative = "corpus/#{path.delete_prefix("#{root}/corpus/")}"
+  data = YAML.safe_load_file(path, aliases: false)
+  next if data.fetch("schema") == "plurimath-corpus/rejections/1"
+
+  applied.call(relative, data.fetch("cases")).each do |row|
+    formula = Plurimath::Math.parse(row.fetch("input").dup, row.fetch("input_format").to_sym)
+    options = row["call"] ? Sweep::CallOptions.build(row["call"]) : {}
+    # Match the recorded sequence: one formula reused across every target.
+    changes = {}
+    data.fetch("targets").each do |target|
+      previous = row.fetch("expected")[target]
+      next if previous.nil?
+
+      begin
+        measured = options.empty? ? formula.public_send("to_#{target}") : formula.public_send("to_#{target}", **options)
+        expected = previous.is_a?(String) ? measured : { "output" => measured }
+      rescue Plurimath::Math::ParseError => e
+        expected = if previous.is_a?(Hash) && previous.key?("error")
+                     previous
+                   else
+                     { "error" => { "category" => "parse_error", "error_class" => e.class.name, "message" => e.message } }
+                   end
+      end
+      changes[target] = expected unless expected == previous
+    end
+    next if changes.empty?
+
+    in_schema = SUPERSEDABLE_FORMATS.include?(relative.split("/")[1]) && (changes.keys - SUPERSEDABLE_TARGETS).empty?
+    expressible = in_schema && !row.key?("call")
+    abort "#{relative}##{row.fetch('id')} changes #{changes.keys.inspect}, which no successor may replace" unless expressible
+    cases << claim.call(relative, row.fetch("id")).merge("expected" => changes)
+  end
+end
+corpus_cases = cases.length
+
+# --- renderer fixture rows ---------------------------------------------------
+
+path = "fixtures/renderer-expectations.yaml"
+# A row no spec names is replayed by nothing, so nothing verifies a successor
+# for it; its drift is not this profile's to record.
+replayed = Dir.glob(File.join(candidate, "spec/**/*.rb")).flat_map do |file|
+  File.read(file).scan(/shared renderer fixture", "([^"]+)"/).flatten
+end
+unreplayed = []
+checked = lambda do |row, line, observed, expected, comparison|
+  return if Sweep::RendererCheck.satisfied?(observed, expected, comparison)
+
+  unless STRING_COMPARISONS.include?(comparison) && expected.is_a?(String)
+    abort "#{path}##{row.fetch('id')} assertion #{line} is not a string equality a successor may replace"
+  end
+  { "assertion_line" => line, "expected" => observed }
+end
+applied.call(path, YAML.safe_load_file(File.join(root, path), aliases: false).fetch("cases")).each do |row|
+  replacements = []
+  if row.key?("program")
+    checks = row.fetch("program").fetch("steps").select { |step| CHECK_STEPS.include?(step["kind"]) }
+    index = 0
+    SharedRendererFixtures.run_program(row, context: Sweep::DecodeContext.new) do |actual, expected, comparison|
+      step = checks.fetch(index)
+      index += 1
+      next if step["kind"] == "assert_refusal"
+
+      replacement = checked.call(row, step.fetch("assertion_line"), actual, expected, comparison)
+      replacements << replacement if replacement
+    end
+  else
+    actual = SharedRendererFixtures.render(row)
+    observations = row["observations"] || [{ "comparison" => row.fetch("comparison"), "expected" => row.fetch("expected") }]
+    observations.each do |observation|
+      observed = observation["observation"] ? SharedRendererFixtures.observe(actual, observation.fetch("observation")) : actual
+      line = observation.fetch("assertion_line") { row.fetch("source").fetch("assertion_line") }
+      replacement = checked.call(row, line, observed, observation.fetch("expected"), observation.fetch("comparison"))
+      replacements << replacement if replacement
+    end
+  end
+  next if replacements.empty?
+
+  unless replayed.include?(row.fetch("id"))
+    unreplayed << row.fetch("id")
+    next
+  end
+  abort "#{path}##{row.fetch('id')} changes an observation, which no successor may replace" if row.key?("observations")
+  cases << claim.call(path, row.fetch("id")).merge("renderer_assertions" => replacements)
+end
+warn "changed but replayed by no spec, so not superseded: #{unreplayed.join(', ')}" unless unreplayed.empty?
+
+abort "the candidate changes no frozen expectation; there is nothing to succeed" if cases.empty?
+lockfile = "#{ENV.fetch('BUNDLE_GEMFILE', File.join(candidate, 'Gemfile'))}.lock"
+data = { "schema" => "plurimath-facade/successors/1", "profile" => profile,
+         "producer" => { "repository" => "https://github.com/plurimath/plurimath",
+                         "commit" => git.call("rev-parse", "HEAD"), "ruby" => RUBY_DESCRIPTION,
+                         "lockfile_sha256" => Digest::SHA256.file(lockfile).hexdigest,
+                         "generator_sha256" => Digest::SHA256.file(__FILE__).hexdigest,
+                         "dependencies" => Gem.loaded_specs.sort.to_h.transform_values { |spec| spec.version.to_s } },
+         "cases" => cases }
+File.write(destination, "#{JSON.pretty_generate(data)}\n")
+puts "#{cases.length} successors (#{corpus_cases} corpus, #{cases.length - corpus_cases} renderer) " \
+     "measured from #{data.fetch('producer').fetch('commit')}"
