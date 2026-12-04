@@ -5,7 +5,7 @@ require "rbconfig"
 # Each child starts before Formula loads: the parent engine loop and other
 # intent examples must not hide an eager load of the optional stage.
 RSpec.describe "Formula intent stage loading", if: RUBY_ENGINE != "opal", engine_loop: :once do
-  %w[ox oga].each do |engine|
+  EngineLoop.engines.each do |engine|
     it "defers intent processing until first use with #{engine}" do
       code = <<~'RUBY'
         require "json"
