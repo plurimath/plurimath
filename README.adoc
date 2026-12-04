@@ -920,18 +920,20 @@ its own (`1 234`, the default); `:fold` merges it into the next group
 
 `authority`:: (`String` or `Symbol` value)
 Typesets the number under a publishing authority's conventions, as data in
-`Plurimath::Formatter::Numbers::Authorities`: `metanorma`, `iso-80000-1`,
-`iso-2533` (which inherits ISO 80000-1 and declares the `iso-5`, `iso-6` and
-`nodecimal` formats), `itu`, `si-brochure` and `plain`. The authority sits
-above the locale's symbols and below the caller's options; an unknown id
-raises `Plurimath::ConfigurationError`. (default is none: the output is
-unchanged.)
+`Plurimath::Formatter::Numbers::Authorities`: `metanorma`, `iso-80000-1`
+(which declares the `en` format — the same ISO 80000-1 layout with the point
+decimal sign), `iso-2533` (which inherits ISO 80000-1 and declares the
+`iso-5`, `iso-6` and `nodecimal` formats), `itu`, `si-brochure` and `plain`.
+The authority sits above the locale's symbols and below the caller's
+options; an unknown id raises `Plurimath::ConfigurationError`. (default is
+none: the output is unchanged.)
 
 `format`:: (`String` value)
 With an authority selected, names one of the formats it declares
-(`"iso-5"` under `authority: "iso-2533"`); resolved above the authority and
-below the caller's options and a call's inline `format:` Hash. A name the
-authority does not declare, or a name without an authority, raises
+(`"iso-5"` under `authority: "iso-2533"`, `"en"` under
+`authority: "iso-80000-1"`); resolved above the authority and below the
+caller's options and a call's inline `format:` Hash. A name the authority
+does not declare, or a name without an authority, raises
 `Plurimath::ConfigurationError`. (default is none.)
 +
 .ISO 2533's five-digit format through the standard profile
@@ -939,6 +941,13 @@ authority does not declare, or a name without an authority, raises
 ====
 formatter = Plurimath::Formatter::Standard.new(options: { authority: "iso-2533", format: "iso-5" })
 formatter.localized_number("12345.6789") # => "1,234 6 +4"
+====
++
+.ISO 80000-1's English profile: the point decimal, the layout unchanged
+[example]
+====
+formatter = Plurimath::Formatter::Standard.new(options: { authority: "iso-80000-1", format: "en" })
+formatter.localized_number("60007.12345") # => "60 007.123 45"
 ====
 
 `number_sign`:: (`Symbol` or `String` value)

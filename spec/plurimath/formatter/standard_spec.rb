@@ -59,6 +59,12 @@ RSpec.describe Plurimath::Formatter::Standard do
       expect(formatter.localized_number("12345.6789", format: { digit_count: 6 })).to eq("1,234 57 +4")
     end
 
+    it "renders the ISO 80000-1 English profile through the standard profile (plurimath#669)" do
+      formatter = described_class.new(options: { authority: "iso-80000-1", format: "en" })
+      expect(formatter.localized_number("60007.12345")).to eq("60 007.123 45")
+      expect(formatter.localized_number("1234567.891")).to eq("1 234 567.891")
+    end
+
     it "refuses a named format without an authority" do
       expect { described_class.new(options: { format: "iso-5" }) }
         .to raise_error(Plurimath::ConfigurationError, /with authority: set/)
