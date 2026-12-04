@@ -3,7 +3,7 @@ require "open3"
 require "rbconfig"
 
 RSpec.describe "Display-tree helper loading", if: RUBY_ENGINE != "opal", engine_loop: :once do
-  %w[ox oga].each do |engine|
+  EngineLoop.engines.each do |engine|
     it "loads helpers only on tree use with #{engine}" do
       code = <<~'CODE'
         require "json"

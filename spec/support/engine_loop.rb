@@ -35,10 +35,17 @@ module EngineLoop
     Ox::Document
   ].freeze
 
+  # The XML engines the spec matrices run under (fresh-process loads with
+  # PLURIMATH_OGA set for the Oga variant): the Oga variant is left out where
+  # the bundle's lutaml-model no longer offers the adapter, the same condition
+  # that skips this loop's Oga pass.
+  ENGINES = %w[ox oga].freeze
+
   @touched = false
   @watching = false
   @done = {}
   @counts = Hash.new(0)
+  @oga_unavailable = false
 
   class << self
     attr_accessor :touched
@@ -92,6 +99,11 @@ module EngineLoop
       @touched = true if instrument_available!
       return count(:ox_only) unless @touched || example.metadata[:engine_loop] == :always
 
+      unless oga_adapter_supported?
+        @oga_unavailable = true
+        return count(:ox_only)
+      end
+
       use(Plurimath::XmlEngine::Oga, :oga)
       example.run
       count(:both)
@@ -102,10 +114,37 @@ module EngineLoop
       once = @counts[:ox_only]
       "Engine loop: #{both} examples ran on Ox and Oga; " \
         "#{once} did not reach the XML layer and ran on Ox only; " \
-        "#{@counts[:once]} per-format parser examples ran on Ox only."
+        "#{@counts[:once]} per-format parser examples ran on Ox only." \
+        "#{' The Oga pass was skipped: this lutaml-model no longer offers the :oga adapter.' if @oga_unavailable}"
+    end
+
+    # The engines of ENGINES the bundle can load; see ENGINES.
+    def engines
+      @engines ||= ENGINES.select { |name| name != "oga" || xml_adapter_supported?(:oga) }.freeze
+    end
+
+    # Whether the bundle's lutaml-model offers the XML adapter (0.8.203
+    # removed :oga; moxml is the supported XML facade). The resolver has no
+    # public "supported?" query: resolving the adapter is the probe, and it
+    # raises ArgumentError for a type the format does not list. lutaml-model
+    # is loaded when nothing has yet, so a spec definition can ask before
+    # any example has run.
+    def xml_adapter_supported?(adapter)
+      resolve("Lutaml::Model::AdapterResolver") || require("lutaml/model")
+      resolver = resolve("Lutaml::Model::AdapterResolver")
+      return true unless resolver
+
+      resolver.resolved_adapter_class(:xml, adapter)
+      true
+    rescue ArgumentError, LoadError
+      false
     end
 
     private
+
+    def oga_adapter_supported?
+      xml_adapter_supported?(:oga)
+    end
 
     def count(key)
       @counts[key] += 1

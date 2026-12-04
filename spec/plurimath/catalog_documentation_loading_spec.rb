@@ -2,7 +2,7 @@ require "open3"
 require "rbconfig"
 
 RSpec.describe "Catalog documentation loading", if: RUBY_ENGINE != "opal", engine_loop: :once do
-  %w[ox oga].each do |engine|
+  EngineLoop.engines.each do |engine|
     it "preserves first-use inheritance and super calls with #{engine}" do
       code = <<~'RUBY'
         require "json"

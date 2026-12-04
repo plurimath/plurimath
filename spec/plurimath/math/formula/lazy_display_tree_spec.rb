@@ -11,7 +11,7 @@ RSpec.describe "Display-tree stage loading", if: RUBY_ENGINE != "opal", engine_l
       .to raise_error(ArgumentError, "Unknown display tree: :unknown")
   end
 
-  %w[ox oga].each do |engine|
+  EngineLoop.engines.each do |engine|
     it "defers tree writers through ordinary and intent conversion with #{engine}" do
       code = <<~'CODE'
         require "json"
