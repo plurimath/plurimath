@@ -194,7 +194,10 @@ read as described in <<uncertainty>>.
 
 `Formula#to_mathml` returns one `math` element in the MathML namespace with
 `display="block"` and a `displaystyle` attribute set from the
-`display_style:` option. The output is indented by two spaces.
+`display_style:` option — on `math` itself by default (the MathML 4 grammar
+form), or on an `mstyle` wrapper around the content under
+`legacy_mstyle: true` (the MathML 3 form). The output is indented by two
+spaces.
 
 // BEGIN GENERATED writer-options
 `Plurimath::Math::Formula#to_mathml` in `lib/plurimath/math/formula.rb` takes these keyword options:
@@ -213,11 +216,17 @@ read as described in <<uncertainty>>.
 |`context:` |`{}`
 |`authority:` |`nil`
 |`format:` |`nil`
+|`legacy_mstyle:` |`false`
 |===
 // END GENERATED writer-options
 
 * `display_style:` defaults to the display style the formula was read with;
-  it only changes the `displaystyle` attribute on `math`.
+  it only changes the `displaystyle` attribute (on `math`, or on the
+  `mstyle` wrapper).
+* `legacy_mstyle:` wraps the content in `<mstyle displaystyle="…">` instead
+  of carrying `displaystyle` on `math` — the MathML 3 emission that released
+  downstream expectation sets carry (plurimath#666). Off by default; the
+  MathML 4 form is what `math` emits without it.
 * `intent:` adds `intent` attributes (see <<intent>>).
 * `split_on_linebreak:` writes one `math` element per line of the formula
   instead of one element with a line break, joined with no separator. The
@@ -618,7 +627,7 @@ raises Plurimath::Math::ParseOptionError
 == Conformance
 
 // BEGIN GENERATED conformance
-Shared testsuite at `e0ccaa74578a3e4665aa9999d0536ed45a5ce0a3` (the `submodules/plurimath-testsuite` commit):
+Shared testsuite at `c1d53b0d0c1b8ffa1e1b69fa18e00878ee97c468` (the `submodules/plurimath-testsuite` commit):
 
 [cols="3,1,3"]
 |===
