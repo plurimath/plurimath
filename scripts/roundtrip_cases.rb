@@ -358,6 +358,21 @@ module RoundtripCases
       "cases" => entries.map { |entry| row(group, entry) } }
   end
 
+  # The engines whose adapter the loaded lutaml-model offers: 0.8.203
+  # removed its Oga adapter (moxml is the supported XML facade), and a
+  # replay runs on what the bundle can load rather than raising at the pin.
+  def engines
+    ENGINES.keys.select { |name| adapter_supported?(ENGINES.fetch(name).last) }
+  end
+
+  def adapter_supported?(adapter)
+    Plurimath.load_mml
+    Lutaml::Model::AdapterResolver.resolved_adapter_class(:xml, adapter)
+    true
+  rescue ArgumentError
+    false
+  end
+
   def with_engine(name)
     engine, adapter = ENGINES.fetch(name)
     Plurimath.load_mml
@@ -372,7 +387,8 @@ module RoundtripCases
 
   # The payloads, computed on every engine; raises when they disagree.
   def payloads
-    runs = ENGINES.keys.map do |name|
+    names = engines
+    runs = names.map do |name|
       with_engine(name) do
         GROUPS.map { |group, text, entries| payload(group, text, entries) }
       end
@@ -381,8 +397,8 @@ module RoundtripCases
     runs.each_with_index do |run, index|
       next if run == first
 
-      raise "the #{ENGINES.keys[index]} engine writes different payloads " \
-            "from the #{ENGINES.keys.first} engine"
+      raise "the #{names[index]} engine writes different payloads " \
+            "from the #{names.first} engine"
     end
     first
   end
@@ -425,7 +441,7 @@ module RoundtripCases
       "inputs" => [],
       "environment" => {
         "ruby" => { "engine" => RUBY_ENGINE, "version" => RUBY_VERSION },
-        "xml_engine" => ENGINES.values.map { |engine, _| engine.name }
+        "xml_engine" => engines.map { |name| ENGINES.fetch(name).first.name }
           .join(", "),
         "lockfile" => lockfile, "dependencies" => dependencies,
         "compiler" => nil, "binding" => nil, "lml" => nil
@@ -433,7 +449,7 @@ module RoundtripCases
       "semantic_boundary" => "roundtrip",
       "configuration" => {
         "entry_point" => "Plurimath::Math.parse, Formula#to_<target>",
-        "targets" => TARGETS, "xml_engines" => ENGINES.keys
+        "targets" => TARGETS, "xml_engines" => engines
       } }
   end
 
