@@ -301,6 +301,32 @@ RSpec.describe Plurimath::Math::Formula do
     end
 
     it_behaves_like "shared renderer fixture", "renderer-math-formula-formula-967-1"
+
+    describe ".to_mathml(legacy_mstyle:)" do
+      let(:expression) { Plurimath::Math.parse("r/1 = 0", :asciimath) }
+
+      it "carries displaystyle on <math> itself by default (plurimath#477)" do
+        mathml = expression.to_mathml
+        expect(mathml).to include(
+          '<math xmlns="http://www.w3.org/1998/Math/MathML" display="block" displaystyle="true">',
+        )
+        expect(mathml).not_to include("mstyle")
+      end
+
+      it "wraps the content in an mstyle when asked (plurimath#666)" do
+        mathml = expression.to_mathml(legacy_mstyle: true)
+        expect(mathml).to include(
+          '<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">',
+          '<mstyle displaystyle="true">',
+        )
+        expect(mathml).not_to match(/<math[^>]*displaystyle/)
+      end
+
+      it "carries display_style into the wrapper" do
+        expect(expression.to_mathml(legacy_mstyle: true, display_style: false))
+          .to include('<mstyle displaystyle="false">')
+      end
+    end
   end
 
   describe ".validate_function_formula" do

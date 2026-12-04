@@ -3,7 +3,7 @@ require "open3"
 require "rbconfig"
 
 RSpec.describe "Specialized display-tree loading", if: RUBY_ENGINE != "opal", engine_loop: :once do
-  %w[ox oga].product(%w[asciimath latex mathml omml unicodemath unitsml]).each do |engine, type|
+  EngineLoop.engines.product(%w[asciimath latex mathml omml unicodemath unitsml]).each do |engine, type|
     it "loads specialized #{type} writers on first use with #{engine}" do
       code = <<~'CODE'
         require "json"
@@ -101,7 +101,7 @@ RSpec.describe "Specialized display-tree loading", if: RUBY_ENGINE != "opal", en
     end
   end
 
-  %w[ox oga].each do |engine|
+  EngineLoop.engines.each do |engine|
     it "loads Core diagnostics directly and keeps their helper private with #{engine}" do
       code = <<~'CODE'
         require "json"
