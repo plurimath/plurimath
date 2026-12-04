@@ -80,7 +80,7 @@ RSpec.describe "the number formatter's shared export" do
   end
 
   it "holds the case table" do
-    expect(export.fetch("cases").size).to eq(39)
+    expect(export.fetch("cases").size).to eq(42)
     expect(export.fetch("cases").count { |kase| kase.key?("error") }).to eq(4)
   end
 
