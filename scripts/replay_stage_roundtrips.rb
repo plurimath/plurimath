@@ -236,7 +236,7 @@ module ReplayStageRoundtrips
         end
       end
     end
-    differing = RoundtripCases::ENGINES.keys.flat_map do |engine|
+    differing = RoundtripCases.engines.flat_map do |engine|
       RoundtripCases.with_engine(engine) do
         kases.filter_map do |kase|
           diffs = differences(kase)
