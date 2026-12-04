@@ -92,11 +92,11 @@ module EngineLoop
       # example used it, so its Ox pass counts as XML-touching.
       @touched = true if instrument_available!
       return count(:ox_only) unless @touched || example.metadata[:engine_loop] == :always
+
       unless oga_adapter_supported?
         @oga_unavailable = true
         return count(:ox_only)
       end
-
 
       use(Plurimath::XmlEngine::Oga, :oga)
       example.run
