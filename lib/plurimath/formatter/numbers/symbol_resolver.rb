@@ -8,17 +8,21 @@ module Plurimath
       class SymbolResolver
         LOCALIZE_NUMBER_REGEX = %r{(?<group>[^#])?(?<groupdigits>#+0)(?<decimal>.)(?<fractdigits>#+)(?<fractgroup>[^#])?}
 
-        def initialize(locale, symbols:, localize_number:)
+        def initialize(locale, symbols:, localize_number:, defaults: {})
           @locale = locale
           @symbols = symbols
           @localize_number = localize_number
+          @defaults = defaults
         end
 
         # locale symbols (rhoella's CLDR config, or the hand table) ⊕ the
-        # number authority's options for the locale ⊕ the caller's override
-        # symbols ⊕ the localize_number template — later layers win.
+        # profile defaults (Formatter::Standard's values when an authority is
+        # selected: above the locale, below the authority) ⊕ the number
+        # authority's options for the locale ⊕ the caller's override symbols
+        # ⊕ the localize_number template — later layers win.
         def resolve(authority: {})
           locale_symbols
+            .merge(defaults_hash)
             .merge(authority)
             .merge(override_symbols_hash)
             .merge(localize_number_symbols)
@@ -26,7 +30,7 @@ module Plurimath
 
         private
 
-        attr_reader :locale, :symbols, :localize_number
+        attr_reader :locale, :symbols, :localize_number, :defaults
 
         # CLDR 49 via rhoella is the locale-symbol authority (plurimath#641,
         # the rhoella alignment): rhoella resolves every locale this table
@@ -50,8 +54,8 @@ module Plurimath
           config = ::Rhoella.number_format(locale.to_s) or return nil
           symbols = config["symbols"] or return nil
           table_keys.filter_map { |key| [key, symbols[key.to_s]] if symbols[key.to_s] }
-                    .to_h
-                    .merge(grouping_config(config))
+            .to_h
+            .merge(grouping_config(config))
         rescue LoadError, ::Rhoella::CldrError
           nil
         end
@@ -73,6 +77,10 @@ module Plurimath
           return {} unless symbols
 
           symbols.respond_to?(:to_h) ? symbols.to_h : symbols
+        end
+
+        def defaults_hash
+          defaults || {}
         end
 
         def localize_number_symbols

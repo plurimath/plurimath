@@ -167,6 +167,8 @@ taken from `Plurimath::Math::Formula::OMML_NAMESPACES`:
 |`unitsml:` |`{}`
 |`profile:` |`nil`
 |`context:` |`{}`
+|`authority:` |`nil`
+|`format:` |`nil`
 |===
 // END GENERATED writer-options
 
@@ -404,8 +406,8 @@ WordprocessingML elements, and the `m:` elements with Word names such as
 |`m:m` |`CTM` |`matrix_to_plurimath`
 |`m:mr` |`CTMR` |`matrix_row_to_plurimath`
 |`m:nary` |`CTNary` |`nary_to_plurimath`
-|`m:oMath` |`OMath` |`formula_from_omml_children`
 |`m:oMath` |`CTOMath` |`formula_from_omml_children`
+|`m:oMath` |`OMath` |`formula_from_omml_children`
 |`m:oMathPara` |`OMathPara` |`flattened_formula_from_omml_children`
 |`m:oMathPara` |`CTOMathPara` |`flattened_formula_from_omml_children`
 |`m:oMathParaPr` |`CTOMathParaPr` |ignored, no node

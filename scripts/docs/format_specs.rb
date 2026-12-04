@@ -287,6 +287,7 @@ module FormatSpecs
     config = PAGES.fetch(page)
     regions = {}
     regions["writer-options"] = writer_options(config[:writer]) if config[:writer]
+    regions["formatter-options"] = formatter_options if page == "mathml"
     regions["unitsml-options"] = unitsml_options if page == "unitsml"
     regions["omml-namespaces"] = omml_namespaces if page == "omml"
     regions["conformance"] = corpus.table(config, page)
@@ -324,6 +325,31 @@ module FormatSpecs
       "",
       *rows,
       "|===",
+    ]
+  end
+
+  # The number formatter's option vocabulary: Formatter::Standard's
+  # defaults, the table every engine mirrors, and the two reserved keys
+  # that select a number authority and one of its named formats.
+  def formatter_options
+    rows = Plurimath::Formatter::Standard::DEFAULT_OPTIONS.map do |key, value|
+      "|`#{key}:` |`#{value.inspect}`"
+    end
+    authorities = Plurimath::Formatter::Numbers::Authorities.ids.map { |id| "`#{id}`" }.join(", ")
+    [
+      "`Plurimath::Formatter::Standard::DEFAULT_OPTIONS` in `lib/plurimath/formatter/standard.rb` " \
+      "is the number formatter's option vocabulary, which every Plurimath engine mirrors:",
+      "",
+      "[cols=\"1,1\"]",
+      "|===",
+      "|Option |Default",
+      "",
+      *rows,
+      "|===",
+      "",
+      "Two reserved keys travel beside them: `authority:` selects a number authority " \
+      "(#{authorities}) and a String `format:` names one of its formats; both are " \
+      "accepted by the formatter's initializer and by every writer.",
     ]
   end
 

@@ -276,4 +276,60 @@ RSpec.describe Plurimath::Math::Number do
     # stored base (16) is the semantic truth about the number
     it_behaves_like "shared renderer fixture", "renderer-math-number-number-624-1"
   end
+
+  describe "number authority through the writers (plurimath#664)" do
+    let(:standard) { Plurimath::Formatter::Standard.new }
+    let(:formula) { Plurimath::Math.parse("12345.6789", :asciimath) }
+
+    around do |example|
+      previous_formatter = Plurimath.configuration.number_formatter
+      example.run
+    ensure
+      Plurimath.configuration.number_formatter = previous_formatter
+    end
+
+    it "typesets an ISO 80000-1 number through every text and XML writer" do
+      options = { formatter: standard, authority: "iso-80000-1" }
+      expect(described_class.new("12345.6789").to_asciimath(options: options)).to eq("12 345,678 9")
+      expect(described_class.new("12345.6789").to_latex(options: options)).to eq("12 345,678 9")
+      expect(formula.to_mathml(**options)).to include("<mn>12 345,678 9</mn>")
+      expect(formula.to_omml(**options)).to include("<m:t>12 345,678 9</m:t>")
+    end
+
+    it "carries a named ISO 2533 format through a formula" do
+      formatter = Plurimath::Formatter::Standard.new(options: { authority: "iso-2533", format: "iso-5" })
+      expect(formula.to_latex(formatter: formatter)).to eq("1,234 6 +4")
+      expect(formula.to_asciimath(formatter: formatter)).to eq("1,234 6 +4")
+      expect(formula.to_mathml(formatter: formatter)).to include("<mn>1,234 6 +4</mn>")
+      expect(formula.to_omml(formatter: formatter)).to include("<m:t>1,234 6 +4</m:t>")
+    end
+
+    it "lets a formula's authority and format keywords override the formatter's" do
+      expect(formula.to_latex(formatter: standard, authority: "itu")).to eq("12'345.678'9")
+      expect(formula.to_latex(formatter: standard, authority: "iso-2533", format: "iso-6")).to eq("1,234 57 +4")
+      expect(formula.to_mathml(authority: "itu", formatter: standard)).to include("<mn>12'345.678'9</mn>")
+      expect(formula.to_omml(authority: "itu", formatter: standard)).to include("<m:t>12'345.678'9</m:t>")
+      expect(formula.to_latex(options: { formatter: standard, authority: "itu" })).to eq("12'345.678'9")
+    end
+
+    it "carries the authority into the display tree" do
+      Plurimath.configuration.number_formatter = standard
+      expect(formula.to_display(:omml, authority: "itu")).to include("<m:t>12'345.678'9</m:t>")
+    end
+
+    it "keeps inline options above the authority" do
+      formatter = Plurimath::Formatter::Standard.new(options: { authority: "itu" })
+      expect(described_class.new("1234567.891").to_latex(options: { formatter: formatter, format: { group: "." } }))
+        .to eq(formatter.localized_number("1234567.891", format: { group: "." }))
+    end
+
+    it "leaves a custom formatter's two-argument contract untouched" do
+      custom = Class.new(Plurimath::NumberFormatter) do
+        def formatted_number(number_string, format: {})
+          "custom #{number_string}"
+        end
+      end
+      expect(described_class.new("1234").to_latex(options: { formatter: custom.new })).to eq("custom 1234")
+    end
+  end
 end

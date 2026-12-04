@@ -2,20 +2,26 @@
 
 module Plurimath
   class NumberFormatter
-    attr_accessor :locale, :localize_number, :symbols, :precision, :authority
+    attr_accessor :locale, :localize_number, :symbols, :precision, :authority, :format, :defaults
 
+    # The keyword surface every engine mirrors key-for-key (plurimath#664).
+    # rubocop:disable-next Metrics/ParameterLists
     def initialize(
       locale = "en",
       localize_number: nil,
       symbols: {},
       precision: nil,
-      authority: nil
+      authority: nil,
+      format: nil,
+      defaults: {}
     )
       @locale = supported_locale(locale)
       @localize_number = localize_number
       @symbols = symbols
       @precision = precision
       @authority = authority
+      @format = named_format(format, authority)
+      @defaults = defaults
     end
 
     def localized_number(
@@ -83,11 +89,12 @@ module Plurimath
     # `format:` is the inline options Hash or, with an authority selected,
     # the String/Symbol name of a format it declares (resolved in
     # authority_options); without one a String stays the caller error it
-    # always was.
+    # always was. The formatter's own named format (Formatter::Standard's
+    # `format:` option) sits under a call's inline options.
     def resolved_format(format, authority)
       case format
       when String, Symbol then authority ? [{}, format] : [format, nil]
-      else [format, nil]
+      else [format, @format]
       end
     end
 
@@ -130,11 +137,13 @@ module Plurimath
         locale,
         symbols: validated_symbols(symbols),
         localize_number: validated_localize_number(localize_number),
+        defaults: validated_symbols(defaults),
       )
     end
 
     # The locale config (rhoella's CLDR number config, or the hand table)
-    # ⊕ the authority's options for the locale ⊕ its named format ⊕ the
+    # ⊕ the profile defaults (Formatter::Standard's, under an authority) ⊕
+    # the authority's options for the locale ⊕ its named format ⊕ the
     # caller's override symbols and localize_number template ⊕ the inline
     # options — later layers win; FormatOptions validates the merged set
     # like any caller-supplied options.
@@ -173,6 +182,21 @@ module Plurimath
           option: :format,
           value: format,
           supported: "a Hash of formatter options",
+        )
+      end
+
+      format
+    end
+
+    # The formatter's named format: a String or Symbol naming one of the
+    # authority's formats, resolved under every call's inline options. A
+    # named format without an authority names nothing.
+    def named_format(format, authority)
+      return format if format.nil?
+      unless authority && (format.is_a?(String) || format.is_a?(Symbol))
+        raise Plurimath::ConfigurationError.new(
+          :invalid_formatter_option, option: :format, value: format,
+                                     supported: "a String naming a format of the authority, with authority: set"
         )
       end
 

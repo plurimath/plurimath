@@ -239,6 +239,8 @@ replaces every character reference with its character and every ` / ` with
 |`formatter:` |`nil`
 |`unitsml:` |`{}`
 |`options:` |`nil`
+|`authority:` |`nil`
+|`format:` |`nil`
 |===
 // END GENERATED writer-options
 
