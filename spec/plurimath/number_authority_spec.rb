@@ -18,6 +18,19 @@ RSpec.describe Plurimath::NumberFormatter do
       expect(formatter.localized_number("-0.234")).to eq("-0,234")
     end
 
+    it "renders the ISO 80000-1 English profile: the point decimal, the layout unchanged (plurimath#669)" do
+      formatter = described_class.new(:en, authority: "iso-80000-1", format: "en")
+      expect(formatter.localized_number("60007.12345")).to eq("60 007.123 45")
+      expect(formatter.localized_number("1234567.891")).to eq("1 234 567.891")
+      expect(formatter.localized_number("1234")).to eq("1 234")
+      # opt-in: the authority's own profile keeps the comma
+      expect(described_class.new(:en, authority: "iso-80000-1").localized_number("60007.12345"))
+        .to eq("60 007,123 45")
+      # per call as well as per formatter
+      expect(described_class.new(:en, authority: "iso-80000-1").localized_number("60007.12345", format: "en"))
+        .to eq("60 007.123 45")
+    end
+
     it "inherits ISO 2533 from ISO 80000-1 and resolves its named formats" do
       formatter = described_class.new(:en, authority: "iso-2533")
       expect(formatter.localized_number("60007.12345")).to eq("60 007,123 45")

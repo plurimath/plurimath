@@ -30,6 +30,10 @@ module Plurimath
               decimal: ",", group: " ", group_digits: 3, hanging: :isolate,
               fraction_group: " ", fraction_group_digits: 3,
             },
+            # The English profile (plurimath#669): the same ISO 80000-1 layout
+            # with the point decimal sign — opt-in, not language-derived,
+            # because English documents may still need the comma profile.
+            formats: { "en" => { decimal: "." } },
           },
           "iso-2533" => {
             authority: "ISO",
