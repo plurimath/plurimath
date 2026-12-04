@@ -39,6 +39,7 @@ module EngineLoop
   @watching = false
   @done = {}
   @counts = Hash.new(0)
+  @oga_unavailable = false
 
   class << self
     attr_accessor :touched
@@ -91,6 +92,11 @@ module EngineLoop
       # example used it, so its Ox pass counts as XML-touching.
       @touched = true if instrument_available!
       return count(:ox_only) unless @touched || example.metadata[:engine_loop] == :always
+      unless oga_adapter_supported?
+        @oga_unavailable = true
+        return count(:ox_only)
+      end
+
 
       use(Plurimath::XmlEngine::Oga, :oga)
       example.run
@@ -102,10 +108,26 @@ module EngineLoop
       once = @counts[:ox_only]
       "Engine loop: #{both} examples ran on Ox and Oga; " \
         "#{once} did not reach the XML layer and ran on Ox only; " \
-        "#{@counts[:once]} per-format parser examples ran on Ox only."
+        "#{@counts[:once]} per-format parser examples ran on Ox only." \
+        "#{' The Oga pass was skipped: this lutaml-model no longer offers the :oga adapter.' if @oga_unavailable}"
     end
 
     private
+
+    # lutaml-model 0.8.203 removed its Oga adapter (moxml is the supported XML
+    # facade); the Oga pass sets mml's adapter to :oga, so without it the
+    # loop stays on Ox rather than raising at the adapter assignment. The
+    # resolver has no public "supported?" query: resolving the adapter is the
+    # probe, and it raises ArgumentError for a type the format does not list.
+    def oga_adapter_supported?
+      resolver = resolve("Lutaml::Model::AdapterResolver")
+      return true unless resolver
+
+      resolver.resolved_adapter_class(:xml, :oga)
+      true
+    rescue ArgumentError
+      false
+    end
 
     def count(key)
       @counts[key] += 1
