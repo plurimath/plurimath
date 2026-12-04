@@ -121,6 +121,8 @@ LaTeX package beyond what the output commands themselves need.
 |`formatter:` |`nil`
 |`unitsml:` |`{}`
 |`options:` |`nil`
+|`authority:` |`nil`
+|`format:` |`nil`
 |===
 // END GENERATED writer-options
 

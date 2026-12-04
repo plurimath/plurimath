@@ -132,14 +132,20 @@ module Plurimath
         options.fetch(:formatter) { Plurimath.configuration.number_formatter }
       end
 
+      # `options[:authority]` selects the number authority and a String
+      # `options[:format]` one of its named formats (Formatter::Numbers::
+      # Authorities); a Hash `options[:format]` stays the inline options.
+      # The authority reaches the formatter only when the options carry one,
+      # so a formatter's own authority (Formatter::Standard) still applies.
       def format_value_with_options(options)
         formatter = number_formatter(options)
         return value unless formatter
 
         format = options[:format] || {}
-        format = format.merge(base: base) if base && !format.key?(:base)
+        format = format.merge(base: base) if base && format.is_a?(Hash) && !format.key?(:base)
+        return formatter.format_number(options[:formula], self, format: format) unless options[:authority]
 
-        formatter.format_number(options[:formula], self, format: format)
+        formatter.format_number(options[:formula], self, format: format, authority: options[:authority])
       end
 
       private

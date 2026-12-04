@@ -795,7 +795,8 @@ This Hash object is called the "format options Hash".
 Option values follow a common handling policy:
 
 * Count options (`precision`, `significant`, `digit_count`, `group_digits`,
-  `fraction_group_digits`, `padding_digits`, `padding_group_digits`) accept an
+  `secondary_group_digits`, `minimum_grouping_digits`, `fraction_group_digits`,
+  `padding_digits`, `padding_group_digits`) accept an
   `Integer` or its `String`/`Symbol` numeric equivalent (`"4"`). Any other
   value, including negative numbers, raises `Plurimath::ConfigurationError`.
 * Separator options (`decimal`, `group`, `fraction_group`, `base_prefix`,
@@ -805,7 +806,7 @@ Option values follow a common handling policy:
   One exception: `group: nil` falls back to the default separator instead of
   disabling (use `group: ""` to disable grouping). Boolean values raise
   `Plurimath::ConfigurationError`.
-* Enumerated options (`notation`, `number_sign`, `exponent_sign`, `e`,
+* Enumerated options (`notation`, `number_sign`, `exponent_sign`, `hanging`, `e`,
   `times`, `hex_capital`) accept their documented values as `Symbol` or
   `String`; unrecognized `String`/`Symbol` values fall back to the default
   behavior. Any other type raises `Plurimath::ConfigurationError` — including
@@ -828,13 +829,17 @@ per-call `format:` hash, or through `Plurimath::Formatter::Standard`'s
 `options:` argument.
 
 When rendering through `Plurimath::Math::Formula` serialization methods
-(`to_asciimath`, `to_latex`, `to_mathml`, `to_unicodemath`, `to_html`),
-per-element overrides can be supplied via `options[:format]`. The hash is
-forwarded to `NumberFormatter#localized_number`'s `format:` keyword, taking
-precedence over the configured formatter's symbols for that one element.
-Custom formatters with a simpler `localized_number(value)` signature are
-unaffected unless `options[:format]` is supplied, in which case their method
-must accept the `format:` keyword.
+(`to_asciimath`, `to_latex`, `to_mathml`, `to_omml`, `to_unicodemath`,
+`to_html`, `to_display`), per-element overrides can be supplied through the
+`format:` keyword or `options[:format]`. The hash is forwarded to
+`NumberFormatter#localized_number`'s `format:` keyword, taking precedence
+over the configured formatter's symbols for that one element; the
+`authority:` keyword (or `options[:authority]`) selects the number authority
+for that call, and with one selected `format:` may instead name one of its
+formats (see <<authority>>). Custom formatters with a simpler
+`localized_number(value)` signature are unaffected unless `format:` or
+`authority:` is supplied, in which case their method must accept the
+corresponding keyword.
 
 
 `decimal`:: (`String` value)
@@ -893,6 +898,47 @@ Accepts an integer value. (default is 3 in most locales.)
 [example]
 ====
 "32232.232" => "3 22 32.232"
+====
+
+`secondary_group_digits`:: (`Numeric` value)
+The size of every group above the least-significant one, the CLDR
+`secondaryGroupingSize` of the Indian 3-2-2 pattern (`hi`, `en-IN`); `0` keeps
+one size for every group. (default is 0; the locale config may state one.)
+
+`minimum_grouping_digits`:: (`Numeric` value)
+The CLDR `minimumGroupingDigits`: a number with fewer than this many digits
+plus the primary group size is not grouped at all (UTS #35). (default is 1.)
+
+`hanging`:: (`Symbol` or `String` value)
+The hanging-digit rule for a leading one-digit group: `:isolate` keeps it on
+its own (`1 234`, the default); `:fold` merges it into the next group
+(`1234`, the BIPM SI Brochure). Any other value raises
+`Plurimath::ConfigurationError`.
+
+[[authority]]
+===== Number authorities
+
+`authority`:: (`String` or `Symbol` value)
+Typesets the number under a publishing authority's conventions, as data in
+`Plurimath::Formatter::Numbers::Authorities`: `metanorma`, `iso-80000-1`,
+`iso-2533` (which inherits ISO 80000-1 and declares the `iso-5`, `iso-6` and
+`nodecimal` formats), `itu`, `si-brochure` and `plain`. The authority sits
+above the locale's symbols and below the caller's options; an unknown id
+raises `Plurimath::ConfigurationError`. (default is none: the output is
+unchanged.)
+
+`format`:: (`String` value)
+With an authority selected, names one of the formats it declares
+(`"iso-5"` under `authority: "iso-2533"`); resolved above the authority and
+below the caller's options and a call's inline `format:` Hash. A name the
+authority does not declare, or a name without an authority, raises
+`Plurimath::ConfigurationError`. (default is none.)
++
+.ISO 2533's five-digit format through the standard profile
+[example]
+====
+formatter = Plurimath::Formatter::Standard.new(options: { authority: "iso-2533", format: "iso-5" })
+formatter.localized_number("12345.6789") # => "1,234 6 +4"
 ====
 
 `number_sign`:: (`Symbol` or `String` value)
@@ -1955,7 +2001,9 @@ locales are listed in the link:/blog/2024-07-09-number-formatter[number formatte
 
 `options`:: (default: empty) a hash of options. This is the
 `Plurimath::Formatter::Standard` alias for
-`Plurimath::NumberFormatter`'s `symbols` argument.
+`Plurimath::NumberFormatter`'s `symbols` argument; its `authority` and
+`format` keys select a number authority and one of its named formats
+(see <<authority>>).
 
 `string_format`:: (default: `nil`, disabled) a string value. This is the
 `Plurimath::Formatter::Standard` alias for

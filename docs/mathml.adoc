@@ -211,6 +211,8 @@ read as described in <<uncertainty>>.
 |`unary_function_spacing:` |`true`
 |`profile:` |`nil`
 |`context:` |`{}`
+|`authority:` |`nil`
+|`format:` |`nil`
 |===
 // END GENERATED writer-options
 
@@ -221,12 +223,57 @@ read as described in <<uncertainty>>.
   instead of one element with a line break, joined with no separator. The
   `unitsml:` option is not passed on to the lines.
 * `formatter:` is a number formatter (see "Number formatting" in the README).
+* `authority:` selects the number authority the formatter typesets under for
+  this call (ISO 80000-1, ITU, the BIPM SI Brochure, ISO 2533's formats; the
+  table below names them), above the formatter's own configuration; it takes
+  effect only with a formatter in play.
+* `format:` is this call's number format: a Hash of inline options, or the
+  String name of one of the authority's formats (`"iso-5"` under
+  `authority: "iso-2533"`).
 * `unitsml:` is passed to the UnitsML renderer (see
   link:unitsml.adoc[UnitsML in Plurimath]).
 * `unary_function_spacing:` set to false leaves out the empty
   `<mo rspace="0.2778em"/>` that is otherwise written before a unary
   function such as `sin` when it follows another term (see the last two
   examples).
+
+[[formatter-options]]
+=== Number formatter options
+
+// BEGIN GENERATED formatter-options
+`Plurimath::Formatter::Standard::DEFAULT_OPTIONS` in `lib/plurimath/formatter/standard.rb` is the number formatter's option vocabulary, which every Plurimath engine mirrors:
+
+[cols="1,1"]
+|===
+|Option |Default
+
+|`fraction_group_digits:` |`3`
+|`exponent_sign:` |`nil`
+|`fraction_group:` |`"'"`
+|`number_sign:` |`nil`
+|`notation:` |`:basic`
+|`padding:` |`"0"`
+|`group_digits:` |`3`
+|`secondary_group_digits:` |`0`
+|`minimum_grouping_digits:` |`1`
+|`hanging:` |`:isolate`
+|`significant:` |`0`
+|`digit_count:` |`0`
+|`precision:` |`0`
+|`decimal:` |`"."`
+|`group:` |`","`
+|`times:` |`"x"`
+|`e:` |`"e"`
+|===
+
+Two reserved keys travel beside them: `authority:` selects a number authority (`metanorma`, `iso-80000-1`, `iso-2533`, `itu`, `si-brochure`, `plain`) and a String `format:` names one of its formats; both are accepted by the formatter's initializer and by every writer.
+// END GENERATED formatter-options
+
+The profile's defaults sit above the locale's symbols and below a selected
+authority, so an authority's decimal mark, grouping and hanging-digit rule
+apply unless the caller states otherwise; the caller's own options, the
+`localize_number` template and a call's inline `format:` win over the
+authority in that order.
 
 // BEGIN GENERATED example write
 [source,ruby]

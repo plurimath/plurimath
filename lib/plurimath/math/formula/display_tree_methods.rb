@@ -5,8 +5,9 @@ module Plurimath
     class Formula
       # Display-tree writers load only when their public entrypoints are used.
       module DisplayTreeMethods
+        # rubocop:disable-next Metrics/ParameterLists
         def to_display(type = nil, formatter: nil, unitsml: {},
-          unary_function_spacing: true, tree: :display)
+          unary_function_spacing: true, tree: :display, authority: nil, format: nil)
           unless %i[display semantic].include?(tree)
             raise ArgumentError, "Unknown display tree: #{tree.inspect}"
           end
@@ -19,6 +20,8 @@ module Plurimath
             unitsml: unitsml,
             unary_function_spacing: unary_function_spacing,
           }
+          options[:authority] = authority if authority
+          options[:format] = format if format
           options[:formula] ||= self
           if tree == :semantic
             return SemanticTree.new(type.downcase.to_sym, options).render(self)
@@ -35,14 +38,15 @@ module Plurimath
                           '     ', options: options
                         ).join}"
                       when :mathml
-                        mathml = to_mathml(formatter: formatter, unary_function_spacing: options[:unary_function_spacing]).gsub(
-                          /\n\s*/, ""
-                        )
+                        mathml = to_mathml(formatter: formatter, unary_function_spacing: options[:unary_function_spacing],
+                                           authority: options[:authority], format: options[:format]).gsub(
+                                             /\n\s*/, ""
+                                           )
                         math_display = to_mathml_math_zone("     ",
                                                            options: options).join
                         "  |_ \"#{mathml}\"\n#{math_display}"
                       when :omml
-                        omml = to_omml.gsub(/\n\s*/, "")
+                        omml = to_omml(authority: options[:authority], format: options[:format]).gsub(/\n\s*/, "")
                         omml_display = to_omml_math_zone("     ",
                                                          display_style: displaystyle, options: options).join
                         "  |_ \"#{omml}\"\n#{omml_display}"

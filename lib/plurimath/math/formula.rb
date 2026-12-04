@@ -108,8 +108,10 @@ module Plurimath
         Evaluation::QuantityEvaluator.new(self, hash).evaluate
       end
 
-      def to_asciimath(formatter: nil, unitsml: {}, options: nil)
+      def to_asciimath(formatter: nil, unitsml: {}, options: nil, authority: nil, format: nil)
         options ||= { formatter: formatter, unitsml: unitsml }.compact
+        options[:authority] = authority if authority
+        options[:format] = format if format
         options[:formula] ||= self
         wrap_render_error(:asciimath) do
           value.map do |val|
@@ -118,6 +120,8 @@ module Plurimath
         end
       end
 
+      # The writers' keyword surface every engine mirrors key-for-key (plurimath#664).
+      # rubocop:disable Metrics/ParameterLists
       def to_mathml(
         intent: false,
         formatter: nil,
@@ -126,7 +130,9 @@ module Plurimath
         display_style: displaystyle,
         unary_function_spacing: true,
         profile: nil,
-        context: {}
+        context: {},
+        authority: nil,
+        format: nil
       )
         source = presentation_source(profile, context)
         options = {
@@ -134,6 +140,8 @@ module Plurimath
           unitsml: unitsml,
           unary_function_spacing: unary_function_spacing,
           presentation_profile: profile && PresentationProfile.resolve(profile),
+          authority: authority,
+          format: format,
         }.compact
         options[:formula] ||= source
         if split_on_linebreak
@@ -165,6 +173,8 @@ module Plurimath
             formatter: options[:formatter],
             unary_function_spacing: options[:unary_function_spacing],
             profile: options[:presentation_profile],
+            authority: options[:authority],
+            format: options[:format],
           )
         end.join
       end
@@ -189,16 +199,20 @@ module Plurimath
         nodes
       end
 
-      def to_latex(formatter: nil, unitsml: {}, options: nil)
+      def to_latex(formatter: nil, unitsml: {}, options: nil, authority: nil, format: nil)
         options ||= { formatter: formatter, unitsml: unitsml }.compact
+        options[:authority] = authority if authority
+        options[:format] = format if format
         options[:formula] ||= self
         wrap_render_error(:latex) do
           value.map { |val| val.to_latex(options: options) }.join(" ")
         end
       end
 
-      def to_html(formatter: nil, unitsml: {}, options: nil)
+      def to_html(formatter: nil, unitsml: {}, options: nil, authority: nil, format: nil)
         options ||= { formatter: formatter, unitsml: unitsml }.compact
+        options[:authority] = authority if authority
+        options[:format] = format if format
         options[:formula] ||= self
         wrap_render_error(:html) do
           value&.map { |val| val.to_html(options: options) }&.join(" ")
@@ -206,12 +220,13 @@ module Plurimath
       end
 
       def to_omml(display_style: displaystyle, split_on_linebreak: false,
-formatter: nil, unitsml: {}, profile: nil, context: {})
+formatter: nil, unitsml: {}, profile: nil, context: {}, authority: nil, format: nil)
         source = presentation_source(profile, context)
         wrap_render_error(:omml) do
           objects = split_on_linebreak ? source.new_line_support : [source]
           options = { formatter: formatter, unitsml: unitsml,
-                      presentation_profile: profile && PresentationProfile.resolve(profile) }.compact
+                      presentation_profile: profile && PresentationProfile.resolve(profile),
+                      authority: authority, format: format }.compact
           options[:formula] ||= source
           para_element = XmlHelper.ox_element("oMathPara",
                                             attributes: OMML_NAMESPACES, namespace: "m")
@@ -238,8 +253,10 @@ formatter: nil, unitsml: {}, profile: nil, context: {})
         omml_content(display_style, options: options)
       end
 
-      def to_unicodemath(formatter: nil, unitsml: {}, options: nil)
+      def to_unicodemath(formatter: nil, unitsml: {}, options: nil, authority: nil, format: nil)
         options ||= { formatter: formatter, unitsml: unitsml }.compact
+        options[:authority] = authority if authority
+        options[:format] = format if format
         options[:formula] ||= self
         wrap_render_error(:unicodemath) do
           Utility.html_entity_to_unicode(unicodemath_value(options: options)).gsub(
@@ -249,10 +266,11 @@ formatter: nil, unitsml: {}, profile: nil, context: {})
       end
 
       def to_display(type = nil, formatter: nil, unitsml: {},
-unary_function_spacing: true, tree: :display)
+unary_function_spacing: true, tree: :display, authority: nil, format: nil)
         Formula.include(DisplayTreeMethods) unless Formula < DisplayTreeMethods
         super
       end
+      # rubocop:enable Metrics/ParameterLists
 
       def to_asciimath_math_zone(spacing = "", last = false, indent = true,
 options:)
