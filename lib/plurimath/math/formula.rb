@@ -132,7 +132,8 @@ module Plurimath
         profile: nil,
         context: {},
         authority: nil,
-        format: nil
+        format: nil,
+        legacy_mstyle: false
       )
         source = presentation_source(profile, context)
         options = {
@@ -143,6 +144,7 @@ module Plurimath
           authority: authority,
           format: format,
         }.compact
+        options[:legacy_mstyle] = true if legacy_mstyle
         options[:formula] ||= source
         if split_on_linebreak
           return source.line_breaked_mathml(display_style, intent,
@@ -150,16 +152,29 @@ module Plurimath
         end
 
         wrap_render_error(:mathml) do
-          # MathML 4 carries displaystyle on <math> itself, so no <mstyle>
-          # wrapper is emitted (plurimath#477).
           math_attrs = {
             xmlns: "http://www.w3.org/1998/Math/MathML",
             display: "block",
-            displaystyle: boolean_display_style(display_style),
           }
-          math = ox_element("math", attributes: math_attrs)
-          XmlHelper.update_nodes(math, source.mathml_content(intent, options: options))
-          unitsml_post_processing(math)
+          content = source.mathml_content(intent, options: options)
+          if options[:legacy_mstyle]
+            # The MathML 3 form (plurimath#666, opt-in): the display style
+            # rides an <mstyle> wrapper inside <math>, where the released
+            # downstream expectation sets carry it.
+            style = ox_element("mstyle",
+                               attributes: { displaystyle: boolean_display_style(display_style) })
+            XmlHelper.update_nodes(style, content)
+            math = ox_element("math", attributes: math_attrs)
+            XmlHelper.update_nodes(math, [style])
+            unitsml_post_processing(style)
+          else
+            # The default (plurimath#477): MathML 4 carries displaystyle on
+            # <math> itself, so no <mstyle> wrapper.
+            math_attrs[:displaystyle] = boolean_display_style(display_style)
+            math = ox_element("math", attributes: math_attrs)
+            XmlHelper.update_nodes(math, content)
+            unitsml_post_processing(math)
+          end
           options[:presentation_profile]&.render_tokens(math, :mathml)
           dump_nodes(math, indent: 2)
         end
@@ -175,6 +190,7 @@ module Plurimath
             profile: options[:presentation_profile],
             authority: options[:authority],
             format: options[:format],
+            legacy_mstyle: options[:legacy_mstyle] || false,
           )
         end.join
       end
@@ -501,11 +517,13 @@ options:)
         r_tag << ox_element("br")
       end
 
-      def unitsml_post_processing(math)
-        if all_unitsml_nodes?(math)
-          math.nodes.first.remove_attr("unitsml")
-        elsif math.nodes.none?(String)
-          unitsml_processing(math.nodes, math)
+      # `container` is the element holding the formula's nodes: the `mstyle`
+      # wrapper, or `math` itself under the MathML 4 form.
+      def unitsml_post_processing(container)
+        if all_unitsml_nodes?(container)
+          container.nodes.first.remove_attr("unitsml")
+        elsif container.nodes.none?(String)
+          unitsml_processing(container.nodes, container)
         end
       end
 
