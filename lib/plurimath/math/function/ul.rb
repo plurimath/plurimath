@@ -76,7 +76,7 @@ module Plurimath
 
         def groupchr_tag(display_style, options:)
           groupchr = XmlHelper.ox_element("groupChr", namespace: "m")
-          groupchrpr = XmlHelper.ox_element("groupChrPR", namespace: "m")
+          groupchrpr = XmlHelper.ox_element("groupChrPr", namespace: "m")
           chr = XmlHelper.ox_element("chr", namespace: "m",
                                             attributes: { "m:val": "_" })
           pos = XmlHelper.ox_element("pos", namespace: "m",
