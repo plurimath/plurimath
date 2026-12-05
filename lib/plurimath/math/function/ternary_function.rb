@@ -161,8 +161,9 @@ options:)
         def narypr(function_symbol, function_type: "undOvr")
           chr_arg     = { "m:val": function_symbol }
           limloc_arg  = { "m:val": function_type }
-          subhide_arg = { "m:val": parameter_one ? "0" : "1" }
-          suphide_arg = { "m:val": parameter_two ? "0" : "1" }
+          # ST_OnOff spells its values on and off.
+          subhide_arg = { "m:val": parameter_one ? "off" : "on" }
+          suphide_arg = { "m:val": parameter_two ? "off" : "on" }
           chr_tag     = XmlHelper.ox_element("chr", attributes: chr_arg,
                                                     namespace: "m")
           limloc_tag  = XmlHelper.ox_element("limLoc", attributes: limloc_arg,

@@ -17,9 +17,13 @@ module Plurimath
         end
 
         def to_omml_without_math_tag(_display_style, **)
-          [
-            XmlHelper.ox_element("t", namespace: "m") << "“#{parameter_one}”",
-          ]
+          # ECMA-376 has no bare m:t: the literal is a plain run.
+          r_element("“#{parameter_one}”")
+        end
+
+        # A font style builds the run around the literal itself.
+        def font_style_t_tag(*)
+          [XmlHelper.ox_element("t", namespace: "m") << "“#{parameter_one}”"]
         end
 
         def to_unicodemath(options:)

@@ -60,17 +60,20 @@ module Plurimath
         def md_tag
           attribute = { "m:val": "|" }
           sepchr_attr = { "m:val": "" }
-          mdpr = XmlHelper.pr_element("d", namespace: "m")
+          # ECMA-376 CT_DPr is a sequence: begChr?, sepChr?, endChr?, grow?,
+          # shp?, ctrlPr?.
+          mdpr = XmlHelper.ox_element("dPr", namespace: "m")
           unless open_paren
             mdpr << ox_element("begChr", namespace: "m",
                                          attributes: attribute)
           end
+          mdpr << ox_element("sepChr", namespace: "m", attributes: sepchr_attr)
           unless close_paren
             mdpr << ox_element("endChr", namespace: "m",
                                          attributes: attribute)
           end
-          mdpr << ox_element("sepChr", namespace: "m", attributes: sepchr_attr)
           mdpr << ox_element("grow", namespace: "m")
+          mdpr << XmlHelper.pr_element("ctrl", namespace: "m")
           ox_element("d", namespace: "m") << mdpr
         end
       end

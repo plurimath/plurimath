@@ -61,4 +61,18 @@ RSpec.describe Plurimath::Math::Function::Ul do
 
     it_behaves_like "shared renderer fixture", "function-ul-172-1"
   end
+
+  describe ".to_omml group character properties" do
+    # ECMA-376 names the element groupChrPr; a reader following the schema
+    # drops properties spelled otherwise.
+    it "spells the properties element as the schema does" do
+      mathml = <<~MATHML
+        <math xmlns="http://www.w3.org/1998/Math/MathML"><munder accentunder="true"><mi>x</mi><mo stretchy="true">‾</mo></munder></math>
+      MATHML
+      omml = Plurimath::Mathml::Parser.new(mathml).parse.to_omml
+
+      expect(omml).to include("<m:groupChrPr>")
+      expect(omml).not_to include("groupChrPR")
+    end
+  end
 end

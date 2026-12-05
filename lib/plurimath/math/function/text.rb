@@ -47,10 +47,15 @@ module Plurimath
           parse_text("html") || parameter_one
         end
 
-        def to_omml_without_math_tag(_, **)
-          text = XmlHelper.ox_element("t", namespace: "m")
-          text << (parse_text("omml") || parameter_one)
-          [text]
+        # An argument or an oMath holds runs: ECMA-376 has no bare m:t, so a
+        # text is a run wherever it is written.
+        def to_omml_without_math_tag(display_style, options:)
+          insert_t_tag(display_style, options: options)
+        end
+
+        # A font style builds the run around the text itself.
+        def font_style_t_tag(*)
+          [t_tag]
         end
 
         def to_unicodemath(**)
@@ -59,18 +64,21 @@ module Plurimath
           value&.start_with?("\\") ? value : "\"#{Utility.html_entity_to_unicode(value)}\""
         end
 
-        def insert_t_tag(display_style, options:)
+        def insert_t_tag(_display_style, **)
           r_tag = XmlHelper.ox_element("r", namespace: "m")
           if @lang&.to_s != "omml"
             rpr_tag = XmlHelper.ox_element("rPr", namespace: "m")
             rpr_tag << msty_tag_with_attrs
             r_tag << rpr_tag
           end
-          XmlHelper.update_nodes(
-            r_tag,
-            [omml_nodes(display_style, options: options)],
-          )
+          r_tag << t_tag
           [r_tag]
+        end
+
+        def t_tag
+          text = XmlHelper.ox_element("t", namespace: "m")
+          text << (parse_text("omml") || parameter_one)
+          text
         end
 
         def validate_function_formula

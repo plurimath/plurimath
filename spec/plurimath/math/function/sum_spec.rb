@@ -66,4 +66,18 @@ RSpec.describe Plurimath::Math::Function::Sum do
 
     it_behaves_like "shared renderer fixture", "function-sum-252-1"
   end
+
+  describe ".to_omml hide flags" do
+    # ECMA-376 ST_OnOff spells its values on and off: a limit with an
+    # argument is not hidden, a limit without one is.
+    it "writes the hide flags as off and on" do
+      sum = described_class.new(Plurimath::Math::Symbols::Symbol.new("i"), nil)
+      omml = Plurimath.xml_engine.dump(
+        sum.to_omml_without_math_tag(true, options: {}).first, indent: 2
+      )
+
+      expect(omml).to include('<m:subHide m:val="off"/>')
+      expect(omml).to include('<m:supHide m:val="on"/>')
+    end
+  end
 end

@@ -70,4 +70,29 @@ RSpec.describe Plurimath::Math::Function::Abs do
 
     it_behaves_like "shared renderer fixture", "function-abs-184-1"
   end
+
+  describe ".to_omml delimiter properties" do
+    # ECMA-376 CT_DPr is a sequence begChr?, sepChr?, endChr?, grow?, shp?,
+    # ctrlPr?; the run properties belong to its ctrlPr, and a strict-schema
+    # validator rejects sepChr after endChr.
+    def d_pr_children(omml)
+      omml.scan(/<m:dPr>.*?<\/m:dPr>/m).first.scan(/<m:(\w+)/).flatten
+    end
+
+    it "emits the children in CT_DPr schema order" do
+      omml = Plurimath::Math.parse("abs(x)", :asciimath).to_omml
+
+      expect(d_pr_children(omml)).to eq(%w[dPr begChr sepChr endChr grow ctrlPr])
+    end
+
+    it "keeps the sequence when a line break split the delimiters" do
+      abs = described_class.new(Plurimath::Math::Symbols::Symbol.new("x"))
+      abs.open_paren = true
+      omml = Plurimath.xml_engine.dump(
+        abs.to_omml_without_math_tag(false, options: {}).first, indent: 2
+      )
+
+      expect(d_pr_children(omml)).to eq(%w[dPr sepChr endChr grow ctrlPr])
+    end
+  end
 end

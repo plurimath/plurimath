@@ -67,12 +67,13 @@ module Plurimath
           XmlHelper.update_nodes(
             ox_element("sPre", namespace: "m"),
             [
-              omml_parameter(parameter_one, display_style, tag_name: "e",
-                                                           options: options),
+              # ECMA-376 CT_SPre is a sequence: sPrePr?, sub, sup, e.
               omml_parameter(parameter_two, display_style, tag_name: "sub",
                                                            options: options),
               omml_parameter(parameter_three, display_style, tag_name: "sup",
                                                              options: options),
+              omml_parameter(parameter_one, display_style, tag_name: "e",
+                                                           options: options),
             ],
           )
         end

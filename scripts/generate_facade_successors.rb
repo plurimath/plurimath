@@ -8,8 +8,8 @@ require "open3"
 require "yaml"
 require "plurimath"
 
-candidate, destination, testsuite = ARGV
-abort "usage: #{$PROGRAM_NAME} CANDIDATE OUTPUT.json [TESTSUITE]" unless candidate && destination && (2..3).cover?(ARGV.length)
+candidate, destination, testsuite, profile = ARGV
+abort "usage: #{$PROGRAM_NAME} CANDIDATE OUTPUT.json [TESTSUITE] [PROFILE]" unless candidate && destination && (2..4).cover?(ARGV.length)
 root = File.realpath(testsuite || File.join(candidate, "submodules/plurimath-testsuite"))
 git = lambda do |*args|
   output, error, status = Open3.capture3("git", "-C", candidate, *args)
@@ -20,7 +20,12 @@ abort "candidate must be clean" unless git.call("status", "--porcelain", "--untr
 loaded = File.realpath($LOADED_FEATURES.find { |path| path.end_with?("/plurimath.rb") })
 abort "bundle does not load the pinned candidate" unless loaded.start_with?("#{File.realpath(candidate)}/")
 Plurimath.xml_engine = Plurimath::XmlEngine::OxEngine
-profile = "writer-fidelity-v1"
+# A new version re-measures the same sources under a later candidate; the
+# original version's recorded values are never edited.
+profile ||= "writer-fidelity-v1"
+unless /\A[a-z0-9]+(?:-[a-z0-9]+)*-v[1-9][0-9]*\z/.match?(profile)
+  abort "profile must be named like writer-fidelity-v1"
+end
 groups = {
   "asciimath/colour" => %w[colour-named colour-in-sum],
   "latex/colour" => %w[latex-colour-named latex-colour-in-sum latex-colour-over-frac],

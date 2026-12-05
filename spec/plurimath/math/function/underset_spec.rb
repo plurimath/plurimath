@@ -70,4 +70,22 @@ RSpec.describe Plurimath::Math::Function::Underset do
 
     it_behaves_like "shared renderer fixture", "function-underset-214-1"
   end
+
+  describe ".to_omml group character properties" do
+    # ECMA-376 names the element groupChrPr; a reader following the schema
+    # drops properties spelled otherwise.
+    it "spells the properties element as the schema does" do
+      underset = described_class.new(
+        Plurimath::Math::Symbols::Symbol.new("_"),
+        Plurimath::Math::Symbols::Symbol.new("x"),
+        { accentunder: true },
+      )
+      omml = Plurimath.xml_engine.dump(
+        underset.to_omml_without_math_tag(true, options: {}).first, indent: 2
+      )
+
+      expect(omml).to include("<m:groupChrPr>")
+      expect(omml).not_to include("groupChrPR")
+    end
+  end
 end

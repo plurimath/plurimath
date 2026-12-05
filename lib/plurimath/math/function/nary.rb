@@ -190,8 +190,9 @@ module Plurimath
         def hide_tags(nar, field, tag_prefix)
           return nar unless field.nil?
 
+          # ST_OnOff spells its values on and off.
           nar << XmlHelper.ox_element("#{tag_prefix}Hide", namespace: "m",
-                                                           attributes: { "m:val": "1" })
+                                                           attributes: { "m:val": "on" })
         end
 
         def omml_nary_tag(display_style, options:)
