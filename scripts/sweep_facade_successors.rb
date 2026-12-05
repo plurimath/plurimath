@@ -129,6 +129,15 @@ end
 superseded = existing.flat_map do |data|
   data.fetch("cases").map { |entry| entry.fetch("source").values_at("path", "id") }
 end
+# A successor supersedes a frozen row, never another profile's successor: its
+# source records the frozen ID, and a consumer applies every selected profile
+# to the frozen payload. A row whose successor expectation changed again needs
+# a new version of the profile that holds it.
+successor_ids = existing.flat_map { |data| data.fetch("cases").map { |entry| entry.fetch("id") } }
+owner_of = lambda do |id|
+  data = existing.find { |profile| profile.fetch("cases").any? { |entry| entry.fetch("id") == id } }
+  data && data.fetch("profile")
+end
 applied = lambda do |path, rows|
   existing.reduce(rows) { |acc, data| FacadeSuccessors.select(data, path, acc) }
 end
@@ -170,6 +179,10 @@ Dir.glob(File.join(root, "corpus/*/*.yaml")).each do |path|
     end
     next if changes.empty?
 
+    if successor_ids.include?(row.fetch("id"))
+      abort "#{relative}##{row.fetch('id')} is already superseded by #{owner_of.call(row.fetch('id'))}: " \
+            "publish a new version of that profile instead of chaining this one"
+    end
     in_schema = SUPERSEDABLE_FORMATS.include?(relative.split("/")[1]) && (changes.keys - SUPERSEDABLE_TARGETS).empty?
     expressible = in_schema && !row.key?("call")
     abort "#{relative}##{row.fetch('id')} changes #{changes.keys.inspect}, which no successor may replace" unless expressible
@@ -220,6 +233,10 @@ applied.call(path, YAML.safe_load_file(File.join(root, path), aliases: false).fe
   end
   next if replacements.empty?
 
+  if successor_ids.include?(row.fetch("id"))
+    abort "#{path}##{row.fetch('id')} is already superseded by #{owner_of.call(row.fetch('id'))}: " \
+          "publish a new version of that profile instead of chaining this one"
+  end
   unless replayed.include?(row.fetch("id"))
     unreplayed << row.fetch("id")
     next
