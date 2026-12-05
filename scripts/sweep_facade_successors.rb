@@ -40,9 +40,11 @@ Plurimath.xml_engine = Plurimath::XmlEngine::OxEngine
 Mml::V4::Configuration.adapter = :ox
 require File.join(root, "scripts/validate-facade-successors")
 
-# The schema names the formats, targets and assertions a successor may replace.
+# The schema names the formats, targets and assertions a successor may replace:
+# every target a corpus row records, since a writer change is not confined to
+# three of them.
 SUPERSEDABLE_FORMATS = %w[asciimath latex mathml omml].freeze
-SUPERSEDABLE_TARGETS = %w[asciimath latex omml].freeze
+SUPERSEDABLE_TARGETS = %w[asciimath latex mathml omml unicodemath html].freeze
 STRING_COMPARISONS = %w[eq eql be_xml_equivalent_to].freeze
 CHECK_STEPS = %w[assert assert_refusal].freeze
 
