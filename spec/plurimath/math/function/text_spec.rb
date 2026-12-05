@@ -81,4 +81,16 @@ RSpec.describe Plurimath::Math::Function::Text do
       end
     end
   end
+
+  describe ".to_omml" do
+    # ECMA-376 has no bare m:t: an oMath and every argument hold runs, so a
+    # text written on its own is a run too.
+    it "writes the text as a run" do
+      omml = Plurimath::Math.parse('"hi"', :asciimath).to_omml
+      children = Nokogiri::XML(omml).xpath("//m:oMath/*", "m" => Plurimath::Math::Formula::OMML_NAMESPACES[:"xmlns:m"]).map(&:name)
+
+      expect(children).to eq(%w[r])
+      expect(omml).to include("<m:t>hi</m:t>")
+    end
+  end
 end
