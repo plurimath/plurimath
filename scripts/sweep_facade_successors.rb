@@ -138,7 +138,7 @@ end
 successor_ids = existing.flat_map { |data| data.fetch("cases").map { |entry| entry.fetch("id") } }
 owner_of = lambda do |id|
   data = existing.find { |profile| profile.fetch("cases").any? { |entry| entry.fetch("id") == id } }
-  data && data.fetch("profile")
+  data&.fetch("profile")
 end
 applied = lambda do |path, rows|
   existing.reduce(rows) { |acc, data| FacadeSuccessors.select(data, path, acc) }
