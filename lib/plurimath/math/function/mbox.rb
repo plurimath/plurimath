@@ -32,6 +32,11 @@ module Plurimath
                                                            options: options)
         end
 
+        # A font style builds the run around the text itself.
+        def font_style_t_tag(*)
+          Text.new(parameter_one).font_style_t_tag
+        end
+
         def to_unicodemath(options:)
           Text.new(parameter_one).to_unicodemath(options: options)
         end
