@@ -383,7 +383,7 @@ In AsciiMath the same errors make the whole formula fail to parse.
 == Conformance
 
 // BEGIN GENERATED conformance
-Shared testsuite at `d27d95696493a8b59aa90808645af3621e86d1bd` (the `submodules/plurimath-testsuite` commit):
+Shared testsuite at `df529c71b01afb7e09967e2d80d5d04ca789bcf2` (the `submodules/plurimath-testsuite` commit):
 
 [cols="3,1,3"]
 |===
