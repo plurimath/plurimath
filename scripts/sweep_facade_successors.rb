@@ -125,8 +125,12 @@ module Sweep
   end
 end
 
-existing = Dir.glob(File.join(root, "contracts/facade/*.json")).map do |path|
-  FacadeSuccessors.load(root, File.basename(path, ".json"))
+# The profiles a consumer reads, as this checkout's specs select them: never
+# every file under contracts/facade, since two versions of one profile
+# supersede the same rows and only one is ever selected.
+require File.join(candidate, "spec/support/shared_facade_successors")
+existing = SharedFacadeSuccessors::PROFILES.map do |name|
+  FacadeSuccessors.load(root, name)
 end
 superseded = existing.flat_map do |data|
   data.fetch("cases").map { |entry| entry.fetch("source").values_at("path", "id") }
