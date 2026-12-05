@@ -4,7 +4,8 @@
 # must remain draft until the owner approves the changed writer expectations.
 module SharedFacadeSuccessors
   ROOT = File.expand_path("../../submodules/plurimath-testsuite", __dir__)
-  PROFILES = %w[writer-fidelity-v1 writer-authored-v1 writer-delimiter-order-v1].freeze
+  PROFILES = %w[writer-fidelity-v2 writer-authored-v1 writer-delimiter-order-v1
+                writer-omml-conformance-v1].freeze
   require File.join(ROOT, "scripts/validate-facade-successors")
 
   module_function

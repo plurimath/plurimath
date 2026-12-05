@@ -5,9 +5,9 @@ require "support/shared_facade_successors"
 require "support/shared_renderer_fixtures"
 
 RSpec.describe SharedFacadeSuccessors do
-  it "pins fifty-three successors and preserves the unselected legacy renderer rows" do
-    expect(described_class::PROFILES).to eq(%w[writer-fidelity-v1 writer-authored-v1 writer-delimiter-order-v1])
-    expect(described_class.data.fetch("cases").length).to eq(53)
+  it "pins one hundred and ninety-four successors and preserves the unselected legacy renderer rows" do
+    expect(described_class::PROFILES).to eq(%w[writer-fidelity-v2 writer-authored-v1 writer-delimiter-order-v1 writer-omml-conformance-v1])
+    expect(described_class.data.fetch("cases").length).to eq(194)
     original = { "id" => "unselected", "expected" => "unchanged" }
     expect(described_class.row("fixtures/renderer-expectations.yaml", original)).to equal(original)
   end
@@ -27,7 +27,7 @@ RSpec.describe SharedFacadeSuccessors do
 
   it "selects the renderer successor with exact public refusals and the original MathML assertion" do
     row = SharedRendererFixtures.row("renderer-mathml-mathml-820-1")
-    expect(row.fetch("id")).to eq("renderer-mathml-mathml-820-1-writer-fidelity-v1")
+    expect(row.fetch("id")).to eq("renderer-mathml-mathml-820-1-writer-fidelity-v2")
     checks = []
     SharedRendererFixtures.run_program(row) do |actual, expected, comparison|
       checks << [actual, expected, comparison]
