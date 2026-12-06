@@ -47,11 +47,12 @@ module Plurimath
           coefficient.base_notation?
         end
 
-        # The exponent rendered as a string, applying sign conventions.
+        # The exponent rendered as a string, applying sign conventions:
+        # `exponent_sign: :plus` signs every exponent that is not negative,
+        # the zero exponent included, as `number_sign: :plus` signs a zero
+        # coefficient (ISO 2533's tables set it and typeset `+0`).
         # Public so that output renderers can access it directly.
         def formatted_exponent
-          return "0" if exponent.zero?
-
           sign_prefix = exponent_sign == :plus ? "+" : nil
           abs_exp = exponent.abs.to_s
           exponent.negative? ? "-#{abs_exp}" : "#{sign_prefix}#{abs_exp}"

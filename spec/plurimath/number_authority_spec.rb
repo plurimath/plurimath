@@ -37,6 +37,9 @@ RSpec.describe Plurimath::NumberFormatter do
       expect(formatter.localized_number("32232.232", format: "iso-5")).to eq("3,223 2 +4")
       expect(formatter.localized_number("32232.232", format: :iso_6)).to eq("3,223 22 +4")
       expect(formatter.localized_number("32232.232", format: "nodecimal")).to eq("32 232")
+      # its tables typeset a zero exponent with its sign (plurimath#678)
+      expect(formatter.localized_number("9.8198", format: "iso-5")).to eq("9,819 8 +0")
+      expect(formatter.localized_number("9.8198", format: "iso-6")).to eq("9,819 80 +0")
     end
 
     it "selects the authority per call as well as per formatter" do

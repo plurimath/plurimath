@@ -1441,9 +1441,10 @@ modes: `scientific` and `engineering`). Defaults to `×`.
 ====
 
 `exponent_sign`:: (`Symbol` or `String` value)
-Whether to use a plus sign to indicate positive exponents, in exponent-based
-notation (used in the modes: `e`, `scientific`, `engineering`). Legal values
-are:
+Whether to use a plus sign to indicate non-negative exponents, in exponent-based
+notation (used in the modes: `e`, `scientific`, `engineering`). A zero exponent
+is signed too, as a zero coefficient is under `number_sign: :plus`; ISO 2533's
+tables set the option and typeset `+0`. Legal values are:
 
 `:plus`, `"plus"`::: The `+` symbol is used.
 +
@@ -1473,7 +1474,7 @@ These options are to be grouped under a single Hash object.
   notation: :scientific,    # renders the number using the selected notation
   e: "E",                   # sets the exponent marker for E notation
   times: "x",               # sets the multiplication symbol for power notation
-  exponent_sign: :plus,     # adds a plus sign to positive exponents
+  exponent_sign: :plus,     # adds a plus sign to every exponent that is not negative
   base: 16,                 # renders the number in the selected base
   base_prefix: "0x",        # prefixes non-decimal base output when no postfix key is present
   base_postfix: "_16",      # appends a postfix and takes precedence over base_prefix
