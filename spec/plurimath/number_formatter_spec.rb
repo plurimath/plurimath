@@ -243,6 +243,33 @@ RSpec.describe Plurimath::NumberFormatter do
 
         it_behaves_like "shared facade expectation", "facade-number-formatter-566"
       end
+
+      context "testing a zero exponent under exponent_sign (plurimath/plurimath#678)" do
+        let(:locale) { :en }
+        let(:localize_number) { nil }
+        let(:symbols) { {} }
+        let(:format_options) do
+          {
+            group_digits: 3,
+            fraction_group_digits: 3,
+            decimal: ",",
+            group: " ",
+            fraction_group: " ",
+            notation: :e,
+            digit_count: 5,
+            exponent_sign: :plus,
+            e: " ",
+          }
+        end
+
+        it "signs the zero exponent, and leaves it bare when exponent_sign is not set" do
+          expect(described_class.new(:en).localized_number("9.8198", precision: nil, format: format_options))
+            .to eq("9,819 8 +0")
+          bare = format_options.except(:exponent_sign)
+          expect(described_class.new(:en).localized_number("9.8198", precision: nil, format: bare))
+            .to eq("9,819 8 0")
+        end
+      end
     end
 
     context "testing base conversion arguments" do

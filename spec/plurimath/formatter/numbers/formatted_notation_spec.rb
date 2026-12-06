@@ -91,6 +91,18 @@ RSpec.describe Plurimath::Formatter::Numbers::FormattedNotation do
 
       expect_shared_formatter_output("formatted-notation-091", notation.to_s)
     end
+
+    it "renders a signed zero exponent as +0 when exponent_sign is :plus" do
+      notation = described_class.new(
+        coefficient: decimal_coefficient,
+        notation_style: :scientific,
+        exponent: 0,
+        times_symbol: "×",
+        exponent_sign: :plus,
+      )
+
+      expect(notation.to_s).to end_with("10^+0")
+    end
   end
 
   describe "#to_str" do
@@ -145,6 +157,17 @@ RSpec.describe Plurimath::Formatter::Numbers::FormattedNotation do
       )
 
       expect_shared_formatter_output("formatted-notation-146", notation.formatted_exponent)
+    end
+
+    it "prepends plus when exponent_sign is :plus and exponent is zero" do
+      notation = described_class.new(
+        coefficient: decimal_coefficient,
+        notation_style: :e,
+        exponent: 0,
+        exponent_sign: :plus,
+      )
+
+      expect(notation.formatted_exponent).to eq("+0")
     end
 
     it "does not prepend plus when exponent_sign is :plus but exponent is negative" do
