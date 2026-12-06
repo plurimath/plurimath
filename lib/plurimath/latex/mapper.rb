@@ -288,16 +288,11 @@ module Plurimath
       ].freeze
       TYPED_BY_KEYS = TYPED.group_by { |shapes, _| shapes.keys.sort }.freeze
 
-      # Utility caches each language's paren table on first use. LaTeX
-      # parsing has always built it first, without Lcurly, so "\\{" stays a
-      # plain symbol rather than an Lcurly paren.
-      PAREN_SKIPABLES = ["lcurly"].freeze
-
       def call(document)
         expression = document.expression
         raise ParseError.new("LaTeX input has no formula") if expression.nil?
 
-        Utility.parens_hash(:latex, skipables: PAREN_SKIPABLES)
+        Utility.parens_hash(:latex)
 
         formula = value(expression)
         formula = [formula] unless formula.is_a?(Array)

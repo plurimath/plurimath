@@ -39,10 +39,13 @@ abort "commit #{script} in the candidate first: the profile records its hash" un
 Plurimath.xml_engine = Plurimath::XmlEngine::OxEngine
 Mml::V4::Configuration.adapter = :ox
 require File.join(root, "scripts/validate-facade-successors")
+require File.join(root, "scripts/generate-corpus")
 
-# The schema names the formats, targets and assertions a successor may replace.
+# The schema names the formats, targets and assertions a successor may replace:
+# every target a corpus row records, since a writer change is not confined to
+# three of them.
 SUPERSEDABLE_FORMATS = %w[asciimath latex mathml omml].freeze
-SUPERSEDABLE_TARGETS = %w[asciimath latex omml].freeze
+SUPERSEDABLE_TARGETS = %w[asciimath latex mathml omml unicodemath html].freeze
 STRING_COMPARISONS = %w[eq eql be_xml_equivalent_to].freeze
 CHECK_STEPS = %w[assert assert_refusal].freeze
 
@@ -123,8 +126,12 @@ module Sweep
   end
 end
 
-existing = Dir.glob(File.join(root, "contracts/facade/*.json")).map do |path|
-  FacadeSuccessors.load(root, File.basename(path, ".json"))
+# The profiles a consumer reads, as this checkout's specs select them: never
+# every file under contracts/facade, since two versions of one profile
+# supersede the same rows and only one is ever selected.
+require File.join(candidate, "spec/support/shared_facade_successors")
+existing = SharedFacadeSuccessors::PROFILES.reject { |name| name == profile }.map do |name|
+  FacadeSuccessors.load(root, name)
 end
 superseded = existing.flat_map do |data|
   data.fetch("cases").map { |entry| entry.fetch("source").values_at("path", "id") }
@@ -136,7 +143,7 @@ end
 successor_ids = existing.flat_map { |data| data.fetch("cases").map { |entry| entry.fetch("id") } }
 owner_of = lambda do |id|
   data = existing.find { |profile| profile.fetch("cases").any? { |entry| entry.fetch("id") == id } }
-  data && data.fetch("profile")
+  data&.fetch("profile")
 end
 applied = lambda do |path, rows|
   existing.reduce(rows) { |acc, data| FacadeSuccessors.select(data, path, acc) }
@@ -177,7 +184,10 @@ Dir.glob(File.join(root, "corpus/*/*.yaml")).each do |path|
       end
       changes[target] = expected unless expected == previous
     end
-    next if changes.empty?
+    # The model is recorded after rendering, as the generator records it; a
+    # reader change moves it with the expectations it explains.
+    model = CorpusGenerator.serialize_node(formula, row.fetch("id"))
+    next if changes.empty? && model == row.fetch("model")
 
     if successor_ids.include?(row.fetch("id"))
       abort "#{relative}##{row.fetch('id')} is already superseded by #{owner_of.call(row.fetch('id'))}: " \
@@ -186,7 +196,9 @@ Dir.glob(File.join(root, "corpus/*/*.yaml")).each do |path|
     in_schema = SUPERSEDABLE_FORMATS.include?(relative.split("/")[1]) && (changes.keys - SUPERSEDABLE_TARGETS).empty?
     expressible = in_schema && !row.key?("call")
     abort "#{relative}##{row.fetch('id')} changes #{changes.keys.inspect}, which no successor may replace" unless expressible
-    cases << claim.call(relative, row.fetch("id")).merge("expected" => changes)
+    successor = claim.call(relative, row.fetch("id"))
+    successor = successor.merge("model" => model) unless model == row.fetch("model")
+    cases << (changes.empty? ? successor : successor.merge("expected" => changes))
   end
 end
 corpus_cases = cases.length
