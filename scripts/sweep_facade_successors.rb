@@ -130,7 +130,7 @@ end
 # every file under contracts/facade, since two versions of one profile
 # supersede the same rows and only one is ever selected.
 require File.join(candidate, "spec/support/shared_facade_successors")
-existing = SharedFacadeSuccessors::PROFILES.map do |name|
+existing = SharedFacadeSuccessors::PROFILES.reject { |name| name == profile }.map do |name|
   FacadeSuccessors.load(root, name)
 end
 superseded = existing.flat_map do |data|
