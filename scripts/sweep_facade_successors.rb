@@ -39,6 +39,7 @@ abort "commit #{script} in the candidate first: the profile records its hash" un
 Plurimath.xml_engine = Plurimath::XmlEngine::OxEngine
 Mml::V4::Configuration.adapter = :ox
 require File.join(root, "scripts/validate-facade-successors")
+require File.join(root, "scripts/generate-corpus")
 
 # The schema names the formats, targets and assertions a successor may replace:
 # every target a corpus row records, since a writer change is not confined to
@@ -183,7 +184,10 @@ Dir.glob(File.join(root, "corpus/*/*.yaml")).each do |path|
       end
       changes[target] = expected unless expected == previous
     end
-    next if changes.empty?
+    # The model is recorded after rendering, as the generator records it; a
+    # reader change moves it with the expectations it explains.
+    model = CorpusGenerator.serialize_node(formula, row.fetch("id"))
+    next if changes.empty? && model == row.fetch("model")
 
     if successor_ids.include?(row.fetch("id"))
       abort "#{relative}##{row.fetch('id')} is already superseded by #{owner_of.call(row.fetch('id'))}: " \
@@ -192,7 +196,9 @@ Dir.glob(File.join(root, "corpus/*/*.yaml")).each do |path|
     in_schema = SUPERSEDABLE_FORMATS.include?(relative.split("/")[1]) && (changes.keys - SUPERSEDABLE_TARGETS).empty?
     expressible = in_schema && !row.key?("call")
     abort "#{relative}##{row.fetch('id')} changes #{changes.keys.inspect}, which no successor may replace" unless expressible
-    cases << claim.call(relative, row.fetch("id")).merge("expected" => changes)
+    successor = claim.call(relative, row.fetch("id"))
+    successor = successor.merge("model" => model) unless model == row.fetch("model")
+    cases << (changes.empty? ? successor : successor.merge("expected" => changes))
   end
 end
 corpus_cases = cases.length
