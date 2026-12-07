@@ -350,7 +350,7 @@ letters (see link:uncertainty.adoc#round-trip[the round-trip matrix]).
 == Errors
 
 Plurimath refuses a unit with a letter in an exponent, such as `m^x`, before
-calling the gem. Both that and a unit the gem cannot read raise
+calling the gem. Both that and a unit the gem cannot read raise a
 `Plurimath::Math::ParseError`, with no `cause`:
 
 // BEGIN GENERATED example type-variable-exponent
@@ -373,9 +373,18 @@ Plurimath::Math.parse("foo", :unitsml)
 
 [source]
 ----
-raises Plurimath::Math::ParseError
+raises Plurimath::Math::UnitsmlParseError
 ----
 // END GENERATED example type-unknown
+
+The unreadable unit raises `Plurimath::Math::UnitsmlParseError`, whose
+message names the unit expression, carries the gem's reason and states where
+a unit comes from. A symbol that no units database knows is not a unit: a
+quantity the document defines itself, such as the load cell verification
+interval `v` of OIML R 60
+(https://github.com/plurimath/plurimath/issues/392[#392]), is written as
+math, `0.5 v`, not as `"unitsml(v)"`. A unit that its catalogue lists and
+https://github.com/unitsml/unitsdb[UnitsDB] lacks is for that database.
 
 In AsciiMath the same errors make the whole formula fail to parse.
 
@@ -383,7 +392,7 @@ In AsciiMath the same errors make the whole formula fail to parse.
 == Conformance
 
 // BEGIN GENERATED conformance
-Shared testsuite at `6372368cdae68280b3d7a35ab77163049de30b90` (the `submodules/plurimath-testsuite` commit):
+Shared testsuite at `650acf81096b0d920655c5ed4b0aae529ce4bb15` (the `submodules/plurimath-testsuite` commit):
 
 [cols="3,1,3"]
 |===

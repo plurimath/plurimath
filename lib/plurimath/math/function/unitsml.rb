@@ -13,9 +13,32 @@ module Plurimath
         # input string are mapped.
         node_fields scalars: { text: :string, input_string: :string }
 
+        class << self
+          # The unitsml gem's Formula for a unit expression. An expression
+          # the gem cannot read raises UnitsmlParseError, which names it:
+          # left to Math.parse, it would be reported as a formula that
+          # failed to parse.
+          def parse(text)
+            ::Unitsml.parse(text)
+          rescue *unreadable_errors => e
+            raise Math::UnitsmlParseError.new(text, e.message), cause: nil
+          end
+
+          # What the unitsml gem raises for text it cannot read:
+          # Parslet::ParseFailed before 0.6.10, Parsanol::ParseFailed in
+          # 0.6.10 and 0.6.11, and its own Errors::ParseError after that.
+          def unreadable_errors
+            @unreadable_errors ||=
+              [(::Parslet::ParseFailed if defined?(::Parslet::ParseFailed)),
+               (::Parsanol::ParseFailed if defined?(::Parsanol::ParseFailed)),
+               (::Unitsml::Errors::ParseError if defined?(::Unitsml::Errors::ParseError))]
+                .compact
+          end
+        end
+
         def initialize(text = nil)
           @text = text
-          @unitsml = ::Unitsml.parse(text) if text
+          @unitsml = self.class.parse(text) if text
         end
 
         def cloned_objects
@@ -103,7 +126,7 @@ options:)
 
         # A node built by from_hash has only its text, so parse it on first use.
         def unitsml
-          @unitsml ||= ::Unitsml.parse(text)
+          @unitsml ||= self.class.parse(text)
         end
 
         def wrapped_unitsml_xml(mathml, unitsml, options)

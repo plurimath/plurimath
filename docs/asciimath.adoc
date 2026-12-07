@@ -513,6 +513,11 @@ raised before amath runs and reaches the caller unchanged.
 
 |`Plurimath::Math::MissingDependencyError` (a `ParseError`)
 |the amath gem cannot be loaded.
+
+|`Plurimath::Math::UnitsmlParseError` (a `ParseError`)
+|a quoted `unitsml(...)` text holds a unit expression the unitsml gem cannot
+read. The message names the expression (link:unitsml.adoc#errors[UnitsML
+errors]).
 |===
 
 Building the node directly, with `Plurimath::Math::Function::Uncertainty.new`,
