@@ -7,9 +7,6 @@ gemspec
 # from RubyGems; the gemspec floor (amath >= 0.2.2, < 0.3) admits it.
 gem "canon"
 gem "fiddle", "~> 1.1"
-# parsanol 1.7 wave: the released amath still requires parsanol ~> 1.5.0; drop
-# after the wave releases.
-gem "amath", github: "plurimath/amath", branch: "chore/parsanol-1-7"
 # Candidate adds boxed parsing; replace this development pin after latexmath#72 is released.
 # parsanol 1.7 wave: the pinned latexmath still requires parsanol ~> 1.3; the
 # wave branch carries ~> 1.7. Restore the released ref after the wave releases.
@@ -22,9 +19,6 @@ gem "leptris" # third XML engine under test (spec_helper runs each example per e
 # keep working. For local dev against an in-progress checkout:
 #   bundle config set --local local.logifos /path/to/logifos-ruby
 gem "logifos", github: "logifos/logifos-ruby", ref: "5a79ddfc85462d1763963a63a827072be9fdb242"
-# parsanol 1.7 wave: the released lutaml-model still requires parsanol ~> 1.5.0;
-# drop after the wave releases.
-gem "lutaml-model", github: "lutaml/lutaml-model", branch: "chore/parsanol-1-7"
 gem "oga"
 # spec_helper selects the Nokogiri adapter directly.
 gem "nokogiri"
