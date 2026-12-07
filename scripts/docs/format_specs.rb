@@ -97,8 +97,8 @@ module FormatSpecs
       "read-locale" => 'Plurimath::Math.parse("1,5", :unicode, locale: :de).value.map(&:class)',
       "read-wrong-type" => 'Plurimath::Math.parse("x^2", :unicodemath)',
       "uncertainty" => "Plurimath::Math.parse('\"ustd(1.230, 0.004)\"', :asciimath).to_unicodemath",
-      "uncertainty-negative" => 'Plurimath::Math.parse("ustd(-1.230, 0.004)", :asciimath).to_unicodemath',
-      "uncertainty-unit" => 'Plurimath::Math.parse(%q(ustd(1.2, 0.1, "unitsml(kg)")), :asciimath).to_unicodemath',
+      "uncertainty-negative" => "Plurimath::Math.parse('\"ustd(-1.230, 0.004)\"', :asciimath).to_unicodemath",
+      "uncertainty-unit" => "Plurimath::Math.parse('\"ustd(1.2, 0.1, \\\"unitsml(kg)\\\")\"', :asciimath).to_unicodemath",
       "uncertainty-unit-readback" => 'Plurimath::Math.parse("ⓘ(\"standard-uncertainty(1.2,0.1,$unit)\"1.2(0.1)ⓐ(unit \\\\mup\"kg\"))", :unicode).to_asciimath',
     },
     "latex" => {
