@@ -115,6 +115,34 @@ RSpec.describe Plurimath::Math::Symbols::Symbol do
     it_behaves_like "shared renderer fixture", "renderer-math-symbols-symbol-symbol-214-1"
   end
 
+  describe "a value kept as entity references" do
+    # The markup readers keep a token's text as entity references so that the
+    # symbol tables match. A text notation takes the characters (plurimath#683).
+    let(:symbol) { described_class.new("&#xb0;C") }
+    let(:formula) { Plurimath::Math::Formula.new([symbol]) }
+
+    it "writes the characters to AsciiMath" do
+      expect(symbol.to_asciimath).to eq("°C")
+    end
+
+    it "writes the characters to LaTeX" do
+      expect(symbol.to_latex).to eq("°C")
+    end
+
+    it "leaves a value without entity references as it is" do
+      plain = described_class.new("ab")
+
+      expect(plain.to_asciimath).to eq("ab")
+      expect(plain.to_latex).to eq("ab")
+    end
+
+    it "keeps the reference where it belongs, in the markup output" do
+      expect(formula.to_mathml).to include("<mi>&#xb0;C</mi>")
+      expect(formula.to_omml).to include("<m:t>&#xb0;C</m:t>")
+      expect(formula.to_html).to include("&#xb0;C")
+    end
+  end
+
   describe ".validate_function_formula" do
     subject(:formula) do
       described_class.new(first_value).validate_function_formula
