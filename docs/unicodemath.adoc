@@ -322,9 +322,9 @@ as UnicodeMath from the same formula. A difference between the input and the
 |Matrix |■(a&b@c&d) |[[a, b], [c, d]] |■(a&b@c&d)
 |Matrix in brackets |(■(a&b@c&d)) |([a, b], [c, d]) |⒨(a&b@c&d)
 |Matrix in brackets, short form |⒨(a&b) |([a, b]) |⒨(a&b)
-|Bracket on one side |{■(a&b)┤ |{[a, b]&#x2524; |{■(a&b)┤
+|Bracket on one side |{■(a&b)┤ |{[a, b]┤ |{■(a&b)┤
 |Text |"if" |"if" |"if"
-|Bold letter |𝐱 |&#x1d431; |𝐱
+|Bold letter |𝐱 |𝐱 |𝐱
 |Combining accent |x̂ |overset(^)(x) |(x)̂
 |Combining overline |x̅ |overset("P{overbar}")(x) |(x)̅
 |Brace with label |⏞(x)^n |overset(n)(obrace(x)) |⏞(x)^(n)
@@ -421,7 +421,7 @@ as a `ParseError`.
 == Conformance
 
 // BEGIN GENERATED conformance
-Shared testsuite at `650acf81096b0d920655c5ed4b0aae529ce4bb15` (the `submodules/plurimath-testsuite` commit):
+Shared testsuite at `f3a88fd79be8b3dc33c3fd0cec8d25c653f1cc89` (the `submodules/plurimath-testsuite` commit):
 
 [cols="3,1,3"]
 |===
