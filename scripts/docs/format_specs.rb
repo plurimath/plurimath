@@ -33,6 +33,7 @@ require "prism"
 require "yaml"
 require "open3"
 require "ox"
+require "tempfile"
 
 module FormatSpecs
   ROOT = File.expand_path("../..", __dir__)
@@ -249,13 +250,17 @@ module FormatSpecs
     stale = PAGES.keys.reject do |page|
       path = File.join(ROOT, "docs", "#{page}.adoc")
       current = File.read(path, encoding: "UTF-8")
-      updated = replace_regions(page, current, build_regions(page, corpus))
+      regions = build_regions(page, corpus)
+      updated = replace_regions(page, current, regions)
       next true if current == updated
-      next false if options[:check]
 
-      File.write(path, updated)
-      puts "updated docs/#{page}.adoc"
-      true
+      unless options[:check]
+        File.write(path, updated)
+        puts "updated docs/#{page}.adoc"
+        next true
+      end
+      report_difference(page, current, updated, regions)
+      false
     end
     return 0 if stale.empty?
 
@@ -580,12 +585,36 @@ module FormatSpecs
     "xml" if result.start_with?("<")
   end
 
+  def region_pattern(name)
+    %r{(^// BEGIN GENERATED #{Regexp.escape(name)}\n).*?(^// END GENERATED #{Regexp.escape(name)}$)}m
+  end
+
   def replace_regions(page, text, regions)
     regions.reduce(text) do |doc, (name, lines)|
-      pattern = %r{(^// BEGIN GENERATED #{Regexp.escape(name)}\n).*?(^// END GENERATED #{Regexp.escape(name)}$)}m
+      pattern = region_pattern(name)
       raise Error, "docs/#{page}.adoc has no generated region #{name.inspect}" unless doc.match?(pattern)
 
       doc.sub(pattern) { "#{Regexp.last_match(1)}#{lines.join("\n")}\n#{Regexp.last_match(2)}" }
+    end
+  end
+
+  # A check run says what moved: the generated regions that differ, then the
+  # page's diff, so a page that is current on one machine and stale on another
+  # can be told apart from the log alone.
+  def report_difference(page, current, updated, regions)
+    moved = regions.keys.reject do |name|
+      current[region_pattern(name)] == updated[region_pattern(name)]
+    end
+    puts "docs/#{page}.adoc: generated region(s) #{moved.map(&:inspect).join(', ')} differ"
+    Tempfile.create(["format-specs-committed-", ".adoc"]) do |committed|
+      Tempfile.create(["format-specs-regenerated-", ".adoc"]) do |regenerated|
+        committed.write(current)
+        committed.close
+        regenerated.write(updated)
+        regenerated.close
+        system("diff", "-u", "-L", "docs/#{page}.adoc (committed)", "-L",
+               "docs/#{page}.adoc (regenerated)", committed.path, regenerated.path)
+      end
     end
   end
 
