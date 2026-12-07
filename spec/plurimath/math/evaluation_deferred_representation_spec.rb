@@ -35,7 +35,7 @@ RSpec.describe Plurimath::Math::Evaluation::Evaluator do
       outcome = residual("sin(x) + 2*3", { x: Rational(1, 3) })
 
       expect(outcome.residual_tree).to be_a(Plurimath::Math::Formula)
-      expect(outcome.residual_tree.to_asciimath).to eq("sin1/3 + 6")
+      expect(outcome.residual_tree.to_asciimath).to eq("sin(1/3) + 6")
       expect(outcome.boundaries.map { |boundary| [boundary[:operation], boundary[:action]] })
         .to eq([["sin", :deferred]])
     end
@@ -43,17 +43,17 @@ RSpec.describe Plurimath::Math::Evaluation::Evaluator do
     it "folds a deferred function's own argument and records each deferral once" do
       outcome = residual("cos(x)*2 + sqrt(2)", { x: Rational(1, 2) })
 
-      expect(outcome.residual_tree.to_asciimath).to eq("cos1/2 * 2 + sqrt(2)")
+      expect(outcome.residual_tree.to_asciimath).to eq("cos(1/2) * 2 + sqrt(2)")
       expect(outcome.boundaries.map { |boundary| boundary[:operation] }).to eq(%w[cos sqrt])
     end
 
     it "folds groups and powers around a deferred subtree" do
       expect(residual("(sin(x) + 1) * 2", { x: Rational(1, 3) }).residual_tree.to_asciimath)
-        .to eq("(sin1/3 + 1) * 2")
+        .to eq("(sin(1/3) + 1) * 2")
       expect(residual("x^2 + sin(y)", { x: 3, y: Rational(1, 4) }).residual_tree.to_asciimath)
-        .to eq("9 + sin1/4")
+        .to eq("9 + sin(1/4)")
       expect(residual("log(x) + (2 + 3)", { x: 2 }).residual_tree.to_asciimath)
-        .to eq("log 2 + 5")
+        .to eq("log (2) + 5")
     end
 
     it "carries no residual tree when the evaluation produces a value" do

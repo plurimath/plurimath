@@ -108,15 +108,7 @@ module Plurimath
           end
           value = Gum.exact(uncertainty)
           raise Gum::NumericalFailure, "adaptive tolerance needs positive uncertainty" unless value.positive?
-          n, d = value.numerator, value.denominator
-          exponent = n.to_s.length - d.to_s.length
-          too_large = exponent >= 0 ? n < d * 10**exponent : n * 10**(-exponent) < d
-          exponent -= 1 if too_large
-          ell = exponent - significant_digits + 1
-          numerator, denominator = ell >= 0 ? [n, d * 10**ell] : [n * 10**(-ell), d]
-          coefficient, remainder = numerator.divmod(denominator)
-          coefficient += 1 if 2 * remainder >= denominator
-          ell += 1 if coefficient >= 10**significant_digits
+          ell = Gum.retained_decimal_exponent(value, significant_digits)
           BigDecimal("0.5") * BigDecimal("10")**ell
         end
 

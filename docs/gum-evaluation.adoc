@@ -218,6 +218,35 @@ Explicit guard-digit calculations select half-up decimal rounding and restore
 the caller's decimal context. Statistical wire rounding uses integer/rational
 arithmetic and does not depend on ambient BigDecimal limits or modes.
 
+== Reporting the final statement (JCGM 100 7.2.2)
+
+[source,ruby]
+----
+report = gum.report(estimate: "100.02147", uncertainty: "0.00035")
+report.statements(notation: :concise, unit: "g")  # => ["100.02147(35) g"]
+report.to_uncertainty                             # => Function::Uncertainty
+----
+
+`Gum.report` returns an `Evaluation::Report`: the estimate and its uncertainty
+rounded for the final statement, as JCGM 100:2008 7.2.2 prescribes. The
+uncertainty keeps `significant_digits` significant digits (two by default) and
+the estimate is rounded to the last place the uncertainty keeps, so the two
+never disagree about their last digit. Both numbers are rounded half-up in
+exact integer/rational arithmetic; no binary float and no BigDecimal context
+is involved. A rounding carry moves the retained place one step up (0.099 9 to
+two digits is 0.10, in the hundredths), and an uncertainty stated with fewer
+digits is shown at the requested precision (0.02 becomes 0.020), the same
+convention as the JCGM 101 numerical tolerance.
+
+`statements(notation:, unit:)` writes the three 7.2.2 forms: `:separate` (the
+estimate's statement and the uncertainty's), `:concise` (the uncertainty in
+brackets as its digits) and `:absolute` (the uncertainty in brackets as its
+value). `to_uncertainty` builds the `Function::Uncertainty` display node from
+the reported numbers; the node never rounds on its own. A zero uncertainty
+constrains nothing, so the estimate is kept as given. A negative uncertainty,
+a binary float, or more than 12 significant digits are refused with
+`Gum::InvalidInput`.
+
 == Deterministic adaptive Monte Carlo
 
 [source,ruby]
