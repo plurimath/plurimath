@@ -7,10 +7,7 @@ gemspec
 # from RubyGems; the gemspec floor (amath >= 0.2.2, < 0.3) admits it.
 gem "canon"
 gem "fiddle", "~> 1.1"
-# Candidate adds boxed parsing; replace this development pin after latexmath#72 is released.
-# parsanol 1.7 wave: the pinned latexmath still requires parsanol ~> 1.3; the
-# wave branch carries ~> 1.7. Restore the released ref after the wave releases.
-gem "latexmath", github: "plurimath/latexmath", branch: "chore/parsanol-1-7"
+gem "latexmath", "~> 1.0.2" # 1.0.2 releases the boxed-parsing candidate (latexmath#72)
 gem "leptris" # third XML engine under test (spec_helper runs each example per engine)
 # The logifos render engine (`Formula#render(engine: :logifos)`): MathML to
 # SVG through the logifos native library the caller supplies with
@@ -34,9 +31,7 @@ gem "parsanol", "~> 1.7"
 # Opal builds and rhoella-less installs keep working.
 gem "rhoella", "~> 0.2.2"
 gem "rhoella-cldr", "~> 0.2.2"
-# parsanol 1.7 wave: the released umath still requires parsanol ~> 1.3; drop
-# after the wave releases.
-gem "umath", github: "plurimath/umath", branch: "chore/parsanol-1-7"
+gem "umath", "~> 0.2.5"
 # Qualify the serialized quantity profile against the exact conversion producer.
 # Remove this development pin when the exact fractional conversion ships.
 gem "unitsml", github: "unitsml/unitsml-ruby", ref: "206b7732d3b457b54e22c13e6c7f19f1f721b0c1"
