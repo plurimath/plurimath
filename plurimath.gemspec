@@ -41,7 +41,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "openmath", "~> 0.2.1"
   spec.add_dependency "ostruct"
   spec.add_dependency "ox"
-  spec.add_dependency "parsanol", "~> 1.3", ">= 1.3.116"
+  spec.add_dependency "parsanol", "~> 1.7"
   spec.add_dependency "parslet"
   spec.add_dependency "thor"
   spec.add_dependency "unitsml", "~> 0.6.4"
