@@ -126,11 +126,8 @@ module Plurimath
           end
           number = output_rational(value)
           return "0" if number.zero?
+          places = guard_digits - 1 - decimal_exponent(number)
           n, d = number.numerator.abs, number.denominator
-          exponent = n.to_s.length - d.to_s.length
-          too_large = exponent >= 0 ? n < d * 10**exponent : n * 10**(-exponent) < d
-          exponent -= 1 if too_large
-          places = guard_digits - 1 - exponent
           numerator, denominator = places >= 0 ? [n * 10**places, d] : [n, d * 10**(-places)]
           q, remainder = numerator.divmod(denominator)
           q += 1 if 2 * remainder >= denominator
@@ -161,6 +158,50 @@ module Plurimath
           end
         end
         private_class_method :output_rational
+
+        # The integer c in 10^c <= value < 10^(c+1), for a positive exact value.
+        def decimal_exponent(value)
+          n, d = value.numerator, value.denominator
+          exponent = n.to_s.length - d.to_s.length
+          too_large = exponent >= 0 ? n < d * 10**exponent : n * 10**(-exponent) < d
+          exponent - (too_large ? 1 : 0)
+        end
+
+        # The power of ten of the last digit a positive exact value keeps
+        # once rounded half-up to significant_digits significant digits, as
+        # JCGM 101 7.9.3 defines it: a carry moves the place one step up
+        # (0.099 9 to two digits is 0.10, whose last digit sits in the
+        # hundredths).
+        def retained_decimal_exponent(value, significant_digits)
+          ell = decimal_exponent(value) - significant_digits + 1
+          numerator, denominator = at_exponent(value, ell)
+          coefficient, remainder = numerator.divmod(denominator)
+          coefficient += 1 if 2 * remainder >= denominator
+          coefficient >= 10**significant_digits ? ell + 1 : ell
+        end
+
+        # An exact value rounded half-up to the 10^exponent place.
+        def rounded_to_decimal_exponent(value, exponent)
+          numerator, denominator = at_exponent(value.abs, exponent)
+          coefficient, remainder = numerator.divmod(denominator)
+          coefficient += 1 if 2 * remainder >= denominator
+          Rational(value.negative? ? -coefficient : coefficient) * Rational(10)**exponent
+        end
+
+        # value / 10^exponent as an integer numerator over an integer denominator.
+        def at_exponent(value, exponent)
+          if exponent >= 0
+            [value.numerator, value.denominator * 10**exponent]
+          else
+            [value.numerator * 10**(-exponent), value.denominator]
+          end
+        end
+        private_class_method :at_exponent
+
+        # JCGM 100:2008 7.2.2: the numbers of the final statement.
+        def report(estimate:, uncertainty:, significant_digits: Report::DEFAULT_SIGNIFICANT_DIGITS)
+          Report.new(estimate: estimate, uncertainty: uncertainty, significant_digits: significant_digits)
+        end
 
         # Differentiate an existing Formula using its canonical parser. The
         # supplied estimate/component hash order defines the derivative axes.

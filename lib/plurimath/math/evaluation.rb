@@ -29,6 +29,7 @@ module Plurimath
       autoload :Taylor, "#{__dir__}/evaluation/taylor"
       autoload :Differentiator, "#{__dir__}/evaluation/taylor"
       autoload :QuantityEvaluator, "#{__dir__}/evaluation/quantity_evaluator"
+      autoload :Report, "#{__dir__}/evaluation/report"
       autoload :Result, "#{__dir__}/evaluation/result"
     end
   end

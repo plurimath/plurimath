@@ -148,13 +148,27 @@ module Plurimath
         def rewrite_node(node)
           return node unless node.is_a?(Core)
 
+          # A group is syntax, not a value: fold what is inside it, but keep
+          # the parentheses the caller wrote, because the writers of
+          # functions like sin rely on them.
+          if node.is_a?(Math::Function::Fenced) &&
+              node.parameter_two.is_a?(Array) && !node.parameter_two.empty?
+            return rebuild(node, folding: :@parameter_two)
+          end
+
           if (value = try_evaluate_nodes([node]))
             return Math::Number.new(value)
           end
 
+          rebuild(node)
+        end
+
+        def rebuild(node, folding: nil)
           rebuilt = node.class.new(nil)
           node.variables.each do |variable|
-            rebuilt.set(variable, rewrite_children(node.get(variable)))
+            value = node.get(variable)
+            rebuilt.set(variable,
+                        variable == folding ? rewrite_span(value) : rewrite_children(value))
           end
           rebuilt
         end
