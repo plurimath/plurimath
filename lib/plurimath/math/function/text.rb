@@ -27,8 +27,12 @@ module Plurimath
             object.parameter_one == parameter_one
         end
 
+        # A text notation takes the characters: the markup readers keep a
+        # token's text as entity references, and those are neither AsciiMath
+        # nor LaTeX.
         def to_asciimath(**)
-          "\"#{parse_text('asciimath') || parameter_one}\""
+          text = Utility.html_entity_to_unicode(parse_text("asciimath") || parameter_one)
+          "\"#{text}\""
         end
 
         def to_mathml_without_math_tag(_intent, **)
@@ -39,7 +43,7 @@ module Plurimath
         end
 
         def to_latex(**)
-          text_value = parse_text("latex") || parameter_one
+          text_value = Utility.html_entity_to_unicode(parse_text("latex") || parameter_one)
           "\\text{#{text_value}}"
         end
 

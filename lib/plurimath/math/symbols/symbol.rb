@@ -69,10 +69,13 @@ module Plurimath
             object.options == options
         end
 
+        # The markup readers keep a token's text as entity references, so the
+        # symbol tables match. A text notation takes the characters: an
+        # entity reference is neither AsciiMath nor LaTeX.
         def to_asciimath(**)
           return "" if value.nil?
 
-          value
+          Utility.html_entity_to_unicode(value)
         end
 
         def value=(value)
@@ -114,7 +117,7 @@ module Plurimath
           returned = specific_values
           return returned if returned
 
-          value
+          Utility.html_entity_to_unicode(value)
         end
 
         def to_html(**)

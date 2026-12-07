@@ -93,4 +93,24 @@ RSpec.describe Plurimath::Math::Function::Text do
       expect(omml).to include("<m:t>hi</m:t>")
     end
   end
+
+  describe "text kept as entity references" do
+    # The markup readers keep a token's text as entity references. A text
+    # notation takes the characters (plurimath#683).
+    let(:text) { described_class.new("&#xb0;") }
+    let(:formula) { Plurimath::Math::Formula.new([text]) }
+
+    it "writes the characters to AsciiMath" do
+      expect(text.to_asciimath).to eq("\"°\"")
+    end
+
+    it "writes the characters to LaTeX" do
+      expect(text.to_latex).to eq("\\text{°}")
+    end
+
+    it "keeps the reference in MathML and HTML" do
+      expect(formula.to_mathml).to include("<mtext>&#xb0;</mtext>")
+      expect(formula.to_html).to include("&#xb0;")
+    end
+  end
 end

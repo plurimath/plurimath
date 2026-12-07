@@ -128,9 +128,12 @@ end
 
 # The profiles a consumer reads, as this checkout's specs select them: never
 # every file under contracts/facade, since two versions of one profile
-# supersede the same rows and only one is ever selected.
+# supersede the same rows and only one is ever selected. A new version of a
+# selected profile measures against the frozen rows it will replace, never
+# against the previous version: a consumer selects one version, never both.
 require File.join(candidate, "spec/support/shared_facade_successors")
-existing = SharedFacadeSuccessors::PROFILES.reject { |name| name == profile }.map do |name|
+family = ->(name) { name.sub(/-v[0-9]+\z/, "") }
+existing = SharedFacadeSuccessors::PROFILES.reject { |name| family.call(name) == family.call(profile) }.map do |name|
   FacadeSuccessors.load(root, name)
 end
 superseded = existing.flat_map do |data|
@@ -257,6 +260,55 @@ applied.call(path, YAML.safe_load_file(File.join(root, path), aliases: false).fe
   cases << claim.call(path, row.fetch("id")).merge("renderer_assertions" => replacements)
 end
 warn "changed but replayed by no spec, so not superseded: #{unreplayed.join(', ')}" unless unreplayed.empty?
+renderer_cases = cases.length
+
+# --- parser fixture render observations --------------------------------------
+
+# A parser fixture's render_equal observation is a writer's answer for the model
+# a parser built, recorded as text. A writer change moves it; the parse, the
+# model observation and the other steps are not this profile's to touch.
+PARSER_FIXTURES = %w[fixtures/parser-expectations.yaml fixtures/xml-parser-expectations.yaml].freeze
+PARSER_RENDER_METHODS = %w[to_asciimath to_latex to_mathml to_omml to_html to_unicodemath].freeze
+PARSER_FIXTURES.each do |path|
+  applied.call(path, YAML.safe_load_file(File.join(root, path), aliases: false).fetch("cases")).each do |row|
+    row.fetch("configuration").each_key do |key|
+      abort "#{path}##{row.fetch('id')}: a configured parser is not measured" unless key == "locale"
+    end
+    parser = Object.const_get("Plurimath::#{row.fetch('parser_class')}")
+    row.fetch("sequence", []).each do |step|
+      input = step.fetch("input").dup
+      input = input.gsub(/\s/, "") if step.fetch("input_transform") == "strip_whitespace"
+      step.fetch("observations", []).each do |observation|
+        next unless observation["kind"] == "render_equal"
+
+        method = observation.fetch("method")
+        abort "#{path}##{row.fetch('id')}: unsupported render observation" unless PARSER_RENDER_METHODS.include?(method)
+        recipe = observation.fetch("expected")
+        abort "#{path}##{row.fetch('id')}: render observation expected is not a literal" unless recipe.is_a?(Hash) && recipe["kind"] == "literal"
+
+        locale = row.fetch("configuration")["locale"]
+        model = if locale
+                  Plurimath.with_configuration do |config| 
+                    config.locale = locale
+                    parser.new(input).parse
+                  end
+                else
+                  parser.new(input).parse
+                end
+        measured = model.public_send(method)
+        next if measured == recipe.fetch("value")
+
+        if successor_ids.include?(row.fetch("id"))
+          abort "#{path}##{row.fetch('id')} is already superseded by #{owner_of.call(row.fetch('id'))}: " \
+                "publish a new version of that profile instead of chaining this one"
+        end
+        cases << claim.call(path, row.fetch("id")).merge(
+          "render_observation" => { "parse_id" => step.fetch("parse_id"), "method" => method, "expected" => measured },
+        )
+      end
+    end
+  end
+end
 
 abort "the candidate changes no frozen expectation; there is nothing to succeed" if cases.empty?
 lockfile = "#{ENV.fetch('BUNDLE_GEMFILE', File.join(candidate, 'Gemfile'))}.lock"
@@ -268,5 +320,6 @@ data = { "schema" => "plurimath-facade/successors/1", "profile" => profile,
                          "dependencies" => Gem.loaded_specs.sort.to_h.transform_values { |spec| spec.version.to_s } },
          "cases" => cases }
 File.write(destination, "#{JSON.pretty_generate(data)}\n")
-puts "#{cases.length} successors (#{corpus_cases} corpus, #{cases.length - corpus_cases} renderer) " \
+puts "#{cases.length} successors (#{corpus_cases} corpus, #{renderer_cases - corpus_cases} renderer, " \
+     "#{cases.length - renderer_cases} parser observation) " \
      "measured from #{data.fetch('producer').fetch('commit')}"

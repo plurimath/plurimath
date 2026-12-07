@@ -132,7 +132,7 @@ RSpec.describe Plurimath::UnicodeMath do
       "m" => ["\\mupm", %w[m], '"ustd(1.2, 0.1, "unitsml(m)")"'],
       "kg" => ['\\mup"kg"', %w[kg], '"ustd(1.2, 0.1, "unitsml(kg)")"'],
       "mol" => ['\\mup"mol"', %w[mol], '"ustd(1.2, 0.1, "unitsml(mol)")"'],
-      "um" => ['\\mup"µm"', %w[µm], '"ustd(1.2, 0.1)" rm("&#xb5;m")'],
+      "um" => ['\\mup"µm"', %w[µm], '"ustd(1.2, 0.1)" rm("µm")'],
       "m*s^-1" => ["\\mupm ⋅ \\mups^(− 1)", %w[m s], '"ustd(1.2, 0.1, "unitsml(m*s^-1)")"'],
       "kg*m^2" => ['\\mup"kg" ⋅ \\mupm^(2)', %w[kg m], '"ustd(1.2, 0.1, "unitsml(kg*m^2)")"'],
     }

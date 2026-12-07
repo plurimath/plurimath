@@ -113,7 +113,7 @@ module RoundtripCases
        {}, [UNITS]],
       ["standard-kg-m2-r3",  "asciimath", '"ustd(1.2, 0.1, "unitsml(kg*m^2)")"',
        {}, [UNITS]],
-      ["standard-um-r3",  "asciimath", '"ustd(1.2, 0.1, "unitsml(um)")"', {},
+      ["standard-um-r4",  "asciimath", '"ustd(1.2, 0.1, "unitsml(um)")"', {},
        [UNITS]],
       ["concise-g-r3",  "asciimath", '"ustd(1.230(4), "unitsml(g)")"', {},
        [UNITS]],

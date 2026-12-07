@@ -2,14 +2,29 @@
 
 require "spec_helper"
 require "support/shared_facade_successors"
+require "support/shared_parser_fixtures"
 require "support/shared_renderer_fixtures"
 
 RSpec.describe SharedFacadeSuccessors do
-  it "pins one hundred and ninety-five successors and preserves the unselected legacy renderer rows" do
-    expect(described_class::PROFILES).to eq(%w[writer-fidelity-v2 writer-authored-v1 writer-delimiter-order-v1 writer-omml-conformance-v1 writer-escaped-brace-v2])
-    expect(described_class.data.fetch("cases").length).to eq(195)
+  it "pins two hundred and thirty-eight successors and preserves the unselected legacy renderer rows" do
+    expect(described_class::PROFILES).to eq(%w[writer-fidelity-v2 writer-authored-v1 writer-delimiter-order-v1 writer-omml-conformance-v2 writer-escaped-brace-v2 writer-text-entities-v1])
+    expect(described_class.data.fetch("cases").length).to eq(238)
     original = { "id" => "unselected", "expected" => "unchanged" }
     expect(described_class.row("fixtures/renderer-expectations.yaml", original)).to equal(original)
+  end
+
+  it "selects a parser fixture's render observation and nothing else in its row" do
+    frozen = SharedParserFixtures.document("xml-parser-expectations").fetch("cases")
+      .find { |row| row.fetch("id") == "mathml-authored-parser-115" }
+    row = SharedParserFixtures.case_data("mathml-authored-parser-115", "xml-parser-expectations")
+    observation = row.fetch("sequence").first.fetch("observations").find { |item| item["kind"] == "render_equal" }
+
+    expect(row.fetch("id")).to eq("mathml-authored-parser-115-writer-text-entities-v1")
+    expect(observation.fetch("expected")).to eq("kind" => "literal", "value" => "\\text{ãb}")
+    expect(row.except("id", "sequence")).to eq(frozen.except("id", "sequence"))
+    expect(frozen.fetch("sequence").first.fetch("observations").find { |item| item["kind"] == "render_equal" }.fetch("expected"))
+      .to eq("kind" => "literal", "value" => "\\text{a&#x303;b}")
+    expect(SharedParserFixtures.case_data("mathml-authored-parser-120", "xml-parser-expectations").fetch("id")).to eq("mathml-authored-parser-120")
   end
 
   it "rejects overlapping sources across selected profiles" do
