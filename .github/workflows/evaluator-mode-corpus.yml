@@ -1,0 +1,38 @@
+# Replays unitsml/unitsml-testsuite corpora/features/evaluator-modes/v1
+# (plurimath#543, plurimath#686): the approximate and strict evaluation rows
+# with their boundary records and strict-mode residual trees. The pinned
+# commit moves with the corpus.
+name: Evaluator mode corpus
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: unitsml/unitsml-testsuite
+          ref: ed280eb7ab5aab8562333e82d3583c818138ac34
+          path: unitsml-testsuite
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0.1"
+          bundler-cache: true
+      - name: Replay the approximate and strict evaluation rows
+        run: bundle exec rspec spec/plurimath/evaluation_modes_corpus_spec.rb
+        env:
+          EVALUATOR_MODES_CORPUS_DIR: ${{ github.workspace }}/unitsml-testsuite/corpora/features/evaluator-modes/v1
