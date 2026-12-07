@@ -39,9 +39,6 @@ gem "rhoella-cldr", "~> 0.2.2"
 gem "umath", github: "plurimath/umath", branch: "chore/parsanol-1-7"
 # Qualify the serialized quantity profile against the exact conversion producer.
 # Remove this development pin when the exact fractional conversion ships.
-# parsanol 1.7 wave: the released asciiunits 0.1.8 (unitsml's dependency) still
-# requires parsanol ~> 1.5.0; pin it to the wave branch beside the unitsml ref.
-gem "asciiunits", github: "unitsml/asciiunits", branch: "chore/parsanol-1-7"
 gem "unitsml", github: "unitsml/unitsml-ruby", ref: "206b7732d3b457b54e22c13e6c7f19f1f721b0c1"
 gem "rake", "~> 12.0"
 gem "rspec", "~> 3.0"
