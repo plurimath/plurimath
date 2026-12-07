@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "shared_model_recipes"
+require_relative "shared_facade_successors" unless RUBY_ENGINE == "opal"
 require "yaml"
 
 module SharedParserFixtures
@@ -17,7 +18,11 @@ module SharedParserFixtures
     matches = document(family).fetch("cases").select { |row| row.fetch("id") == id }
     raise Error, "expected one shared parser recipe #{id}" unless matches.length == 1
 
-    matches.first
+    return matches.first if RUBY_ENGINE == "opal"
+
+    # A selected facade profile may replace one of the row's render
+    # observations; the frozen row itself is never touched.
+    SharedFacadeSuccessors.row("fixtures/#{family}.yaml", matches.first)
   end
 
   def parser_input(row)
@@ -35,6 +40,7 @@ module SharedParserFixtures
     unless %w[parser-expectations xml-parser-expectations].include?(family)
       raise Error, "unsupported shared parser fixture family"
     end
+
     @documents ||= {}
     @documents[family] ||= begin
       text = File.read(File.join(ROOT, "fixtures/#{family}.yaml"))
@@ -43,6 +49,7 @@ module SharedParserFixtures
           data["cases"].is_a?(Array) && !data["cases"].empty?
         raise Error, "invalid or empty shared parser expectations"
       end
+
       ids = data.fetch("cases").map { |row| row.fetch("id") }
       raise Error, "duplicate shared parser IDs" unless ids.uniq.length == ids.length
 
