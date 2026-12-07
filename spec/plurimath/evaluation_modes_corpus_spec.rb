@@ -5,14 +5,13 @@ require "spec_helper"
 # strict mode and pins the value and its exactness, the ordered boundary
 # records, the unevaluated subtrees and the strict-mode residual tree. Point
 # EVALUATOR_MODES_CORPUS_DIR at that directory to run it.
-RSpec.describe "evaluator mode corpus" do
-  dir = ENV["EVALUATOR_MODES_CORPUS_DIR"]
+RSpec.describe Plurimath::Math::Evaluation::Evaluator do
+  let(:dir) { ENV.fetch("EVALUATOR_MODES_CORPUS_DIR", nil) }
+  let(:cases) { JSON.parse(File.read(File.join(dir, "vectors.json"))).fetch("cases") }
 
   before do
     skip "set EVALUATOR_MODES_CORPUS_DIR to corpora/features/evaluator-modes/v1" unless dir
   end
-
-  let(:cases) { JSON.parse(File.read(File.join(dir, "vectors.json"))).fetch("cases") }
 
   def encode(value)
     case value
@@ -76,6 +75,8 @@ RSpec.describe "evaluator mode corpus" do
   end
 
   it "replays every row" do
+    expect(cases).not_to be_empty
+
     cases.each { |row| replay(row) }
   end
 end
