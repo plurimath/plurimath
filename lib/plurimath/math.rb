@@ -14,6 +14,7 @@ module Plurimath
     autoload :Number, "#{__dir__}/math/number"
     autoload :ParseOptionError, "#{__dir__}/errors/parse_option_error"
     autoload :ParseError, "#{__dir__}/errors/parse_error"
+    autoload :UnitsmlParseError, "#{__dir__}/errors/unitsml_parse_error"
     autoload :Renderer, "#{__dir__}/math/renderer"
     autoload :AmbiguousDecimalError, "#{__dir__}/errors/ambiguous_decimal_error"
     autoload :Symbols, "#{__dir__}/math/symbols"
