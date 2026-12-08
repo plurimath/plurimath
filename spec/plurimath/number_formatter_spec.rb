@@ -703,4 +703,89 @@ RSpec.describe Plurimath::NumberFormatter do
 
     it_behaves_like "shared facade expectation", "facade-number-formatter-2256"
   end
+
+  describe ".exact_number" do
+    let(:iso_expansion_profile) { { authority: "iso-2533", format: "iso-5" } }
+
+    it "answers a String holding the digits as given" do
+      expect(described_class.new(:en).exact_number("1.230")).to eq("1.230")
+    end
+
+    {
+      significant: 1,
+      precision: 1,
+      digit_count: 2,
+      notation: :e,
+      base: 16,
+      padding_digits: 6,
+    }.each do |option, value|
+      it "does not apply the call's #{option}" do
+        expect(described_class.new(:en).exact_number("1.230", format: { option => value }))
+          .to eq("1.230")
+      end
+    end
+
+    it "does not apply the digit options of the formatter's symbols" do
+      formatter = described_class.new(:en, symbols: { significant: 1, precision: 1 })
+
+      expect(formatter.exact_number("1.230")).to eq("1.230")
+    end
+
+    it "does not apply the digit options of an authority's named format" do
+      expect(described_class.new(:en, **iso_expansion_profile).exact_number("1.230")).to eq("1,230")
+      expect(described_class.new(:en, authority: "iso-2533", format: "nodecimal").exact_number("1.230"))
+        .to eq("1,230")
+      expect(described_class.new(:en, authority: "iso-2533").exact_number("1.230", format: "iso-5"))
+        .to eq("1,230")
+    end
+
+    it "does not apply the digit options of the Standard profile" do
+      expect(Plurimath::Formatter::Standard.new(locale: :en).exact_number("1.230")).to eq("1.230")
+      expect(Plurimath::Formatter::Standard.new(locale: :en, options: iso_expansion_profile).exact_number("1.230"))
+        .to eq("1,230")
+    end
+
+    it "applies the locale's symbols, the call's locale above the formatter's" do
+      expect(described_class.new(:de).exact_number("1230.004")).to eq("1.230,004")
+      expect(described_class.new(:en).exact_number("1230.004", locale: :de)).to eq("1.230,004")
+      expect(described_class.new(:"en-IN").exact_number("1234567.891")).to eq("12,34,567.891")
+    end
+
+    it "applies the authority's symbols" do
+      expect(described_class.new(:en, authority: "itu").exact_number("1234567.891")).to eq("1'234'567.891")
+      expect(described_class.new(:fr, authority: "si-brochure").exact_number("1234567.891"))
+        .to eq("1 234 567,891")
+    end
+
+    it "applies the template and the symbol options of the call" do
+      # the template states its own separators, above the locale's
+      expect(described_class.new(:de, localize_number: "#,##0.###").exact_number("1230.004"))
+        .to eq("1,230.004")
+      expect(described_class.new(:en).exact_number("1230.004", format: { decimal: "|", group: "." }))
+        .to eq("1.230|004")
+    end
+
+    it "keeps the sign and the exponent text" do
+      expect(described_class.new(:en).exact_number("-1.230", format: { number_sign: :plus }))
+        .to eq("-1.230")
+      expect(described_class.new(:en).exact_number("1.230", format: { number_sign: :plus }))
+        .to eq("+1.230")
+      expect(described_class.new(:en).exact_number("1.23E-5")).to eq("1.23E-5")
+    end
+
+    it "refuses a nil decimal marker" do
+      expect { described_class.new(:en).exact_number("1.230", format: { decimal: nil }) }
+        .to raise_error(Plurimath::ConfigurationError, /formatter option :decimal/)
+    end
+
+    it "refuses text that is not one number" do
+      expect { described_class.new(:en).exact_number("1.230(4)") }
+        .to raise_error(Plurimath::Errors::InvalidNumber)
+    end
+
+    it "validates the digit options it does not apply" do
+      expect { described_class.new(:en).exact_number("1.230", format: { significant: "abc" }) }
+        .to raise_error(Plurimath::ConfigurationError, /formatter option :significant/)
+    end
+  end
 end

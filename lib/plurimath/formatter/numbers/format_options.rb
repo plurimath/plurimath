@@ -16,6 +16,15 @@ module Plurimath
         attr_reader :exponent_separator, :exponent_sign, :notation, :symbols,
                     :precision, :times
 
+        # The options that decide which digits a number renders with: the
+        # digit budgets, the padding, the base and the notation. An exact
+        # rendering (NumberFormatter#exact_number) applies none of them,
+        # whichever layer they come from.
+        DIGIT_AFFECTING_KEYS = %i[
+          base base_prefix base_postfix digit_count hex_capital notation
+          padding padding_digits padding_group_digits precision significant
+        ].freeze
+
         def initialize(
           source = nil,
           symbols: {},
@@ -166,6 +175,12 @@ module Plurimath
 
         def to_h
           symbols.dup
+        end
+
+        # The same options with every digit-affecting key removed: the
+        # separators, the grouping rules and the signs only.
+        def symbols_only
+          self.class.new(symbols: symbols.except(*DIGIT_AFFECTING_KEYS))
         end
 
         private
