@@ -33,8 +33,8 @@ RSpec.describe NumberFormatterExport do
 
   it "holds the case table" do
     cases = described_class.document.fetch("cases")
-    expect(cases.size).to eq(45)
-    expect(cases.count { |kase| kase.key?("error") }).to eq(4)
+    expect(cases.size).to eq(66)
+    expect(cases.count { |kase| kase.key?("error") }).to eq(5)
   end
 
   described_class.cases.each do |kase|
