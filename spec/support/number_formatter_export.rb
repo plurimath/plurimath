@@ -63,9 +63,14 @@ module NumberFormatterExport
     )
   end
 
+  # "exact" answers through NumberFormatter#exact_number (plurimath#694);
+  # the other profiles through localized_number.
   def replay(kase)
     call = kase["inline"] || (kase["profile"] == "number_formatter" ? kase["format"] : nil) || {}
     call = symbolize(call) unless call.is_a?(String)
-    build_formatter(kase).localized_number(kase["input"], format: call)
+    formatter = build_formatter(kase)
+    return formatter.exact_number(kase["input"], format: call) if kase["profile"] == "exact"
+
+    formatter.localized_number(kase["input"], format: call)
   end
 end

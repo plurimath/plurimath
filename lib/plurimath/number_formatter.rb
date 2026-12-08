@@ -67,6 +67,30 @@ module Plurimath
       render_localized_number(source, options)
     end
 
+    # A number whose digits are a statement, an uncertainty payload
+    # (plurimath#694): `1.230(4)` and `1.23(4)` say different things, so
+    # nothing may round, truncate, pad, re-base or re-notation the text. The
+    # digits render as given, through the same symbol layers as
+    # #localized_number (the locale, the authority, the configured format
+    # and symbols, then the call's `format:`). The options that affect
+    # digits are validated as in every call and then left unapplied, from
+    # whichever layer they came: `significant`, `precision`, `digit_count`,
+    # the padding, `base` and `notation`.
+    def exact_number(
+      number_string,
+      locale: @locale,
+      format: {},
+      authority: @authority
+    )
+      locale = supported_locale(locale)
+      format, named_format = resolved_format(format, authority)
+      format = validated_format(format)
+      source = Formatter::Numbers::Source.new(number_string)
+      options = format_options(source, locale, nil, format, authority, named_format)
+
+      Formatter::Numbers::ExactRenderer.new(source, options.symbols_only).render
+    end
+
     # Formula-aware entry point. Returns a FormattedNumber,
     # FormattedNotation, or String. Override in subclasses that need the
     # Formula/Number context for rendering decisions; the default delegates

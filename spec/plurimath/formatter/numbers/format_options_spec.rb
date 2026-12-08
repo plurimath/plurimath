@@ -364,4 +364,39 @@ RSpec.describe Plurimath::Formatter::Numbers::FormatOptions do
       )
     end
   end
+
+  describe "#symbols_only" do
+    let(:symbols) do
+      {
+        decimal: ",", group: " ", group_digits: 3, hanging: :fold, number_sign: :plus,
+        fraction_group: "'", fraction_group_digits: 3,
+        significant: 2, precision: 1, digit_count: 4, notation: :e, base: 16,
+        base_prefix: "#", base_postfix: "h", hex_capital: true,
+        padding: "0", padding_digits: 6, padding_group_digits: 4
+      }
+    end
+
+    it "removes every digit-affecting key and keeps the rest" do
+      options = described_class.new(symbols: symbols.except(:padding_digits)).symbols_only
+
+      expect(options.to_h.keys.sort).to eq(symbols.except(:padding_digits).keys.sort -
+        described_class::DIGIT_AFFECTING_KEYS)
+      expect(options.decimal).to eq(",")
+      expect(options.group).to eq(" ")
+      expect(options.hanging).to eq(:fold)
+      expect(options.number_sign).to eq(:plus)
+      expect(options.significant).to eq(0)
+      expect(options.digit_count).to eq(0)
+      expect(options.notation).to be_nil
+      expect(options.base).to eq(10)
+    end
+
+    it "leaves the options it was taken from untouched" do
+      options = described_class.new(symbols: { decimal: ",", significant: 2 })
+
+      options.symbols_only
+
+      expect(options.to_h).to eq(decimal: ",", significant: 2)
+    end
+  end
 end

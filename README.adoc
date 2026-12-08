@@ -1087,6 +1087,42 @@ NOTE: The fractional-part conversion treats the digits after the decimal point a
 as decimal `0.75` for the fractional part) and converts that real value to the requested base, honoring the configured precision.
 
 
+===== Numbers whose digits must not change
+
+Some numbers state their digits, as a measurement uncertainty does: the GUM
+concise form `1.230(4)` means u = 0.004 and `1.23(4)` means u = 0.04, so a
+digit budget reaching such a number changes the statement.
+`NumberFormatter#localized_number` applies the digit budgets;
+`NumberFormatter#exact_number` never does:
+
+[source,ruby]
+----
+formatter = Plurimath::NumberFormatter.new(:en, authority: "iso-2533", format: "iso-5")
+
+formatter.localized_number("1.230") # => "1,230 0 +0"
+formatter.exact_number("1.230")     # => "1,230"
+----
+
+`exact_number(number, locale:, format:, authority:)` returns a String holding
+the number's digits as given, through the same symbol layers as
+`localized_number` (the locale, the authority, the configured format and
+symbols, then the call's `format:`):
+
+* Applied: the separators (`decimal`, `group`, `fraction_group`), the grouping
+  rules (`group_digits`, `secondary_group_digits`, `minimum_grouping_digits`,
+  `hanging`, `fraction_group_digits`) and the signs (`number_sign`).
+* Not applied, from whichever layer they come: `significant`, `precision`,
+  `digit_count`, the padding options, `base` (with `base_prefix`,
+  `base_postfix` and `hex_capital`) and `notation`. They are still validated:
+  an invalid value raises as it does for `localized_number`.
+* An exponent is rendered as written: `1.23E-5` stays `1.23E-5`.
+* Refused: a `decimal` of `nil`, which would render `1.230` as `1230`
+  (`Plurimath::ConfigurationError`); and text that is not one number, such as
+  the concise form `1.230(4)` (`Plurimath::Errors::InvalidNumber`) — its
+  bracketed digits are a number of their own.
+
+NOTE: `Math::Function::Uncertainty` already prints its numbers exactly. `exact_number` is for a consumer that localizes those numbers itself, for example a presentation pass over the generated MathML.
+
 ===== Semantic base notation rendering
 
 When numbers are formatted with a non-decimal `base`, Plurimath produces

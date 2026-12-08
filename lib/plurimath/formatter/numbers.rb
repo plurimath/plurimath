@@ -8,6 +8,7 @@ module Plurimath
       autoload :Base, "#{__dir__}/numbers/base"
       autoload :BaseNotation, "#{__dir__}/numbers/base_notation"
       autoload :DigitSequence, "#{__dir__}/numbers/digit_sequence"
+      autoload :ExactRenderer, "#{__dir__}/numbers/exact_renderer"
       autoload :Fraction, "#{__dir__}/numbers/fraction"
       autoload :FormatOptions, "#{__dir__}/numbers/format_options"
       autoload :FormattedNumber, "#{__dir__}/numbers/formatted_number"

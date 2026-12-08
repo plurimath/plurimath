@@ -132,6 +132,11 @@ compare the decimal text exactly. Writers print the text as stored: the
 configured number formatter and locale are not applied, so output never
 re-rounds a value or changes its decimal marker.
 
+A consumer that localizes those numbers itself — a presentation pass over the
+generated MathML, for example — formats each of them with
+`Plurimath::NumberFormatter#exact_number`, which applies the locale's
+separators and grouping and never a digit budget (plurimath#694).
+
 === Validation
 
 The constructor raises `Plurimath::Errors::InvalidUncertainty` (a
