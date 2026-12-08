@@ -33,6 +33,7 @@ require "prism"
 require "yaml"
 require "open3"
 require "ox"
+require "tempfile"
 
 module FormatSpecs
   ROOT = File.expand_path("../..", __dir__)
@@ -62,7 +63,7 @@ module FormatSpecs
       "linebreak" => 'Plurimath::Math.parse("a = b \\\\\\\\ c = d", :latex).to_mathml(split_on_linebreak: true)',
       "unary-spacing" => 'Plurimath::Math.parse("2 sin x", :asciimath).to_mathml',
       "unary-spacing-off" => 'Plurimath::Math.parse("2 sin x", :asciimath).to_mathml(unary_function_spacing: false)',
-      "uncertainty" => 'Plurimath::Math.parse("ustd(1.230, 0.004)", :asciimath).to_mathml',
+      "uncertainty" => "Plurimath::Math.parse('\"ustd(1.230, 0.004)\"', :asciimath).to_mathml",
       "read-no-namespace" => "Plurimath::Math.parse('<math><mi>x</mi><mo>+</mo><mn>1</mn></math>', :mathml).to_asciimath",
       "read-prefixed" => "Plurimath::Math.parse('<mml:math xmlns:mml=\"http://www.w3.org/1998/Math/MathML\"><mml:mi>x</mml:mi></mml:math>', :mathml).to_asciimath",
       "read-mfenced" => "Plurimath::Math.parse('<math><mfenced><mi>x</mi></mfenced></math>', :mathml).to_asciimath",
@@ -82,7 +83,7 @@ module FormatSpecs
       "read-styled" => "Plurimath::Math.parse('<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:rPr><m:sty m:val=\"i\"/></m:rPr><m:t>x</m:t></m:r></m:oMath>', :omml).to_asciimath",
       "read-unknown" => "Plurimath::Math.parse('<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:foo/></m:oMath>', :omml).to_asciimath.inspect",
       "read-nested-para" => "Plurimath::Math.parse('<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:sSup><m:e><m:oMathPara><m:oMath><m:r><m:t>x</m:t></m:r></m:oMath></m:oMathPara></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup></m:oMath>', :omml).to_asciimath",
-      "uncertainty" => 'Plurimath::Math.parse("ustd(1.230, 0.004)", :asciimath).to_omml',
+      "uncertainty" => "Plurimath::Math.parse('\"ustd(1.230, 0.004)\"', :asciimath).to_omml",
     },
     "unicodemath" => {
       "write" => 'Plurimath::Math.parse("x^2 + frac(a)(b) + sqrt(x)", :asciimath).to_unicodemath',
@@ -96,9 +97,9 @@ module FormatSpecs
       "read-label-quoted" => 'Plurimath::Math.parse(%q("a#b"), :unicode)',
       "read-locale" => 'Plurimath::Math.parse("1,5", :unicode, locale: :de).value.map(&:class)',
       "read-wrong-type" => 'Plurimath::Math.parse("x^2", :unicodemath)',
-      "uncertainty" => 'Plurimath::Math.parse("ustd(1.230, 0.004)", :asciimath).to_unicodemath',
-      "uncertainty-negative" => 'Plurimath::Math.parse("ustd(-1.230, 0.004)", :asciimath).to_unicodemath',
-      "uncertainty-unit" => 'Plurimath::Math.parse(%q(ustd(1.2, 0.1, "unitsml(kg)")), :asciimath).to_unicodemath',
+      "uncertainty" => "Plurimath::Math.parse('\"ustd(1.230, 0.004)\"', :asciimath).to_unicodemath",
+      "uncertainty-negative" => "Plurimath::Math.parse('\"ustd(-1.230, 0.004)\"', :asciimath).to_unicodemath",
+      "uncertainty-unit" => "Plurimath::Math.parse('\"ustd(1.2, 0.1, \\\"unitsml(kg)\\\")\"', :asciimath).to_unicodemath",
       "uncertainty-unit-readback" => 'Plurimath::Math.parse("ⓘ(\"standard-uncertainty(1.2,0.1,$unit)\"1.2(0.1)ⓐ(unit \\\\mup\"kg\"))", :unicode).to_asciimath',
     },
     "latex" => {
@@ -110,8 +111,8 @@ module FormatSpecs
       "read-decimal-default" => 'Plurimath::Math.parse("1,5", :latex).value.map(&:class)',
       "read-decimal-locale" => 'Plurimath::Math.parse("1,5", :latex, locale: :de).value.map(&:class)',
       "read-refused" => 'Plurimath::Math.parse("\\\\frac{a}{", :latex)',
-      "uncertainty-standard" => 'Plurimath::Math.parse("ustd(1.230, 0.004)", :asciimath).to_latex',
-      "uncertainty-interval" => 'Plurimath::Math.parse("ucov(1.024, 0.983, 1.088, 0.95, shortest)", :asciimath).to_latex',
+      "uncertainty-standard" => "Plurimath::Math.parse('\"ustd(1.230, 0.004)\"', :asciimath).to_latex",
+      "uncertainty-interval" => "Plurimath::Math.parse('\"ucov(1.024, 0.983, 1.088, 0.95, shortest)\"', :asciimath).to_latex",
       "uncertainty-readback" => 'Plurimath::Math.parse("1.024,\\\\ [0.983, 1.088],\\\\ p = 0.95", :latex).to_asciimath',
     },
     "unitsml" => {
@@ -249,13 +250,17 @@ module FormatSpecs
     stale = PAGES.keys.reject do |page|
       path = File.join(ROOT, "docs", "#{page}.adoc")
       current = File.read(path, encoding: "UTF-8")
-      updated = replace_regions(page, current, build_regions(page, corpus))
+      regions = build_regions(page, corpus)
+      updated = replace_regions(page, current, regions)
       next true if current == updated
-      next false if options[:check]
 
-      File.write(path, updated)
-      puts "updated docs/#{page}.adoc"
-      true
+      unless options[:check]
+        File.write(path, updated)
+        puts "updated docs/#{page}.adoc"
+        next true
+      end
+      report_difference(page, current, updated, regions)
+      false
     end
     return 0 if stale.empty?
 
@@ -416,7 +421,10 @@ module FormatSpecs
     rows = dispatch_entries(file, method).flat_map do |classes, handler|
       classes.map { |klass| [names.call(klass), "`#{klass.split('::').last}`", handler] }
     end
-    rows = rows.reject { |element, _, _| element.nil? }.sort_by(&:first)
+    # Two classes read one element (`OMath` and `CTOMath` both read `m:oMath`),
+    # so the element alone does not order the rows: a sort on equal keys is
+    # not stable in Ruby, and their order differed between Ruby builds.
+    rows = rows.reject { |element, _, _| element.nil? }.sort_by { |element, klass, _| [element, klass] }
     handled = rows.map(&:first)
     rows = rows.map { |element, klass, handler| ["`#{element}`", klass, handler] }
     lines = [
@@ -580,12 +588,36 @@ module FormatSpecs
     "xml" if result.start_with?("<")
   end
 
+  def region_pattern(name)
+    %r{(^// BEGIN GENERATED #{Regexp.escape(name)}\n).*?(^// END GENERATED #{Regexp.escape(name)}$)}m
+  end
+
   def replace_regions(page, text, regions)
     regions.reduce(text) do |doc, (name, lines)|
-      pattern = %r{(^// BEGIN GENERATED #{Regexp.escape(name)}\n).*?(^// END GENERATED #{Regexp.escape(name)}$)}m
+      pattern = region_pattern(name)
       raise Error, "docs/#{page}.adoc has no generated region #{name.inspect}" unless doc.match?(pattern)
 
       doc.sub(pattern) { "#{Regexp.last_match(1)}#{lines.join("\n")}\n#{Regexp.last_match(2)}" }
+    end
+  end
+
+  # A check run says what moved: the generated regions that differ, then the
+  # page's diff, so a page that is current on one machine and stale on another
+  # can be told apart from the log alone.
+  def report_difference(page, current, updated, regions)
+    moved = regions.keys.reject do |name|
+      current[region_pattern(name)] == updated[region_pattern(name)]
+    end
+    puts "docs/#{page}.adoc: generated region(s) #{moved.map(&:inspect).join(', ')} differ"
+    Tempfile.create(["format-specs-committed-", ".adoc"]) do |committed|
+      Tempfile.create(["format-specs-regenerated-", ".adoc"]) do |regenerated|
+        committed.write(current)
+        committed.close
+        regenerated.write(updated)
+        regenerated.close
+        system("diff", "-u", "-L", "docs/#{page}.adoc (committed)", "-L",
+               "docs/#{page}.adoc (regenerated)", committed.path, regenerated.path)
+      end
     end
   end
 

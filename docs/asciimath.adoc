@@ -114,19 +114,19 @@ bindings, which amath removes before returning the tree.
 |===
 |Item |Value
 
-|amath revision documented |`f7947c1c844d0d2318aaccd95bfc8580331d6710`
+|amath revision documented |`3de0859f72097673398d03d92cb10ef16bc405b8`
 |`grammars/asciimath.parg` |`sha256:ac85f55ce3162cd63821d3edc131a28e347a98ea04536feeb3b39cb5dcdbdb9b`
-|`data/vocabulary.json` |`sha256:ad6e762fab953af96acb52fdd1ce21bc586ff55423a8d12f8be05fa5b1c61072`
+|`data/vocabulary.json` |`sha256:1dfb8fb74dc1cfb123dff9c0f19585f0c07b423e459f5d940028acad618917ab`
 |vocabulary format |`amath-vocabulary/v2`
 |vocabulary registry edition |`1`
 |vocabulary oracle (Plurimath revision) |`ae20be111a26fdd988c58be0bfb2b7f6fe6e352f`
-|artifact checksum (`artifacts/asciimath.json`) |`sha256:a7da9dd3f33d83a0c62ca47ce8c6c5fc08649246444d1b83d6d809f9119c4623`
-|artifact compiler (Parsanol) |`1.5.1.0`
+|artifact checksum (`artifacts/asciimath.json`) |`sha256:46d38867f98438e7c779ac7facbab349218e8f0f6a355bc159b0ccbb2fb1da21`
+|artifact compiler (Parsanol) |`1.7.1.1`
 |artifact entries |`dot comma arabic`
-|runtime amath gem |`0.2.2`
-|runtime artifact checksum |`sha256:a7da9dd3f33d83a0c62ca47ce8c6c5fc08649246444d1b83d6d809f9119c4623`
+|runtime amath gem |`0.2.4`
+|runtime artifact checksum |`sha256:46d38867f98438e7c779ac7facbab349218e8f0f6a355bc159b0ccbb2fb1da21`
 |runtime grammar source hash |`sha256:ac85f55ce3162cd63821d3edc131a28e347a98ea04536feeb3b39cb5dcdbdb9b`
-|runtime artifact compiler (Parsanol) |`1.5.1.0`
+|runtime artifact compiler (Parsanol) |`1.7.1.1`
 |uncertainty rules, runtime vs documented revision |`byte-identical`
 |===
 // END GENERATED provenance
@@ -370,8 +370,12 @@ non-ascii (1):
 == Uncertainty call forms
 
 The three words `ustd`, `uexp` and `ucov` start a call that reads as one
-`Plurimath::Math::Function::Uncertainty` node. The normative rules, quoted
-from the grammar:
+`Plurimath::Math::Function::Uncertainty` node. The call is written inside
+AsciiMath's double quotes, the quoted channel (amath#17): the grammar's
+`uncertainty` rule is a quoted call, so `+"ustd(1.230, 0.004)"+` is an
+uncertainty while `+ustd(1.230, 0.004)+` is the four symbols `+u s t d+`
+followed by a bracketed group, with no error and no node. The writer emits
+the quoted form. The normative rules, quoted from the grammar:
 
 // BEGIN GENERATED uncertainty-grammar
 [source]
@@ -403,23 +407,24 @@ The forms they accept:
 |===
 |Form |Meaning
 
-|`ustd(y, u)`
+|`+"ustd(y, u)"+`
 |standard uncertainty, absolute notation
 
-|`ustd(y(d))`
-|standard uncertainty, concise notation: `ustd(1.230(4))` means `u = 0.004`
+|`+"ustd(y(d))"+`
+|standard uncertainty, concise notation: `+"ustd(1.230(4))"+` means
+`u = 0.004`
 
-|`uexp(y, U, k)`, `uexp(y, U, k, p)`
+|`+"uexp(y, U, k)"+`, `+"uexp(y, U, k, p)"+`
 |expanded uncertainty with coverage factor `k` and optional coverage
 probability `p`
 
-|`ucov(y, lo, hi, p)`, `ucov(y, lo, hi, p, shortest)`, `ucov(y, lo, hi, p, symmetric)`
+|`+"ucov(y, lo, hi, p)"+`, `+"ucov(y, lo, hi, p, shortest)"+`, `+"ucov(y, lo, hi, p, symmetric)"+`
 |coverage interval with its endpoints, coverage probability and optional
 interval choice; `symmetric` is the probabilistically symmetric interval
 
 |any of the above with a last argument `+"unitsml(...)"+`
 |the same result with a UnitsML unit, for example
-`uexp(100.02147, 0.00079, 2, "unitsml(g)")`
+`+"uexp(100.02147, 0.00079, 2, "unitsml(g)")"+`
 |===
 
 Only the value `y` may carry a minus sign. Every number uses a full stop as
@@ -438,10 +443,10 @@ value and both endpoints. Coverage factors and probabilities are not scaled.
 |===
 |Input |Written back
 
-|`ustd((3.85, 0.23)e4)` |`ustd(38500, 2300)`
-|`ustd(680(41)e-3)` |`ustd(0.680(41))`
-|`uexp((3.85, 0.23)e+4, 2, 0.95)` |`uexp(38500, 2300, 2, 0.95)`
-|`ucov((1.024, 0.983, 1.088)e-3, 0.95, shortest)` |`ucov(0.001024, 0.000983, 0.001088, 0.95, shortest)`
+|`+"ustd((3.85, 0.23)e4)"+` |`+"ustd(38500, 2300)"+`
+|`+"ustd(680(41)e-3)"+` |`+"ustd(0.680(41))"+`
+|`+"uexp((3.85, 0.23)e+4, 2, 0.95)"+` |`+"uexp(38500, 2300, 2, 0.95)"+`
+|`+"ucov((1.024, 0.983, 1.088)e-3, 0.95, shortest)"+` |`+"ucov(0.001024, 0.000983, 0.001088, 0.95, shortest)"+`
 |===
 
 The shift is done on the decimal text. For concise notation the magnitude is
@@ -451,22 +456,26 @@ the shifted numbers, not the exponent.
 
 === When a call is not an uncertainty
 
-A call that does not match these rules is not an error. The grammar falls back
-to the reading it had before the words existed, letter by letter
-(amath#9):
+Only a quoted call can match these rules. What does not match is not an
+error:
 
-* `uexp(10.0, 0.3)` (no `k`) is `u` followed by `exp(10.0, 0.3)`;
-* `ustd(1.2, -0.1)`, `ustd(1.2e3, 0.1)`, `ustd (1.2, 0.1)` and
-  `ustd((3.85, 0.23) e4)` are the letters `u s t d` followed by a bracketed
-  group;
+* Unquoted, the words are ordinary symbols and the grammar falls back to
+  the reading it had before the words existed, letter by letter (amath#9):
+  `+uexp(10.0, 0.3)+` is `u` followed by `exp(10.0, 0.3)`, and
+  `+ustd(1.230, 0.004)+`, `+ustd(1.2, -0.1)+`, `+ustd(1.2e3, 0.1)+`,
+  `+ustd (1.2, 0.1)+` and `+ustd((3.85, 0.23) e4)+` are the letters `u s t d`
+  followed by a bracketed group. No node is built.
+* Quoted but outside the rules, the text is quoted text, a `Text` node
+  written back as it was read: `+"uexp(10.0, 0.3)"+` (no `k`),
+  `+"ustd(1.2, -0.1)"+`, `+"ustd (1.2, 0.1)"+` and `+"ustd((3.85, 0.23) e4)"+`.
 * `+-` and `pm` are always the plus-minus symbol (`Math::Symbols::Pm`), a
   literal `±` is an ordinary symbol, and `1.230(4)` outside a call is a number
   followed by a bracketed group. None of them starts an uncertainty.
 
 A call that matches the rules but whose numbers are not a valid result, such
-as `uexp(1.0, 0.3, 0, 0.95)` (`k` must be greater than 0) or
-`ucov(1.0, 2.0, 1.5, 0.95)` (the lower endpoint is above the upper one), is an
-error (see <<errors>>).
+as `+"uexp(1.0, 0.3, 0, 0.95)"+` (`k` must be greater than 0) or
+`+"ucov(1.0, 2.0, 1.5, 0.95)"+` (the lower endpoint is above the upper one),
+is an error (see <<errors>>).
 
 The parse tree each form produces, before Plurimath turns it into a node, is
 recorded in link:uncertainty-asciimath-tree.md[the AsciiMath uncertainty tree

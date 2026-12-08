@@ -169,8 +169,8 @@ it; `±` is written only for an expanded result, always with `k`.
 === Equality and copies
 
 `==` compares the class and every field, including `notation` and the exact
-number text. `ustd(1.23(4))` and `ustd(1.23, 0.04)` hold the same magnitude
-but are not equal. A copy made with `cloned_objects` goes through the
+number text. `+"ustd(1.23(4))"+` and `+"ustd(1.23, 0.04)"+` hold the same
+magnitude but are not equal. A copy made with `cloned_objects` goes through the
 constructor, is `==` to the original and shares no child objects. Line
 breaking never splits the node.
 
@@ -191,7 +191,7 @@ the coverage statement: `(100.02147 ± 0.00079) g, k = 2`.
   symbols with optional integer powers, and UnitsML renders that text back to
   the same product. `kg`, `+m^2+` and `+s^-1+` qualify. `µm` and `°C` do not, and
   are written after the call in their AsciiMath form, for example
-  `+ustd(1.2, 0.1) rm(&#xb5;m)+`, which reads back as an uncertainty without a
+  `+"ustd(1.2, 0.1)" rm("µm")+`, which reads back as an uncertainty without a
   unit followed by the unit expression.
 * A UnitsML text that the installed UnitsML version cannot read is rendered as
   `+rm(...)+` (#516).
@@ -248,18 +248,25 @@ never read as ordinary content. The reader is
 
 === AsciiMath
 
+AsciiMath has no marker: the call is the whole form, and it is written
+inside AsciiMath's double quotes, the quoted channel of amath#17. The
+writer emits exactly these forms, quotes included:
+
 [source]
 ----
-ustd(1.230, 0.004)                            standard, absolute
-ustd(1.230(4))                                standard, concise
-uexp(10.0, 0.3, 2)                            expanded
-uexp(10.0, 0.3, 2, 0.95)                      expanded with p
-ucov(1.024, 0.983, 1.088, 0.95, shortest)     coverage interval
-uexp(100.02147, 0.00079, 2, "unitsml(g)")     with a unit, always last
+"ustd(1.230, 0.004)"                            standard, absolute
+"ustd(1.230(4))"                                standard, concise
+"uexp(10.0, 0.3, 2)"                            expanded
+"uexp(10.0, 0.3, 2, 0.95)"                      expanded with p
+"ucov(1.024, 0.983, 1.088, 0.95, shortest)"     coverage interval
+"uexp(100.02147, 0.00079, 2, "unitsml(g)")"     with a unit, always last
 ----
 
-AsciiMath has no marker: the call is the whole form. The grammar, shared
-exponents, the fallback for malformed calls and the locale rule are in
+The quotes are part of the form, not presentation. Without them the
+grammar has no uncertainty to match: `+ustd(1.230, 0.004)+` reads as the
+four symbols `+u s t d+` followed by a bracketed group, with no error and
+no uncertainty node. The grammar, shared exponents, the fallback for
+malformed calls and the locale rule are in
 link:asciimath.adoc#uncertainty[AsciiMath in Plurimath].
 
 === MathML
@@ -405,10 +412,10 @@ not:
 
 * units whose rendered symbols are not ASCII letters (`µm`, `°C`) are written
   after the call. Through UnicodeMath, `µm` comes back as one upright run,
-  `+ustd(1.2, 0.1) rm("&#xb5;m")+`.
+  `+"ustd(1.2, 0.1)" rm("µm")+`.
 * a unit symbol of more than one character that is not written by Plurimath's
   UnicodeMath writer, such as a hand-written `\mupkg`, is read back as the
-  upright `k` followed by `g`, and AsciiMath gets `ustd(1.2, 0.1) rm(k) g`.
+  upright `k` followed by `g`, and AsciiMath gets `+"ustd(1.2, 0.1)" rm(k) g+`.
 
 In UnicodeMath a unit symbol of more than one character is written as quoted
 upright text, `+\mup"kg"+`, `+\mup"mol"+` or `+\mup"µm"+`, because
@@ -431,9 +438,9 @@ ordinary text. Word's handling of the phantom is not yet tested (see
 * `Plurimath::Math::AmbiguousDecimalError`, a `Plurimath::Math::ParseError`,
   is raised by the AsciiMath reader for a likely decimal comma in a call under
   a non-dot locale, and reaches the caller unchanged.
-* A malformed AsciiMath call that does not match the call grammar is not an
-  error; it reads as letters (see link:asciimath.adoc#uncertainty[AsciiMath
-  in Plurimath]).
+* An AsciiMath call that does not match the call grammar is not an error:
+  quoted, it reads as text; unquoted, it reads as letters (see
+  link:asciimath.adoc#uncertainty[AsciiMath in Plurimath]).
 
 [[conformance]]
 == Conformance
