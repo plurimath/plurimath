@@ -421,7 +421,10 @@ module FormatSpecs
     rows = dispatch_entries(file, method).flat_map do |classes, handler|
       classes.map { |klass| [names.call(klass), "`#{klass.split('::').last}`", handler] }
     end
-    rows = rows.reject { |element, _, _| element.nil? }.sort_by(&:first)
+    # Two classes read one element (`OMath` and `CTOMath` both read `m:oMath`),
+    # so the element alone does not order the rows: a sort on equal keys is
+    # not stable in Ruby, and their order differed between Ruby builds.
+    rows = rows.reject { |element, _, _| element.nil? }.sort_by { |element, klass, _| [element, klass] }
     handled = rows.map(&:first)
     rows = rows.map { |element, klass, handler| ["`#{element}`", klass, handler] }
     lines = [

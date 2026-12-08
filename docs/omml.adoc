@@ -408,8 +408,8 @@ WordprocessingML elements, and the `m:` elements with Word names such as
 |`m:nary` |`CTNary` |`nary_to_plurimath`
 |`m:oMath` |`CTOMath` |`formula_from_omml_children`
 |`m:oMath` |`OMath` |`formula_from_omml_children`
-|`m:oMathPara` |`OMathPara` |`flattened_formula_from_omml_children`
 |`m:oMathPara` |`CTOMathPara` |`flattened_formula_from_omml_children`
+|`m:oMathPara` |`OMathPara` |`flattened_formula_from_omml_children`
 |`m:oMathParaPr` |`CTOMathParaPr` |ignored, no node
 |`m:phant` |`CTPhant` |`phantom_to_plurimath`
 |`m:r` |`CTR` |`run_to_plurimath`
