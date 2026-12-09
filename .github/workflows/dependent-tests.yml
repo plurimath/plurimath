@@ -14,11 +14,13 @@ jobs:
     uses: metanorma/ci/.github/workflows/dependent-rake.yml@main
     with:
       command: bundle exec rspec
-      # amath 0.2.2 is the floor in the gemspec; keep this commit on the v0.2.2 tag.
+      # amath 0.2.4 is the oldest version that resolves beside plurimath's parsanol ~> 1.7
+      # (0.2.2 and 0.2.3 carry parsanol ~> 1.5.0 through asciiunits 0.1.8); keep
+      # this commit on the v0.2.4 tag.
       after-setup-ruby: |
         set -euo pipefail
         git init ../amath
-        git -C ../amath fetch --depth 1 https://github.com/plurimath/amath.git f7947c1c844d0d2318aaccd95bfc8580331d6710
+        git -C ../amath fetch --depth 1 https://github.com/plurimath/amath.git 3de0859f72097673398d03d92cb10ef16bc405b8
         git -C ../amath checkout --detach FETCH_HEAD
         printf '\ngem "amath", path: "../amath"\n' >> Gemfile
       repos-json-file: .github/workflows/dependent-repos-ruby.json
@@ -34,7 +36,7 @@ jobs:
       after-setup-ruby: |
         set -euo pipefail
         git init ../amath
-        git -C ../amath fetch --depth 1 https://github.com/plurimath/amath.git f7947c1c844d0d2318aaccd95bfc8580331d6710
+        git -C ../amath fetch --depth 1 https://github.com/plurimath/amath.git 3de0859f72097673398d03d92cb10ef16bc405b8
         git -C ../amath checkout --detach FETCH_HEAD
         printf '\ngem "amath", path: "../amath"\n' >> Gemfile
       repos-json-file: .github/workflows/dependent-repos-metanorma.json
@@ -51,7 +53,7 @@ jobs:
       after-setup-ruby: |
         set -euo pipefail
         git init ../amath
-        git -C ../amath fetch --depth 1 https://github.com/plurimath/amath.git f7947c1c844d0d2318aaccd95bfc8580331d6710
+        git -C ../amath fetch --depth 1 https://github.com/plurimath/amath.git 3de0859f72097673398d03d92cb10ef16bc405b8
         git -C ../amath checkout --detach FETCH_HEAD
         printf '\ngem "amath", path: "../amath"\n' >> Gemfile
       repos-json-file: .github/workflows/dependent-repos-metanorma-soft.json
@@ -68,7 +70,7 @@ jobs:
       after-setup-ruby: |
         set -euo pipefail
         git init ../amath
-        git -C ../amath fetch --depth 1 https://github.com/plurimath/amath.git f7947c1c844d0d2318aaccd95bfc8580331d6710
+        git -C ../amath fetch --depth 1 https://github.com/plurimath/amath.git 3de0859f72097673398d03d92cb10ef16bc405b8
         git -C ../amath checkout --detach FETCH_HEAD
         printf '\ngem "amath", path: "../amath"\n' >> Gemfile
       repos-json-file: .github/workflows/dependent-repos-metanorma-iso.json
