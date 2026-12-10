@@ -6,7 +6,43 @@ module Plurimath
     # refactor). Subclasses Utility so bareword `Utility.<generic>` calls inside
     # LaTeX files keep resolving here and inherit the generic helpers.
     class Utility < Plurimath::Utility
+      # Stage font commands the shared table has no entry for (the KaTeX
+      # corpus vocabulary); an unknown name still falls back to a generic
+      # FontStyle, so this only picks the closest style for each.
+      FONT_STYLES = Plurimath::Utility::FONT_STYLES.merge(
+        it: Math::Function::FontStyle::Italic,
+        sl: Math::Function::FontStyle::Italic,
+        sc: Math::Function::FontStyle::Script,
+        texttt: Math::Function::FontStyle::Monospace,
+        textsf: Math::Function::FontStyle::SansSerif,
+        textnormal: Math::Function::FontStyle::Normal,
+        textmd: Math::Function::FontStyle::Normal,
+        textup: Math::Function::FontStyle::Normal,
+        textsl: Math::Function::FontStyle::Italic,
+        textsc: Math::Function::FontStyle::Script,
+        mathscr: Math::Function::FontStyle::Script,
+        mathnormal: Math::Function::FontStyle::Italic,
+        boldsymbol: Math::Function::FontStyle::BoldItalic,
+        mathsfit: Math::Function::FontStyle::SansSerifItalic,
+      ).freeze
+
+      # Stage symbol spellings the symbol table has no class for; the value
+      # is the spelling that resolves (\lvert and \rvert are |, and ~ is
+      # the space the LaTeX active character reads as).
+      SYMBOL_ALIASES = {
+        "lvert" => "|",
+        "rvert" => "|",
+        "~" => "&#xa0;",
+      }.freeze
+
       class << self
+        def symbols_class(string, lang:, table: false)
+          if lang == :latex && !table
+            string = SYMBOL_ALIASES.fetch(string.to_s.strip, string)
+          end
+          super
+        end
+
         def organize_table(array, column_align: nil, options: nil)
           table = []
           table_data = []

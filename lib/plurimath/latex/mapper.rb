@@ -39,6 +39,48 @@ module Plurimath
       # transform did.
       RENAMES = { row_break: "\\\\" }.freeze
 
+      # Stage commands (grammars/latex.parg stage vocabulary) that read
+      # through an existing Plurimath class: \pod as mod, the display
+      # variants of frac and binom, the color wrappers, the cancel and
+      # phantom variants, and the arrow accents as overset/underset.
+      COMMAND_ALIASES = {
+        "pod" => "mod",
+        "dfrac" => "frac",
+        "tfrac" => "frac",
+        "dbinom" => "binom",
+        "tbinom" => "binom",
+        "textcolor" => "color",
+        "colorbox" => "color",
+        "fcolorbox" => "color",
+        "bcancel" => "cancel",
+        "xcancel" => "cancel",
+        "vphantom" => "phantom",
+        "hphantom" => "phantom",
+      }.freeze
+
+      # The arrow accents read as an overset/underset of the arrow symbol
+      # over/under the body; Plurimath builds the symbol itself.
+      SET_ACCENTS = {
+        "overrightarrow" => %w[Overset rightarrow],
+        "overleftarrow" => %w[Overset gets],
+        "overleftrightarrow" => %w[Overset leftrightarrow],
+        "underleftarrow" => %w[Underset gets],
+        "underrightarrow" => %w[Underset rightarrow],
+        "underleftrightarrow" => %w[Underset leftrightarrow],
+      }.freeze
+
+      # Stage environments with no Table class of their own read through the
+      # closest existing one (aligned like align, gathered like matrix,
+      # rcases like cases).
+      ENVIRONMENT_CLASSES = {
+        "aligned" => "Align",
+        "alignedat" => "Align",
+        "gather" => "Matrix",
+        "gathered" => "Matrix",
+        "equation" => "Matrix",
+        "rcases" => "Cases",
+      }.freeze
+
       # A node whose only set attribute is one of these, holding one value
       # (SHAPES[:simple]: not a Hash or Array, nil included), is built from
       # that value. Text captures arrive as Parsanol::Slice text.
@@ -52,7 +94,7 @@ module Plurimath
         three_per_em_space: ->(_) { Math::Symbols::ThreePerEmSpace.new },
         row_break: ->(_) { Math::Function::Linebreak.new },
         text: ->(v) { Math::Function::Text.new(v) },
-        binary: ->(v) { v.is_a?(Parsanol::Slice) ? Utility.get_class(v).new : v },
+        binary: ->(v) { v.is_a?(Parsanol::Slice) ? Build.command_class(v).new : v },
         operant: symbol, symbol: symbol, symbols: symbol, unicode_symbols: symbol,
         numeric_values: symbol, lparen: symbol, rparen: symbol,
         # Base-prefix literals, built as Plurimath::BaseNumberPrefix::Transform
@@ -94,7 +136,27 @@ module Plurimath
         end
 
         def unary(value)
-          value.is_a?(Parsanol::Slice) ? Utility.get_class(value).new : value
+          value.is_a?(Parsanol::Slice) ? command_class(value).new : value
+        end
+
+        # The command name through COMMAND_ALIASES (\pod reads as mod).
+        def command_class(name)
+          Utility.get_class(COMMAND_ALIASES.fetch(name.to_s, name.to_s))
+        end
+
+        # A two-argument command: \binom (and its display variants) builds
+        # the curly-fenced two-row table, the mod family reads as mod, and
+        # everything else is its own class.
+        def binary_function(name, first, second)
+          name = COMMAND_ALIASES.fetch(name.to_s, name.to_s)
+          if name == "binom"
+            Math::Function::Table.new(
+              [Math::Function::Tr.new(Utility.table_td(first)), Math::Function::Tr.new(Utility.table_td(second))],
+              Math::Symbols::Paren::Lcurly.new, Math::Symbols::Paren::Rcurly.new
+            )
+          else
+            Utility.get_class(name.to_s.include?("mod") ? "mod" : name).new(first, second)
+          end
         end
 
         def font(fonts, value)
@@ -130,7 +192,11 @@ module Plurimath
             Utility.symbols_class(close_paren, lang: :latex, table: true),
           ]
           args << (options == :table ? Utility.table_options(table) : options) unless options.nil?
-          Utility.get_table_class(env).new(*args)
+          if (mapped = ENVIRONMENT_CLASSES[env.to_s])
+            Math::Function::Table.const_get(mapped).new(*args)
+          else
+            Utility.get_table_class(env).new(*args)
+          end
         end
       end
 
@@ -165,21 +231,17 @@ module Plurimath
         [{ underover: s, first_value: s, subscript: s },
          ->(f, v, b) { Math::Function::Base.new(Utility.get_class(f).new(v), b) }],
         [{ binary: s, first_value: s, second_value: q },
-         lambda do |b, f, v|
-           Utility.get_class(b.to_s.include?("mod") ? "mod" : b).new(f, Utility.filter_values(v))
-         end],
+         ->(b, f, v) { Build.binary_function(b, f, Utility.filter_values(v)) }],
         [{ binary: s, first_value: s, second_value: s },
-         lambda do |b, f, v|
-           if b == "binom"
-             Math::Function::Table.new(
-               [Math::Function::Tr.new(Utility.table_td(f)), Math::Function::Tr.new(Utility.table_td(v))],
-               Math::Symbols::Paren::Lcurly.new, Math::Symbols::Paren::Rcurly.new
-             )
-           else
-             Utility.get_class(b.to_s.include?("mod") ? "mod" : b).new(f, v)
-           end
-         end],
+         ->(b, f, v) { Build.binary_function(b, f, v) }],
         [{ unicode_symbols: s, subscript: s, supscript: s }, ->(v, b, p) { Math::Function::PowerBase.new(Build.symbol(v), b, p) }],
+        # A spacing command (\nolimits and kin) that picked up the scripts:
+        # the scripts stay beside it, as \nolimits renders them beside the
+        # operator.
+        [{ space: s, subscript: s, supscript: s },
+         ->(_, b, p) { Math::Function::PowerBase.new(Math::Function::Text.new(" "), b, p) }],
+        [{ space: s, supscript: s }, ->(_, p) { Math::Function::Power.new(Math::Function::Text.new(" "), p) }],
+        [{ space: s, subscript: s }, ->(_, b) { Math::Function::Base.new(Math::Function::Text.new(" "), b) }],
         [{ symbols: s, subscript: s, supscript: s }, ->(v, b, p) { Math::Function::PowerBase.new(Build.symbol(v), b, p) }],
         [{ binary: s, subscript: s },
          ->(v, b) { v.is_a?(Parsanol::Slice) ? Utility.get_class(v).new(b) : Math::Function::Base.new(v, b) }],
@@ -212,8 +274,10 @@ module Plurimath
          lambda do |u, f|
            if u == "boxed"
              Math::Function::Menclose.new("box", f)
+           elsif (set = SET_ACCENTS[u.to_s])
+             Utility.get_class(set[0]).new(Build.symbol(set[1]), f)
            else
-             Utility.get_class(u == "overline" ? "bar" : u).new(f)
+             Build.command_class(u == "overline" ? "bar" : u).new(f)
            end
          end],
         [{ text: s, first_value: s, subscript: s, supscript: s },
