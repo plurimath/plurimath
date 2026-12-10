@@ -263,6 +263,7 @@ unitsml 0.6.15, the version the bundle loads:
 |`multiplier` |extender.rb, formula.rb
 |`name` |formula.rb
 |`quantity` |formula.rb
+|`value` |formula.rb
 |`xml` |Plurimath unitsml.rb
 |===
 // END GENERATED unitsml-options
