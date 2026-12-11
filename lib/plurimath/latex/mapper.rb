@@ -234,6 +234,11 @@ module Plurimath
          ->(b, f, v) { Build.binary_function(b, f, Utility.filter_values(v)) }],
         [{ binary: s, first_value: s, second_value: s },
          ->(b, f, v) { Build.binary_function(b, f, v) }],
+        # \fcolorbox{border}{color}{body}: the border color is matched
+        # uncaptured, and the model's symbol capture picks it up; it has
+        # no Plurimath model, so the entry drops it.
+        [{ binary: s, first_value: s, second_value: s, symbol: s },
+         ->(b, f, v, _) { Build.binary_function(b, f, v) }],
         [{ unicode_symbols: s, subscript: s, supscript: s }, ->(v, b, p) { Math::Function::PowerBase.new(Build.symbol(v), b, p) }],
         # A spacing command (\nolimits and kin) that picked up the scripts:
         # the scripts stay beside it, as \nolimits renders them beside the
