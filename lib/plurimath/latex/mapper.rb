@@ -49,6 +49,8 @@ module Plurimath
         "tfrac" => "frac",
         "dbinom" => "binom",
         "tbinom" => "binom",
+        "genfrac" => "frac",
+        "cfrac" => "frac",
         "textcolor" => "color",
         "colorbox" => "color",
         "fcolorbox" => "color",
@@ -56,6 +58,8 @@ module Plurimath
         "xcancel" => "cancel",
         "vphantom" => "phantom",
         "hphantom" => "phantom",
+        "widehat" => "hat",
+        "widetilde" => "tilde",
       }.freeze
 
       # The arrow accents read as an overset/underset of the arrow symbol
@@ -67,7 +71,18 @@ module Plurimath
         "underleftarrow" => %w[Underset gets],
         "underrightarrow" => %w[Underset rightarrow],
         "underleftrightarrow" => %w[Underset leftrightarrow],
+        "Overrightarrow" => %w[Overset rightarrow],
+        "undergroup" => %w[Underset ⏟],
+        "overgroup" => %w[Overset ⏞],
+        "overleftharpoon" => %w[Overset ↼],
+        "overrightharpoon" => %w[Overset ⇀],
+        "underleftharpoon" => %w[Underset ↿],
+        "underrightharpoon" => %w[Underset ⇃],
       }.freeze
+
+      # \blue{a} and kin: the colour is the command name and the body the
+      # only argument, so the colour shorthand capture builds Color directly.
+      COLOR_SHORTHANDS = %w[blue red green].freeze
 
       # Stage environments with no Table class of their own read through the
       # closest existing one (aligned like align, gathered like matrix,
@@ -79,6 +94,9 @@ module Plurimath
         "gathered" => "Matrix",
         "equation" => "Matrix",
         "rcases" => "Cases",
+        "CD" => "Matrix",
+        "smallmatrix" => "Matrix",
+        "subarray" => "Matrix",
       }.freeze
 
       # A node whose only set attribute is one of these, holding one value
@@ -232,6 +250,16 @@ module Plurimath
          ->(f, v, b) { Math::Function::Base.new(Utility.get_class(f).new(v), b) }],
         [{ binary: s, first_value: s, second_value: q },
          ->(b, f, v) { Build.binary_function(b, f, Utility.filter_values(v)) }],
+        # A colour shorthand's body is its only argument; the colour rides
+        # on the command name.
+        [{ binary: s, first_value: s },
+         ->(b, f) do
+           if COLOR_SHORTHANDS.include?(b.to_s)
+             Math::Function::Color.new(Math::Function::Text.new(b.to_s), f)
+           else
+             Build.binary_function(b, f, nil)
+           end
+         end],
         [{ binary: s, first_value: s, second_value: s },
          ->(b, f, v) { Build.binary_function(b, f, v) }],
         # \fcolorbox{border}{color}{body}: the border color is matched

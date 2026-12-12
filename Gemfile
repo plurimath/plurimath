@@ -7,7 +7,7 @@ gemspec
 # from RubyGems; the gemspec floor (amath >= 0.2.2, < 0.3) admits it.
 gem "canon"
 gem "fiddle", "~> 1.1"
-gem "latexmath", github: "plurimath/latexmath", ref: "40fbf2758dc3e3d2a2ace52251cd4c457523b5ef" # KaTeX-corpus stage vocabulary (latexmath PR for plurimath-rs#65)
+gem "latexmath", github: "plurimath/latexmath", ref: "6fe2f38ff6e92e4830edc8d2cfea56c702595cf4" # KaTeX-corpus round-2 vocabulary (plurimath-rs#65)
 gem "leptris" # third XML engine under test (spec_helper runs each example per engine)
 # The logifos render engine (`Formula#render(engine: :logifos)`): MathML to
 # SVG through the logifos native library the caller supplies with
