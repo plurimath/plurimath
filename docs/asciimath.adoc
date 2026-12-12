@@ -114,7 +114,7 @@ bindings, which amath removes before returning the tree.
 |===
 |Item |Value
 
-|amath revision documented |`3de0859f72097673398d03d92cb10ef16bc405b8`
+|amath revision documented |`e8905d8ed17ffcd2b5e705391187f20ba25d9b8d`
 |`grammars/asciimath.parg` |`sha256:ac85f55ce3162cd63821d3edc131a28e347a98ea04536feeb3b39cb5dcdbdb9b`
 |`data/vocabulary.json` |`sha256:1dfb8fb74dc1cfb123dff9c0f19585f0c07b423e459f5d940028acad618917ab`
 |vocabulary format |`amath-vocabulary/v2`
