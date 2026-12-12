@@ -28,10 +28,15 @@ module Plurimath
 
       # Stage symbol spellings the symbol table has no class for; the value
       # is the spelling that resolves (\lvert and \rvert are |, and ~ is
-      # the space the LaTeX active character reads as).
+      # the space the LaTeX active character reads as). \angl, \phase and
+      # \not carry their glyph: the stage captures the spelling.
       SYMBOL_ALIASES = {
         "lvert" => "|",
         "rvert" => "|",
+        "angl" => "∠",
+        "phase" => "∡",
+        "not" => "̸",
+        "hdashline" => "hline",
         "~" => "&#xa0;",
       }.freeze
 
