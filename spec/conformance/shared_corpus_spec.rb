@@ -24,19 +24,32 @@ RSpec.describe "shared corpus conformance", :shared_corpus do # rubocop:disable 
         aggregate_failures("#{label} / preprocessing and refusal") do
           expect(CorpusGenerator.preprocessed_text(format, kase.fetch("input")))
             .to eq(kase.fetch("preprocessed"))
-          expect { Plurimath::Math.parse(kase.fetch("input"), format.name.to_sym) }
-            .to raise_error(Plurimath::Math::ParseError)
-          divergence = format.name == "unicode" &&
-            SharedCorpus::LEGACY_REJECTION_DIVERGENCES[kase.fetch("id")]
-          if divergence
-            expect(kase.fetch("error").fetch("index")).to eq(divergence.fetch(:legacy_index))
-            stage_offset = SharedCorpus.stage_raw_byte_offset(kase.fetch("id"))
-            expect(stage_offset).to eq(divergence.fetch(:umath_index))
-            expect(SharedCorpus.rejection_error(format, kase.fetch("input")))
-              .to eq(kase.fetch("error").merge("index" => stage_offset))
+          divergence = SharedCorpus::LEGACY_REJECTION_DIVERGENCES[kase.fetch("id")]
+          if divergence&.key?(:superseded_stage_row)
+            # The refusal a stage generation superseded: the input now parses,
+            # and the stage r2 row records the accepted parse (no refusal) for
+            # the same input and preprocessed text.
+            stage_row = SharedCorpus.superseded_stage_row(divergence.fetch(:superseded_stage_row))
+            expect(stage_row.fetch("input").fetch("str")).to eq(kase.fetch("input"))
+            expect(stage_row.fetch("expected")).not_to include("refusal")
+            expect(stage_row.fetch("expected").fetch("preprocessed").fetch("str"))
+              .to eq(kase.fetch("preprocessed"))
+            expect { Plurimath::Math.parse(kase.fetch("input"), format.name.to_sym) }
+              .not_to raise_error
           else
-            expect(SharedCorpus.rejection_error(format, kase.fetch("input")))
-              .to eq(kase.fetch("error"))
+            expect { Plurimath::Math.parse(kase.fetch("input"), format.name.to_sym) }
+              .to raise_error(Plurimath::Math::ParseError)
+            divergence = format.name == "unicode" && divergence
+            if divergence
+              expect(kase.fetch("error").fetch("index")).to eq(divergence.fetch(:legacy_index))
+              stage_offset = SharedCorpus.stage_raw_byte_offset(kase.fetch("id"))
+              expect(stage_offset).to eq(divergence.fetch(:umath_index))
+              expect(SharedCorpus.rejection_error(format, kase.fetch("input")))
+                .to eq(kase.fetch("error").merge("index" => stage_offset))
+            else
+              expect(SharedCorpus.rejection_error(format, kase.fetch("input")))
+                .to eq(kase.fetch("error"))
+            end
           end
         end
         next

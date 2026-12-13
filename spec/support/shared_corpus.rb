@@ -30,6 +30,12 @@ module SharedCorpus
   UNICODE_STAGE_RAW_REJECTIONS = File.join(
     ROOT, "stages/unicode/generations/000003/payloads/raw-rejections.yaml"
   )
+  # The latex stage generation that supersedes the frozen latex-tilde
+  # refusal: the bare ~ now reads as the non-breaking space symbol, and
+  # generation 5 carries the accepted parse as latex-tilde.raw-r2.
+  LATEX_STAGE_SUPERSEDED_REJECTIONS = File.join(
+    ROOT, "stages/latex/generations/000005/payloads/raw-rejections-r2.yaml"
+  )
   LEGACY_REJECTION_DIVERGENCES = {
     "unicode-trailing-broken-bar" => {
       legacy_index: 2, umath_index: 7,
@@ -39,8 +45,13 @@ module SharedCorpus
       legacy_index: 8, umath_index: 13,
       reason: "umath reports the end of the entity, f3c975b3; stage raw row records 13",
     },
+    "latex-tilde" => {
+      superseded_stage_row: "latex-tilde.raw-r2",
+      reason: "the bare ~ reads as the non-breaking space symbol since latexmath#82; " \
+              "stage generation 5 supersedes the refusal with latex-tilde.raw-r2",
+    },
   }.freeze
-  LEGACY_REJECTION_DIVERGENCE_COUNT = 2
+  LEGACY_REJECTION_DIVERGENCE_COUNT = 3
 
   module_function
 
@@ -48,6 +59,14 @@ module SharedCorpus
     @stage_raw_rejections ||= YAML.safe_load_file(UNICODE_STAGE_RAW_REJECTIONS, aliases: false)
       .fetch("cases").to_h { |kase| [kase.fetch("id"), kase] }
     @stage_raw_rejections.fetch("#{id}.raw").fetch("expected").fetch("refusal").fetch("byte_offset")
+  end
+
+  # The stage r2 row that supersedes a frozen rejection, verified to record an
+  # accepted parse (no refusal) with the same input and preprocessed text.
+  def superseded_stage_row(id)
+    @superseded_rows ||= YAML.safe_load_file(LATEX_STAGE_SUPERSEDED_REJECTIONS, aliases: false)
+      .fetch("cases").to_h { |kase| [kase.fetch("id"), kase] }
+    @superseded_rows.fetch(id)
   end
 
   def validate!(corpus_root)
