@@ -24,6 +24,8 @@ module Plurimath
         mathnormal: Math::Function::FontStyle::Italic,
         boldsymbol: Math::Function::FontStyle::BoldItalic,
         mathsfit: Math::Function::FontStyle::SansSerifItalic,
+        bm: Math::Function::FontStyle::BoldItalic,
+        emph: Math::Function::FontStyle::Italic,
       ).freeze
 
       # Stage symbol spellings the symbol table has no class for; the value
