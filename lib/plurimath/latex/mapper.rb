@@ -138,7 +138,6 @@ module Plurimath
         simple: ->(v) { !v.is_a?(Hash) && !v.is_a?(Array) },
         sequence: ->(v) { v.is_a?(Array) && v.none? { |e| e.is_a?(Hash) || e.is_a?(Array) } },
         subtree: ->(_) { true },
-        box_enclosure: ->(v) { v.is_a?(Math::Function::Menclose) && v.parameter_one == "box" },
       }.freeze
 
       # Builders shared by the typed rules below.
@@ -241,6 +240,8 @@ module Plurimath
         [{ environment: s, table_data: s, ending: s }, ->(e, d, _) { Build.table(e, [d]) }],
         [{ environment: s, args: s, table_data: s, ending: s },
          ->(e, a, d, _) { Build.table(e, [d], :table, column_align: a ? [a] : []) }],
+        [{ environment: s, args: q, table_data: s, ending: s },
+         ->(e, a, d, _) { Build.table(e, [d], :table, column_align: a) }],
         [{ environment: s, table_data: q, ending: s }, ->(e, d, _) { Build.table(e, d, {}) }],
         [{ underover: s, first_value: s, subscript: s, supscript: s },
          ->(f, v, b, p) { Math::Function::PowerBase.new(Utility.get_class(f).new(v), b, p) }],
@@ -278,19 +279,22 @@ module Plurimath
         [{ symbols: s, subscript: s, supscript: s }, ->(v, b, p) { Math::Function::PowerBase.new(Build.symbol(v), b, p) }],
         [{ binary: s, subscript: s },
          ->(v, b) { v.is_a?(Parsanol::Slice) ? Utility.get_class(v).new(b) : Math::Function::Base.new(v, b) }],
+        [{ binary: s, supscript: s },
+         ->(v, p) { v.is_a?(Parsanol::Slice) ? Utility.get_class(v).new(p) : Math::Function::Power.new(v, p) }],
         # The later of the two binary/subscript/supscript rules took precedence.
         [{ binary: s, subscript: s, supscript: s },
          lambda do |v, b, p|
            v.is_a?(Parsanol::Slice) ? Utility.get_class(v).new(b, p) : Math::Function::PowerBase.new(v, b, b)
          end],
         [{ expression: q, supscript: s }, ->(x, p) { Math::Function::Power.new(Utility.filter_values(x), p) }],
+        [{ expression: q, subscript: s }, ->(x, b) { Math::Function::Base.new(Utility.filter_values(x), b) }],
         [{ expression: s, supscript: s }, ->(x, p) { Math::Function::Power.new(x, p) }],
         [{ expression: s, subscript: s }, ->(x, b) { Math::Function::Base.new(x, b) }],
         [{ rule: s, first_value: s, second_value: s, third_value: s }, ->(_, a, b, c) { Math::Function::Rule.new(a, b, c) }],
         [{ left_paren: s, expression: q, right_paren: s },
          ->(l, x, r) { Math::Function::Fenced.new(Build.symbol(l), x, Build.symbol(r)) }],
         [{ left_paren: s, expression: s, right_paren: s },
-         ->(l, x, r) { Math::Function::Fenced.new(Build.symbol(l), [x], Build.symbol(r)) }],
+         ->(l, x, r) { Math::Function::Fenced.new(Build.symbol(l), [x].compact, Build.symbol(r)) }],
         [{ lparen: s, expression: q, rparen: s }, ->(_, x, _) { Math::Formula.new(x) }],
         [{ lparen: s, rparen: s }, ->(_, _) { [] }],
         [{ first_value: s, base: s, power: s }, ->(f, b, p) { Math::Function::Limits.new(f, b, p) }],
@@ -342,7 +346,7 @@ module Plurimath
         [{ unary_functions: s, supscript: s }, ->(u, p) { Math::Function::Power.new(Build.unary(u), p) }],
         [{ ternary_functions: s, subscript: s }, ->(x, b) { Utility.get_class(x).new(b) }],
         [{ binary_functions: s, supscript: s }, ->(x, p) { Math::Function::Power.new(x, p) }],
-        [{ binary_functions: :box_enclosure, subscript: s }, ->(x, b) { Math::Function::Base.new(x, b) }],
+        [{ binary_functions: s, subscript: s }, ->(x, b) { Math::Function::Base.new(x, b) }],
         [{ unary_functions: s, subscript: s }, ->(u, b) { Math::Function::Base.new(Build.unary(u), b) }],
         [{ sequence: s, expression: q }, ->(z, x) { Build.nary(z, Utility.filter_values(x), [z] + x) }],
         [{ sequence: s, expression: s }, ->(z, x) { Build.nary(z, x, [z, x].compact) }],
@@ -367,6 +371,10 @@ module Plurimath
          ->(_, x, _) { Math::Formula.new([Math::Function::Left.new, Math::Formula.new(x), Math::Function::Right.new]) }],
         [{ left: s, expression: s, right: s },
          ->(_, x, _) { Math::Formula.new([Math::Function::Left.new, x, Math::Function::Right.new]) }],
+        [{ left: s, expression: s, right: s, right_paren: s },
+         ->(_, x, _, r) { Math::Formula.new([Math::Function::Left.new, x, Build.right(r)]) }],
+        [{ left: s, expression: q, right: s, right_paren: s },
+         ->(_, x, _, r) { Math::Formula.new([Math::Function::Left.new, Math::Formula.new(x), Build.right(r)]) }],
         [{ left: s, left_paren: s, expression: s, right: s, right_paren: s },
          ->(_, l, x, _, r) { Build.fenced(l, x, Build.right(r)) }],
         [{ left: s, left_paren: s }, ->(_, l) { Utility.left_right_objects(l, "left") }],
@@ -479,6 +487,7 @@ module Plurimath
           single = SINGLE[name]
           return single.call(values[name]) if single && SHAPES[:simple].call(values[name])
           return Math::Formula.new(values[name]) if SEQUENCES.include?(name) && SHAPES[:sequence].call(values[name])
+          return Math::Symbols::Symbol.new("") if name == :symbols && values[name] == []
         end
         unbuilt(values)
       end
