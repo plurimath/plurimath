@@ -589,7 +589,7 @@ RSpec.describe Plurimath::Utility do
     it "returns the static list of symbol classes" do
       files = described_class.symbols_files
       expect(files).to be_an(Array)
-      expect(files.length).to eq(1436)
+      expect(files.length).to eq(1437)
       expect(files).to all(be_a(Class))
     end
 
