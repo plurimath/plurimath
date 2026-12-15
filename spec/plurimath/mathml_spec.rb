@@ -41,7 +41,6 @@ RSpec.describe Plurimath::Mathml do
 
 
       around do |example|
-        skip "this lutaml-model offers no #{adapter_name} adapter" unless EngineLoop.xml_adapter_supported?(adapter_name)
         adapter = Mml::V4::Configuration.adapter
         Mml::V4::Configuration.adapter = adapter_name
         example.run
@@ -97,6 +96,8 @@ RSpec.describe Plurimath::Mathml do
     end
 
     %i[ox oga nokogiri].each do |adapter_name|
+      next unless EngineLoop.xml_adapter_supported?(adapter_name)
+
       context "with #{adapter_name} adapter" do
         it_behaves_like "pretty MathML round-tripping", adapter_name
       end
