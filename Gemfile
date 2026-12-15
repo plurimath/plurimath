@@ -32,9 +32,6 @@ gem "parsanol", "~> 1.7"
 gem "rhoella", "~> 0.2.2"
 gem "rhoella-cldr", "~> 0.2.2"
 gem "umath", "~> 0.2.5"
-# Qualify the serialized quantity profile against the exact conversion producer.
-# Remove this development pin when the exact fractional conversion ships.
-gem "unitsml", github: "unitsml/unitsml-ruby", ref: "b64639ef0566e15fb097c38042abfa85a776de7a"
 gem "rake", "~> 12.0"
 gem "rspec", "~> 3.0"
 gem "rubocop-performance"
