@@ -46,7 +46,11 @@ Precedence is:
 . Explicit font markup, including input MathML `mathvariant`, is preserved.
 . Explicit context overrides the profile's name assumptions.
 . The profile's constant and function declarations apply.
-. Configured character-class fallback applies to unclassified identifiers;
+. Configured character-class fallback applies to unclassified identifiers.
+  The `:iso_80000_2` preset configures all four single-letter classes as
+  italic, so variables carry an explicit `mathvariant="italic"` — renderers
+  without MathML Core's implicit single-character `<mi>` italic default
+  (e.g. logifos) then still typeset them italic. On a custom profile,
   unspecified single-letter classes retain the existing writer fallback.
   Multi-letter identifiers are upright, following the MathML identifier rule.
 
@@ -69,7 +73,8 @@ formula.to_mathml(profile: profile)
 == Fallback and layout options
 
 All new options below are explicit choices on a custom profile. Selecting
-`:iso_80000_2` alone does not select a fraction style or limit placement.
+`:iso_80000_2` alone selects the variable italic fallback (all four single-letter
+classes) but does not select a fraction style or limit placement.
 
 [source,ruby]
 ----
@@ -91,7 +96,10 @@ formula.to_omml(profile: profile)
 `fallback_italics` takes boolean values for the four named character classes.
 It applies to single Latin/Greek letters only after explicit fonts and semantic
 roles; multi-letter identifiers are upright. It introduces no new constant
-inference. The French-style preferences above are an example, not a new preset.
+inference. The `:iso_80000_2` preset sets all four classes to `true`, so
+single-letter variables get an explicit `mathvariant="italic"` (and OMML
+`m:val="i"`) instead of relying on MathML Core's implicit italic default. The
+French-style preferences above are an example, not a new preset.
 
 `fraction_layout` accepts `:vertical`, `:slanted`, and `:inline`. MathML uses
 `mfrac` with `bevelled=false/true` for the first two; inline output uses a slash
