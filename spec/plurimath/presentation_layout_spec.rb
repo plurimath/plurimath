@@ -195,7 +195,9 @@ RSpec.describe "Presentation profile layout", engine_loop: :always do
     [{ fraction_layout: :unknown }, { sum_limits: :unknown }, { integral_limits: :unknown },
      { fallback_italics: { uppergreek: nil } }, { fallback_italics: { typo: true } },
      { symbols: [] }, { symbols: { "x" => "" } }, { symbols: { "x" => "&" } },
-     { operator_spacing: { "+" => { rspace: "invalid" } } }].each do |settings|
+     { operator_spacing: { "+" => { rspace: "invalid" } } },
+     { function_spacing: :unknown },
+     { binary_operator_spacing: { "+" => { rspace: "invalid" } } }].each do |settings|
       expect { profile(**settings) }.to raise_error(ArgumentError)
     end
   end
