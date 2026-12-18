@@ -14,9 +14,12 @@ module Plurimath
     class Parse
       ENGINES = { nil => :ruby, ruby: :ruby, native: :native, auto: :auto }.freeze
 
-      def parse(text, mode: nil, **_options)
+      # +text+ is grammar input (Parser#text). The Ruby engine parses it
+      # directly; the native engine preprocesses its own input, so for
+      # :native (and :auto) pass the caller's text as +source+.
+      def parse(text, mode: nil, source: nil, **_options)
         Parser.load_umath
-        parse_tree(text, ENGINES.fetch(mode))
+        parse_tree(text, ENGINES.fetch(mode), source)
       end
 
       # The grammar's number rule: a formula that is one number, as the
@@ -45,14 +48,26 @@ module Plurimath
 
       private
 
-      # +text+ is grammar input (Parser#text), so umath's
-      # preprocessing is not run again: only its grammar and bindings.
-      def parse_tree(text, engine)
-        entry = ::Umath::RawParser.entry_for(Plurimath.configuration.decimal)
-        loaded = ::Umath.artifacts
-        shape = ::Umath::Engine.run(loaded.parse, entry, text, ::Umath::Engine.resolve(engine),
-                                          fallback: engine == :auto)
-        raw = loaded.bindings.apply(entry, shape).fetch(::Umath::Configuration::TREE_CAPTURE)
+      # +text+ is grammar input (Parser#text): the Ruby engine runs its
+      # grammar and bindings on it without preprocessing again. The native
+      # engine's envelope preprocesses the text it is given, so it takes
+      # +source+ (the caller's text +text+ came from) through
+      # RawParser.parse; umath exposes no native entry for grammar input.
+      def parse_tree(text, engine, source)
+        decimal = Plurimath.configuration.decimal
+        raw =
+          if engine == :ruby
+            pre = ::Umath::Preprocessor::Result.new(text: text)
+            ::Umath::RawParser.ruby_result(pre, decimal, ::Umath::RawParser.entry_for(decimal)).tree
+          else
+            unless source
+              raise ArgumentError,
+                    "the #{engine} engine preprocesses its own input; pass source: " \
+                    "the caller's text the grammar input was preprocessed from"
+            end
+
+            ::Umath::RawParser.parse(source, decimal: decimal, engine: engine).tree
+          end
         Mapper.new.unwrap(raw)
       rescue ::Umath::ParseError => e
         raise Parser.parse_failed(e, text)
