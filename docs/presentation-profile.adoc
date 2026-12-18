@@ -27,11 +27,21 @@ The profile creates a temporary view; it sets no global configuration.
 
 == Declarations and precedence
 
-The proposed preset declares `pi`/`π` and `e` as constants. It assumes `Pi`/`Π`,
-`F`, `G`, and `H` are context-free functions only when immediately followed by
-a round fenced argument list in the same model sequence. Bare `F` and arbitrary
-`f(x)` retain existing rendering. This first slice does not infer calls through
-scripts, multiplication markers, or across nested sequence boundaries.
+The proposed preset declares `pi`/`π`, `e`, the imaginary unit `i`, and the
+quantifiers `∀` and `∃` as upright declarations. `i` is also a common running
+index; use `context: { i: :variable }` when it denotes one. Because the
+declaration is name-based, the same override applies to every `i` in the
+render.
+
+ISO 80000-1 7.1.2 distinguishes subscript roles: a single-letter subscript
+denotes a quantity, variable, or running number and is italic, even when that
+letter is an upright constant at top level (so `x_i` has an italic `i`).
+Multi-letter word subscripts and numeric subscripts remain upright; explicit
+`context:` still wins. The preset assumes `Pi`/`Π`, `F`, `G`, and `H` are
+context-free functions only when immediately followed by a round fenced
+argument list in the same model sequence. Bare `F` and arbitrary `f(x)` retain
+existing rendering. This first slice does not infer calls through scripts,
+multiplication markers, or across nested sequence boundaries.
 
 `context:` maps identifier names to `:constant`, `:variable`, or
 `:context_free_function`. Keys may be strings or symbols; `pi` and `Pi` are
@@ -74,7 +84,9 @@ formula.to_mathml(profile: profile)
 
 All new options below are explicit choices on a custom profile. Selecting
 `:iso_80000_2` alone selects the variable italic fallback (all four single-letter
-classes) but does not select a fraction style or limit placement.
+classes), `function_spacing: :thin`, and the preset thin-space
+`binary_operator_spacing`; it does not select a fraction style or limit
+placement.
 
 [source,ruby]
 ----
@@ -87,7 +99,9 @@ profile = Plurimath::PresentationProfile.new(
   sum_limits: :above_below,
   integral_limits: :side,
   symbols: { "sin" => "sen", "∧" => "⋀" },
-  operator_spacing: { "+" => { lspace: "0.2em", rspace: "0.2em" } }
+  operator_spacing: { "+" => { lspace: "0.2em", rspace: "0.2em" } },
+  function_spacing: :thin,
+  binary_operator_spacing: { "+" => { lspace: "0.1667em", rspace: "0.1667em" } }
 )
 formula.to_mathml(profile: profile)
 formula.to_omml(profile: profile)
@@ -126,6 +140,20 @@ Explicit source spacing takes precedence. OMML has no corresponding per-token
 length attribute; this option leaves OMML spacing unchanged rather than
 inserting fixed whitespace that would change the formula text.
 
+`function_spacing: :thin` implements the ISO 80000-2 Clause 4 thin space between
+a word-like function symbol and its argument. MathML receives a literal U+2009
+thin space (`<mo lspace="0" rspace="0">&#x2009;</mo>`) after the function name;
+OMML `m:func` arguments receive the same character in a run. Explicit font
+wrappers are preserved and receive no inserted spacing.
+
+`binary_operator_spacing` takes the same token-to-`lspace`/`rspace` hash as
+`operator_spacing` but applies only where the operator has an operand on both
+sides, following ISO 80000-1 7.1.3 and 7.2.1. Unary signs (at the start of a
+sequence or after another operator, opening fence, or relation) are left
+unseparated from their operand. The `:iso_80000_2` preset uses a thin
+`0.1667em` space on common binary and relational tokens. Explicit source
+spacing and `operator_spacing` still take precedence; OMML spacing is unchanged.
+
 == Document-level OMML defaults
 
 [source,ruby]
@@ -158,6 +186,20 @@ Native Word and browser appearance still need target-environment qualification.
 
 Number localisation already has a separate `formatter:` API, including decimal
 and integer/fraction group settings; it remains composable with this profile.
-This proposal does not replace or bind that API to a profile. Broader document
-properties and OMML per-symbol spacing remain design questions. No issue is
-closed by this draft.
+This proposal does not replace or bind that API to a profile. Numbers remain
+upright `<mn>` tokens; the ISO decimal-sign and grouping rules stay with the
+number authorities (`authority: "iso-80000-1"`), not this profile.
+
+Dimension symbols are upright single uppercase letters. The preset does not
+infer them from `dim`: the quantity symbol after `dim` (for example the italic
+`Q` in `dim Q`) is a quantity symbol, and dimension symbols such as `L` and `T`
+are declared through `context:` (`{ L: :constant, T: :constant }`), which
+yields `mathvariant="normal"` on those symbols. The `dim` function name itself
+is upright and receives the thin function space.
+
+Unicode symbol coverage is still bounded by the existing symbol tables. In
+particular `\fint` currently maps to U+2A0F (integral average), not the
+finite-part integral U+2A0D; changing it requires a shared-symbol fixture
+supersession, so it is left for a follow-up. Broader document properties and
+OMML per-symbol spacing remain design questions. No issue is closed by this
+draft.

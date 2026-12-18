@@ -32,6 +32,71 @@ RSpec.describe Plurimath::PresentationProfile, engine_loop: :always do
     end
   end
 
+  it "renders the imaginary unit upright and lets context select a running index" do
+    formula = parse("i")
+    expect(identifiers(formula.to_mathml(profile: profile))).to eq([["i", "normal"]])
+    expect(runs(formula.to_omml(profile: profile))).to eq([["i", "p"]])
+    expect(identifiers(formula.to_mathml(profile: profile, context: { i: :variable })))
+      .to eq([["i", "italic"]])
+    expect(runs(formula.to_omml(profile: profile, context: { i: :variable })))
+      .to eq([["i", "i"]])
+  end
+
+  { "forall x in A" => "∀", "exists x in A" => "∃" }.each do |input, quantifier|
+    it "renders the #{quantifier} quantifier upright in MathML and OMML" do
+      formula = parse(input)
+      expect(identifiers(formula.to_mathml(profile: profile))).to include([quantifier, "normal"])
+      expect(runs(formula.to_omml(profile: profile))).to include([quantifier, "p"])
+      expect(identifiers(formula.to_mathml)).to include([quantifier, nil])
+    end
+  end
+
+  it "inserts a thin space between a function name and its argument" do
+    formula = parse("sin x")
+    output = formula.to_mathml(profile: profile)
+    expect(output).to match(
+      %r{<mi>sin</mi>\s*<mo lspace="0" rspace="0">&#x2009;</mo>\s*<mi mathvariant="italic">x</mi>},
+    )
+    expect(output).not_to eq(formula.to_mathml)
+    expect(formula.to_mathml).not_to include("&#x2009;")
+    expect(formula.to_omml(profile: profile)).to include("<m:t>&#x2009;</m:t>")
+    expect(parse("log x").to_mathml(profile: profile)).to include("&#x2009;")
+  end
+
+  it "separates binary operators with thin spaces but not unary signs" do
+    binary = Nokogiri::XML(parse("a+b").to_mathml(profile: profile))
+    operator = binary.xpath("//*[local-name()='mo']").find { |node| node.text == "+" }
+    expect([operator["lspace"], operator["rspace"]]).to eq(%w[0.1667em 0.1667em])
+
+    unary = Nokogiri::XML(parse("-a").to_mathml(profile: profile))
+    minus = unary.xpath("//*[local-name()='mo']").first
+    expect(minus.text).to eq("−")
+    expect([minus["lspace"], minus["rspace"]]).to eq([nil, nil])
+
+    signed = Nokogiri::XML(parse("a=-b").to_mathml(profile: profile))
+    operators = signed.xpath("//*[local-name()='mo']")
+    expect(operators[0]["lspace"]).to eq("0.1667em")
+    expect([operators[1]["lspace"], operators[1]["rspace"]]).to eq([nil, nil])
+  end
+
+  it "keeps single-letter subscripts italic while multi-letter and numeric subscripts stay upright" do
+    expect(identifiers(parse("x_i").to_mathml(profile: profile))).to eq(
+      [["x", "italic"], ["i", "italic"]],
+    )
+    expect(identifiers(parse("x_1").to_mathml(profile: profile))).to eq([["x", "italic"]])
+    expect(Nokogiri::XML(parse("x_1").to_mathml(profile: profile))
+      .xpath("//*[local-name()='mn']").map(&:text)).to eq(["1"])
+    expect(parse("x_max").to_mathml(profile: profile)).to include("<mi>max</mi>")
+  end
+
+  it "supports upright dimension symbols through context declarations" do
+    output = parse("dim v = L T^-1").to_mathml(
+      profile: profile, context: { L: :constant, T: :constant },
+    )
+    expect(output).to include("&#x2009;")
+    expect(identifiers(output)).to include(["L", "normal"], ["T", "normal"])
+  end
+
   ["Pi(n,varphi,k)", "F(x)", "G(x)", "H(x)"].each do |input|
     it "treats #{input} as a context-free function (#142)" do
       formula = parse(input)
