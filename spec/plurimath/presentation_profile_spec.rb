@@ -38,25 +38,25 @@ RSpec.describe Plurimath::PresentationProfile, engine_loop: :always do
       name = input.start_with?("Pi") ? "Π" : input[0]
       expect(identifiers(formula.to_mathml(profile: profile)).first).to eq([name, "normal"])
       expect(runs(formula.to_omml(profile: profile)).first).to eq([name, "p"])
-      expect(identifiers(formula.to_mathml(profile: profile)).drop(1)).to all(satisfy { |_, variant| variant.nil? })
+      expect(identifiers(formula.to_mathml(profile: profile)).drop(1).map(&:last)).to all(eq("italic"))
     end
   end
 
-  it "keeps bare function names and arbitrary f(x) on the existing fallback" do
+  it "puts bare single-letter identifiers on the italic variable fallback" do
     formula = parse("Pi+F+G+H+f(x)")
-    expect(identifiers(formula.to_mathml(profile: profile)).map(&:last)).to all(be_nil)
-    expect(runs(formula.to_omml(profile: profile)).map(&:last)).to all(be_nil)
+    expect(identifiers(formula.to_mathml(profile: profile)).map(&:last)).to all(eq("italic"))
+    expect(runs(formula.to_omml(profile: profile)).filter_map(&:last)).to all(eq("i"))
   end
 
   it "does not infer a function from square brackets" do
-    expect(identifiers(parse("F[x]").to_mathml(profile: profile)).first).to eq(["F", nil])
+    expect(identifiers(parse("F[x]").to_mathml(profile: profile)).first).to eq(["F", "italic"])
   end
 
   it "uses explicit variables ahead of profile assumptions" do
     formula = parse("e+pi+F(x)")
     context = { "e" => :variable, "pi" => :variable, "F" => :variable }
     expect(identifiers(formula.to_mathml(profile: profile, context: context))).to eq(
-      [["e", "italic"], ["π", "italic"], ["F", "italic"], ["x", nil]],
+      [["e", "italic"], ["π", "italic"], ["F", "italic"], ["x", "italic"]],
     )
     expect(runs(formula.to_omml(profile: profile, context: context))).to include(
       ["e", "i"], ["π", "i"], ["F", "i"],
@@ -67,7 +67,7 @@ RSpec.describe Plurimath::PresentationProfile, engine_loop: :always do
     formula = parse("a+f(x)")
     context = { a: :constant, f: :context_free_function }
     expect(identifiers(formula.to_mathml(profile: profile, context: context))).to eq(
-      [["a", "normal"], ["f", "normal"], ["x", nil]],
+      [["a", "normal"], ["f", "normal"], ["x", "italic"]],
     )
     expect(runs(formula.to_omml(profile: profile, context: context))).to include(
       ["a", "p"], ["f", "p"],
@@ -94,7 +94,7 @@ RSpec.describe Plurimath::PresentationProfile, engine_loop: :always do
   it "projects nested argument sequences" do
     formula = parse("sqrt(Pi(n,varphi,k)+F(e))")
     expect(identifiers(formula.to_mathml(profile: profile))).to include(
-      ["Π", "normal"], ["F", "normal"], ["e", "normal"], ["n", nil],
+      ["Π", "normal"], ["F", "normal"], ["e", "normal"], ["n", "italic"],
     )
     expect(runs(formula.to_omml(profile: profile))).to include(["Π", "p"], ["F", "p"], ["e", "p"])
   end

@@ -9,11 +9,20 @@ module Plurimath
 
     ALIASES = { "pi" => "π", "Pi" => "Π" }.freeze
     ROLES = %i[constant variable context_free_function].freeze
-    private_constant :ALIASES, :ROLES
+    # ISO 80000: variables are italic. The preset makes single-character
+    # identifiers explicit so renderers without MathML Core's implicit
+    # italic default (logifos) still typeset them italic.
+    ISO_80000_2_FALLBACK_ITALICS = {
+      upperroman: true,
+      lowerroman: true,
+      uppergreek: true,
+      lowergreek: true,
+    }.freeze
+    private_constant :ALIASES, :ROLES, :ISO_80000_2_FALLBACK_ITALICS
 
     def self.resolve(profile)
       return profile if profile.is_a?(self)
-      return new if profile == :iso_80000_2
+      return new(fallback_italics: ISO_80000_2_FALLBACK_ITALICS) if profile == :iso_80000_2
 
       raise ArgumentError, "Unknown presentation profile: #{profile.inspect}"
     end
