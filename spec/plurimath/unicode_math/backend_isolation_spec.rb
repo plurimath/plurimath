@@ -13,6 +13,13 @@ RSpec.describe Plurimath::UnicodeMath::Parse do
     expect(Umath).to have_received(:parse).once
   end
 
+  it "needs the caller's text for the native engine" do
+    text = Plurimath::UnicodeMath::Parser.new("a/b").text
+
+    expect { described_class.new.parse(text, mode: :native) }
+      .to raise_error(ArgumentError, /source/)
+  end
+
   modes = %i[ruby native].freeze
   [
     ["0xFF", :en, "FF", 16],
@@ -29,7 +36,7 @@ RSpec.describe Plurimath::UnicodeMath::Parse do
           Plurimath.with_configuration do |config|
             config.locale = locale
             text = Plurimath::UnicodeMath::Parser.new(input).text
-            tree = described_class.new.parse(text, mode: mode)
+            tree = described_class.new.parse(text, mode: mode, source: input)
             nodes = Plurimath::UnicodeMath::Mapper::Rules.new.apply(tree)
             formula = Plurimath::Math::Formula.new(Array(nodes))
             expected = Plurimath::Math::Number.new(value, base: base)
