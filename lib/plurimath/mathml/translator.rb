@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 Plurimath.load_mml
-require_relative "uncertainty_marker"
 
 module Plurimath
   class Mathml

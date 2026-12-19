@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "../mathml/uncertainty_marker"
-
 module Plurimath
   class UnicodeMath
     # UnicodeMath-specific helpers extracted from Plurimath::Utility (code-quality
