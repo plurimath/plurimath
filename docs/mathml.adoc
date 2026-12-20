@@ -601,7 +601,7 @@ Plurimath::Math.parse('<math><mi>x</math>', :mathml)
 
 [source]
 ----
-#<Plurimath::Math::Formula @value=(1 items), @left_right_wrapper=true, @displaystyle=true, @input_string="<math><mi>x</math>", @__mutated_after_parse__=true>
+raises Plurimath::Math::ParseError
 ----
 // END GENERATED example read-malformed
 
