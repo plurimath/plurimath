@@ -2,7 +2,7 @@
 
 require "support/shared_model_recipes"
 require "yaml"
-require_relative "shared_facade_successors" unless RUBY_ENGINE == "opal"
+require_relative "shared_facade_successors"
 
 module SharedRendererFixtures
   METHODS = %w[to_asciimath to_latex to_html to_mathml to_omml to_unicodemath to_display to_mathml_without_math_tag to_omml_without_math_tag].freeze
@@ -21,11 +21,7 @@ module SharedRendererFixtures
   DUMPS = %w[xml_engine_indent_2 dump_ox_nodes].freeze
   OBSERVATIONS = %w[normalized_intents unitsml_presentation_spaced_identifiers unitsml_presentation_spacer_count unitsml_presentation_spacer_unique_text overset_display_base overset_display_script overset_inline_base overset_inline_script underset_display_base underset_display_script underset_inline_base underset_inline_script cancellation_box cancellation_root_child_count cancellation_child_names cancellation_property_names cancellation_property_values cancellation_content_text cancellation_nested_box_count cancellation_strike_count].freeze
   INTENT_REPLACEMENTS = [["$n)", "$naryand)"], ["𝐴", "A"], ["𝑎", "a"], ["𝛼", "a"], ["𝑏", "b"], ["𝑆", "S"], ["𝑛", "n"], ["𝑘", "k"], ["𝑡", "t"], ["𝑥", "x"], ["𝑦", "y"], ["𝑁", "N"], ["α", "a"], ["𝜋", "π"]].freeze
-  ROOT = if RUBY_ENGINE == "opal"
-           File.expand_path("submodules/plurimath-testsuite/fixtures")
-         else
-           File.expand_path("../../submodules/plurimath-testsuite/fixtures", __dir__)
-         end
+  ROOT = File.expand_path("../../submodules/plurimath-testsuite/fixtures", __dir__)
   class Error < StandardError; end
 
   # RSpec's around hook invokes the same example twice. Source lets retain
@@ -208,8 +204,7 @@ module SharedRendererFixtures
   def rows
     @rows ||= begin
       text = File.read(File.join(ROOT, "renderer-expectations.yaml"))
-      # Opal exposes YAML.load; MRI also supports the safe_load API.
-      data = RUBY_ENGINE == "opal" ? YAML.load(text) : YAML.safe_load(text) # rubocop:disable Security/YAMLLoad
+      data = YAML.safe_load(text)
       raise Error, "unsupported renderer fixture schema" unless data.fetch("schema") == "plurimath-fixtures/renderer-expectations/1"
 
       cases = data.fetch("cases")
@@ -223,8 +218,6 @@ module SharedRendererFixtures
   def row(id)
     matches = rows.select { |entry| entry.fetch("id") == id }
     raise Error, "unknown renderer fixture #{id.inspect}" unless matches.length == 1
-
-    return matches.first if RUBY_ENGINE == "opal"
 
     SharedFacadeSuccessors.row("fixtures/renderer-expectations.yaml", matches.first)
   end
@@ -270,8 +263,8 @@ module SharedRendererFixtures
       output = kwargs.empty? ? model.public_send(method, *args) : model.public_send(method, *args, **kwargs)
       case operation["dump"]
       when nil
-      when "xml_engine_indent_2" then output = Plurimath.xml_engine.dump(output, indent: 2)
-      when "dump_ox_nodes" then output = Plurimath::Math::Core.new.dump_ox_nodes(output)
+      when "xml_engine_indent_2" then output = Plurimath::Xml.dump(output, indent: 2)
+      when "dump_ox_nodes" then output = Plurimath::Math::Core.new.dump_xml_nodes(output)
       end
       operation.fetch("normalizations").each { |normalization| output = transform(output, normalization) }
       [output, model]
@@ -437,8 +430,8 @@ module SharedRendererFixtures
     when "remove_whitespace" then actual.gsub(/\s/, "")
     when "unescape_ampersand" then actual.gsub("&amp;", "&")
     when "strip" then actual.strip
-    when "dump_ox_nodes" then Plurimath::Math::Core.new.dump_ox_nodes(actual)
-    when "xml_engine_indent_2" then Plurimath.xml_engine.dump(actual, indent: 2)
+    when "dump_ox_nodes" then Plurimath::Math::Core.new.dump_xml_nodes(actual)
+    when "xml_engine_indent_2" then Plurimath::Xml.dump(actual, indent: 2)
     when "first_fragment_node" then actual.first
     else raise Error, "unsupported sequence transform"
     end
@@ -453,11 +446,11 @@ module SharedRendererFixtures
     if observation == "mathml_token_pairs"
       raise Error, "unsupported token observation arguments" unless arguments.keys == ["scope"]
 
-      document = Oga.parse_xml(actual)
+      document = Moxml.new.parse(actual)
       nodes = case arguments.fetch("scope")
               when "all" then document.xpath("//*").select { |node| node.name.match?(/\Am[io]\z/) }
               when "munderover_children"
-                document.xpath("//*").find { |node| node.name == "munderover" }.children.grep(Oga::XML::Element)
+                document.xpath("//*").find { |node| node.name == "munderover" }.children.select { |child| child.is_a?(Moxml::Element) }
               else raise Error, "unsupported MathML token scope"
               end
       return nodes.map { |node| [node.name, node.text] }
@@ -465,7 +458,7 @@ module SharedRendererFixtures
     if observation == "spaced_token_property"
       raise Error, "unsupported spaced token arguments" unless arguments.keys == ["field"]
 
-      token = Oga.parse_xml(actual).xpath("//*[@rspace]").first
+      token = Moxml.new.parse(actual).xpath("//*[@rspace]").first
       case arguments.fetch("field")
       when "name" then return token&.name
       when "rspace" then return token&.get("rspace")
@@ -476,11 +469,11 @@ module SharedRendererFixtures
     if observation == "omml_operand_text"
       raise Error, "unsupported OMML operand arguments" unless arguments.keys == ["field"]
 
-      document = Oga.parse_xml(actual)
+      document = Moxml.new.parse(actual)
       namespace = { "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math" }
       if arguments.fetch("field") == "split_hat_bases"
-        return document.xpath("//m:limUpp/m:e", namespaces: namespace).map do |base|
-          base.xpath(".//m:t", namespaces: namespace).map(&:text).join
+        return document.xpath("//m:limUpp/m:e", namespace).map do |base|
+          base.xpath(".//m:t", namespace).map(&:text).join
         end
       end
       path = case arguments.fetch("field")
@@ -491,7 +484,7 @@ module SharedRendererFixtures
              when "base" then "//m:limLow/m:e/m:limUpp/m:e//m:t"
              else raise Error, "unsupported OMML operand field"
              end
-      return document.xpath(path, namespaces: namespace).map(&:text).join
+      return document.xpath(path, namespace).map(&:text).join
     end
 
     if observation == "normalized_intents"
@@ -508,31 +501,31 @@ module SharedRendererFixtures
                    end
       script_tag = display == "display" ? "lim" : (kind == "overset" ? "sup" : "sub")
       namespace = { "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math" }
-      object = Oga.parse_xml(actual).at_xpath("//m:#{object_tag}", namespaces: namespace)
-      return object.at_xpath("m:#{field == 'base' ? 'e' : script_tag}", namespaces: namespace).text.strip
+      object = Moxml.new.parse(actual).at_xpath("//m:#{object_tag}", namespace)
+      return object.at_xpath("m:#{field == 'base' ? 'e' : script_tag}", namespace).text.strip
     end
     if %w[cancellation_box cancellation_root_child_count cancellation_child_names cancellation_property_names cancellation_property_values cancellation_content_text cancellation_nested_box_count cancellation_strike_count].include?(observation)
       namespace = { "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math" }
-      document = Oga.parse_xml("<root xmlns:m='#{namespace['m']}'>#{actual}</root>")
-      box = document.at_xpath("/root/m:borderBox", namespaces: namespace)
+      document = Moxml.new.parse("<root xmlns:m='#{namespace['m']}'>#{actual}</root>")
+      box = document.at_xpath("/root/m:borderBox", namespace)
       case observation
       when "cancellation_box" then return box
       when "cancellation_root_child_count" then return document.at_xpath("/root").xpath("*").length
       when "cancellation_child_names" then return box.xpath("*").map(&:name)
-      when "cancellation_content_text" then return box.xpath("m:e//m:t", namespaces: namespace).map(&:text)
-      when "cancellation_nested_box_count" then return document.xpath("/root/m:borderBox/m:e/m:borderBox", namespaces: namespace).length
-      when "cancellation_strike_count" then return document.xpath("//m:strikeBLTR", namespaces: namespace).length
+      when "cancellation_content_text" then return box.xpath("m:e//m:t", namespace).map(&:text)
+      when "cancellation_nested_box_count" then return document.xpath("/root/m:borderBox/m:e/m:borderBox", namespace).length
+      when "cancellation_strike_count" then return document.xpath("//m:strikeBLTR", namespace).length
       end
-      properties = box.at_xpath("m:borderBoxPr", namespaces: namespace).xpath("*")
+      properties = box.at_xpath("m:borderBoxPr", namespace).xpath("*")
       return properties.map(&:name) if observation == "cancellation_property_names"
 
-      return properties.map { |property| property.xpath("@m:val", namespaces: namespace).first.value }
+      return properties.map { |property| property.xpath("@m:val", namespace).first.value }
     end
     unless %w[unitsml_presentation_spaced_identifiers unitsml_presentation_spacer_count unitsml_presentation_spacer_unique_text].include?(observation)
       raise Error, "unsupported renderer observation"
     end
 
-    doc = Oga.parse_xml(actual)
+    doc = Moxml.new.parse(actual)
     doc.xpath("//*").select do |node|
       node.namespace&.uri == "https://schema.unitsml.org/unitsml/1.0"
     end.each(&:remove)

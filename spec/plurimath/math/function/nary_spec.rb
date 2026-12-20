@@ -10,7 +10,7 @@ RSpec.describe Plurimath::Math::Function::Nary do
         nil,
         Plurimath::Math::Symbols::Symbol.new("x"),
       )
-      omml = Plurimath.xml_engine.dump(
+      omml = Plurimath::Xml.dump(
         nary.to_omml_without_math_tag(true, options: {}).first, indent: 2
       )
 

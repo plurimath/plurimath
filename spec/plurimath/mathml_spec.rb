@@ -35,19 +35,7 @@ RSpec.describe Plurimath::Mathml do
   it_behaves_like "shared renderer fixture", "renderer-nary-limit-order"
 
   describe "MathML round-tripping" do
-
-
-    shared_examples "pretty MathML round-tripping" do |adapter_name|
-
-
-      around do |example|
-        adapter = Mml::V4::Configuration.adapter
-        Mml::V4::Configuration.adapter = adapter_name
-        example.run
-      ensure
-        Mml::V4::Configuration.adapter = adapter
-      end
-
+    shared_examples "pretty MathML round-tripping" do
       it_behaves_like "shared renderer fixture", "renderer-pretty-mathml-100"
 
       it_behaves_like "shared renderer fixture", "renderer-pretty-mathml-131"
@@ -95,13 +83,7 @@ RSpec.describe Plurimath::Mathml do
       it_behaves_like "shared renderer fixture", "renderer-pretty-mathml-533"
     end
 
-    %i[ox oga nokogiri].each do |adapter_name|
-      next unless EngineLoop.xml_adapter_supported?(adapter_name)
-
-      context "with #{adapter_name} adapter" do
-        it_behaves_like "pretty MathML round-tripping", adapter_name
-      end
-    end
+    it_behaves_like "pretty MathML round-tripping"
   end
 
   describe ".to_asciimath .to_latex .to_mathml" do

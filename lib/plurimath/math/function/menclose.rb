@@ -47,7 +47,7 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           attributes = { notation: parameter_one }
-          menclose = ox_element("menclose", attributes: attributes)
+          menclose = xml_element("menclose", attributes: attributes)
           if parameter_two
             menclose << parameter_two.to_mathml_without_math_tag(intent,
                                                                  options: options)
@@ -69,7 +69,7 @@ module Plurimath
         end
 
         def to_omml_without_math_tag(display_style, options:)
-          borderbox = ox_element("borderBox", namespace: "m")
+          borderbox = xml_element("borderBox", namespace: "m")
           XmlHelper.update_nodes(
             borderbox,
             [
@@ -97,7 +97,7 @@ module Plurimath
         def borderboxpr
           return if %w[box circle roundedbox].include?(parameter_one)
 
-          borderpr = ox_element("borderBoxPr", namespace: "m")
+          borderpr = xml_element("borderBoxPr", namespace: "m")
           four_sided_notations(borderpr)
           strikes_notations(borderpr)
           borderpr
@@ -109,21 +109,21 @@ module Plurimath
           end
 
           FOUR_SIDED_NOTATIONS.each do |side, rep|
-            border_ox_element(rep, !parameter_one.include?(side.to_s), borderpr)
+            border_xml_element(rep, !parameter_one.include?(side.to_s), borderpr)
           end
         end
 
         def strikes_notations(borderpr)
           STRIKES_NOTATIONS.each do |strike, rep|
-            border_ox_element(rep, parameter_one.include?(strike.to_s),
+            border_xml_element(rep, parameter_one.include?(strike.to_s),
                               borderpr)
           end
         end
 
-        def border_ox_element(tag_name, condition, borderpr)
+        def border_xml_element(tag_name, condition, borderpr)
           return unless condition
 
-          borderpr << ox_element(
+          borderpr << xml_element(
             tag_name,
             namespace: "m",
             attributes: { "m:val": "on" },

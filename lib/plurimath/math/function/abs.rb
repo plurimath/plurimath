@@ -15,11 +15,10 @@ module Plurimath
                                                close_paren: :boolean }
 
         def to_mathml_without_math_tag(intent, options:)
-          symbol = XmlHelper.ox_element("mo") << "|"
           first_value = mathml_value(intent, options: options)
-          first_value&.insert(0, symbol) unless open_paren
-          first_value << symbol unless close_paren
-          mrow = XmlHelper.update_nodes(ox_element("mrow"), first_value)
+          first_value&.insert(0, XmlHelper.xml_element("mo") << "|") unless open_paren
+          first_value << (XmlHelper.xml_element("mo") << "|") unless close_paren
+          mrow = XmlHelper.update_nodes(xml_element("mrow"), first_value)
           intentify(mrow, intent, func_name: :abs,
                                   intent_name: intent_names[:name])
         end
@@ -62,19 +61,19 @@ module Plurimath
           sepchr_attr = { "m:val": "" }
           # ECMA-376 CT_DPr is a sequence: begChr?, sepChr?, endChr?, grow?,
           # shp?, ctrlPr?.
-          mdpr = XmlHelper.ox_element("dPr", namespace: "m")
+          mdpr = XmlHelper.xml_element("dPr", namespace: "m")
           unless open_paren
-            mdpr << ox_element("begChr", namespace: "m",
-                                         attributes: attribute)
+            mdpr << xml_element("begChr", namespace: "m",
+                                          attributes: attribute)
           end
-          mdpr << ox_element("sepChr", namespace: "m", attributes: sepchr_attr)
+          mdpr << xml_element("sepChr", namespace: "m", attributes: sepchr_attr)
           unless close_paren
-            mdpr << ox_element("endChr", namespace: "m",
-                                         attributes: attribute)
+            mdpr << xml_element("endChr", namespace: "m",
+                                          attributes: attribute)
           end
-          mdpr << ox_element("grow", namespace: "m")
+          mdpr << xml_element("grow", namespace: "m")
           mdpr << XmlHelper.pr_element("ctrl", namespace: "m")
-          ox_element("d", namespace: "m") << mdpr
+          xml_element("d", namespace: "m") << mdpr
         end
       end
     end

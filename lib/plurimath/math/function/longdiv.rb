@@ -23,7 +23,7 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           XmlHelper.update_nodes(
-            ox_element("m#{class_name}"),
+            xml_element("m#{class_name}"),
             mathml_value(intent, options: options),
           )
         end

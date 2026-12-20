@@ -34,7 +34,7 @@ module Plurimath
             validate_mathml_fields(parameter_one, intent, options: options),
           ]
           XmlHelper.update_nodes(
-            ox_element("mover", attributes: self.options),
+            xml_element("mover", attributes: self.options),
             value_array,
           )
         end
@@ -46,8 +46,8 @@ module Plurimath
                                                   options: options)
           end
 
-          limupp   = XmlHelper.ox_element("limUpp", namespace: "m")
-          limupppr = XmlHelper.ox_element("limUppPr", namespace: "m")
+          limupp   = XmlHelper.xml_element("limUpp", namespace: "m")
+          limupppr = XmlHelper.xml_element("limUppPr", namespace: "m")
           limupppr << XmlHelper.pr_element("ctrl", true, namespace: "m")
           XmlHelper.update_nodes(
             limupp,

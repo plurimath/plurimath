@@ -40,7 +40,7 @@ module Plurimath
           first_value = parameter_one&.to_mathml_without_math_tag(intent,
                                                                   options: options)
           XmlHelper.update_nodes(
-            XmlHelper.ox_element(
+            XmlHelper.xml_element(
               "mrow",
               attributes: mathml_style_attributes,
             ),
@@ -134,15 +134,15 @@ module Plurimath
         end
 
         def empty_font_style_r_tag(sty, scr)
-          r_tag = XmlHelper.ox_element("r", namespace: "m")
-          rpr_tag = XmlHelper.ox_element("rPr", namespace: "m")
+          r_tag = XmlHelper.xml_element("r", namespace: "m")
+          rpr_tag = XmlHelper.xml_element("rPr", namespace: "m")
           if scr
-            rpr_tag << XmlHelper.ox_element("scr", namespace: "m",
-                                                   attributes: { "m:val": scr })
+            rpr_tag << XmlHelper.xml_element("scr", namespace: "m",
+                                                    attributes: { "m:val": scr })
           end
           if sty
-            rpr_tag << XmlHelper.ox_element("sty", namespace: "m",
-                                                   attributes: { "m:val": sty })
+            rpr_tag << XmlHelper.xml_element("sty", namespace: "m",
+                                                    attributes: { "m:val": sty })
           end
           r_tag << rpr_tag
           r_tag
@@ -153,14 +153,14 @@ module Plurimath
             n.respond_to?(:name) && n.name == "m:rPr"
           end
 
-          rpr_tag = XmlHelper.ox_element("rPr", namespace: "m")
+          rpr_tag = XmlHelper.xml_element("rPr", namespace: "m")
           if scr
-            rpr_tag << XmlHelper.ox_element("scr", namespace: "m",
-                                                   attributes: { "m:val": scr })
+            rpr_tag << XmlHelper.xml_element("scr", namespace: "m",
+                                                    attributes: { "m:val": scr })
           end
           if sty
-            rpr_tag << XmlHelper.ox_element("sty", namespace: "m",
-                                                   attributes: { "m:val": sty })
+            rpr_tag << XmlHelper.xml_element("sty", namespace: "m",
+                                                    attributes: { "m:val": sty })
           end
           r_node.insert_in_nodes(0, rpr_tag)
         end

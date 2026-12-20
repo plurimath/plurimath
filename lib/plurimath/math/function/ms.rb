@@ -5,7 +5,7 @@ module Plurimath
     module Function
       class Ms < UnaryFunction
         def to_mathml_without_math_tag(_intent, **)
-          XmlHelper.ox_element("ms") << parameter_one
+          XmlHelper.xml_element("ms") << parameter_one
         end
 
         def to_asciimath(**)
@@ -23,7 +23,7 @@ module Plurimath
 
         # A font style builds the run around the literal itself.
         def font_style_t_tag(*)
-          [XmlHelper.ox_element("t", namespace: "m") << "“#{parameter_one}”"]
+          [XmlHelper.xml_element("t", namespace: "m") << "“#{parameter_one}”"]
         end
 
         def to_unicodemath(options:)

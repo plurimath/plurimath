@@ -18,7 +18,7 @@ module Plurimath
         }.freeze
 
         def to_mathml_without_math_tag(intent, options:)
-          underover = XmlHelper.ox_element("munderover")
+          underover = XmlHelper.xml_element("munderover")
           value_array = [
             validate_mathml_fields(parameter_one, intent, options: options),
             validate_mathml_fields(parameter_two, intent, options: options),

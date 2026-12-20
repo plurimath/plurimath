@@ -41,7 +41,7 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           XmlHelper.update_nodes(
-            XmlHelper.ox_element("msgroup"),
+            XmlHelper.xml_element("msgroup"),
             parameter_one.map do |object|
               object&.to_mathml_without_math_tag(intent, options: options)
             end,

@@ -69,7 +69,7 @@ The upgrade to `lutaml-model 0.8.0` changed the mml gem models, which affected:
 
 1. **Attribute access** - Model attributes changed or moved
 2. **Element handling** - Some elements now behave differently
-3. **Serialization** - Ox vs Oga adapters produce different output
+3. **Serialization** - XML layer differences produce different output
 
 This PR fixes 17 MathML translator tests that broke due to these changes, with 14 remaining that require further investigation.
 

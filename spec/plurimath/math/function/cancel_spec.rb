@@ -28,7 +28,7 @@ RSpec.describe Plurimath::Math::Function::Cancel do
 
   describe ".to_mathml" do
     subject(:formula) do
-      Plurimath.xml_engine.dump(
+      Plurimath::Xml.dump(
         described_class.new(first_value)
           .to_mathml_without_math_tag(false, options: {}),
         indent: 2,
@@ -49,7 +49,7 @@ RSpec.describe Plurimath::Math::Function::Cancel do
     let(:cancel) { described_class.new(first_value) }
     let(:document) do
       nodes = cancel.to_omml_without_math_tag(true, options: {})
-      Oga.parse_xml("<root xmlns:m='#{namespace['m']}'>#{dump_ox_nodes(nodes)}</root>")
+      Moxml.new.parse("<root xmlns:m='#{namespace['m']}'>#{dump_xml_nodes(nodes)}</root>")
     end
 
     shared_examples "a diagonal cancellation" do

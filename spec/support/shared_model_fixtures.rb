@@ -2,16 +2,10 @@
 
 require "yaml"
 
-# Expected objects for native parser specs. Keep the parser calls and the
-# Ox/Oga/Opal examples; obtain their model data from the pinned shared corpus.
+# Expected objects for native parser specs. Obtain their model data from the
+# pinned shared corpus.
 module SharedModelFixtures
-  CORPUS_ROOT =
-    if RUBY_ENGINE == "opal"
-      # Opal records virtual require paths; its Node specs run in the checkout.
-      File.expand_path("submodules/plurimath-testsuite/corpus")
-    else
-      File.expand_path("../../submodules/plurimath-testsuite/corpus", __dir__)
-    end
+  CORPUS_ROOT = File.expand_path("../../submodules/plurimath-testsuite/corpus", __dir__)
 
   class Error < StandardError; end
 
@@ -50,8 +44,7 @@ module SharedModelFixtures
 
   def load_payload(payload)
     text = File.read(File.join(CORPUS_ROOT, "#{payload}.yaml"))
-    # Opal's nodejs/yaml exposes load, implemented with js-yaml safeLoad.
-    RUBY_ENGINE == "opal" ? YAML.load(text) : YAML.safe_load(text) # rubocop:disable Security/YAMLLoad
+    YAML.safe_load(text)
   end
 
   def build(value)

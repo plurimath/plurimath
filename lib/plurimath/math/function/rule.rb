@@ -43,11 +43,11 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(_intent, **)
-          XmlHelper.ox_element("mi")
+          XmlHelper.xml_element("mi")
         end
 
         def to_omml_without_math_tag(_, **)
-          [XmlHelper.ox_element("m:r") << XmlHelper.ox_element("m:t")]
+          [XmlHelper.xml_element("m:r") << XmlHelper.xml_element("m:t")]
         end
 
         def to_html

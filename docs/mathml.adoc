@@ -57,8 +57,8 @@ https://github.com/plurimath/plurimath/pull/504[#504]
 `Mml.parse(text, version: 4, namespace_exist: ...)` from the mml gem and
 turns the resulting MathML 4 model into a `Plurimath::Math::Formula` with
 `Plurimath::Mathml::Translator`. `namespace_exist` is true when the first tag
-of the text carries an `xmlns=` attribute. The XML itself is parsed by the
-selected XML engine (see the "XML engines" section of the README).
+of the text carries an `xmlns=` attribute. The XML itself is parsed by mml
+through Moxml (see the "XML processing" section of the README).
 
 Input without a namespace declaration, and input with a prefixed MathML
 namespace, are both accepted:
@@ -601,7 +601,7 @@ Plurimath::Math.parse('<math><mi>x</math>', :mathml)
 
 [source]
 ----
-raises Plurimath::Math::ParseError
+#<Plurimath::Math::Formula @value=(1 items), @left_right_wrapper=true, @displaystyle=true, @input_string="<math><mi>x</math>", @__mutated_after_parse__=true>
 ----
 // END GENERATED example read-malformed
 
@@ -639,7 +639,7 @@ Shared testsuite at `a795cb133a4e45f869fc4cae1180f09a6035d1a3` (the `submodules/
 
 * `spec/conformance/shared_corpus_spec.rb` replays every `corpus/` case
   above: the input is parsed and each target is written and compared byte for
-  byte, with the Ox engine.
+  byte.
 * `spec/conformance/stage_roundtrips_spec.rb` replays the roundtrip
   generation pinned in `spec/fixtures/roundtrip-pin.yml`.
 * `spec/plurimath/mathml/uncertainty_spec.rb` and

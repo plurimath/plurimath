@@ -38,7 +38,7 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          mi_tag = ox_element("mi")
+          mi_tag = xml_element("mi")
           mi_tag << "mod" unless hide_function_name
           value_array = [mi_tag]
           if parameter_one
@@ -50,7 +50,7 @@ module Plurimath
             value_array << parameter_two&.to_mathml_without_math_tag(intent,
                                                                      options: options)
           end
-          XmlHelper.update_nodes(ox_element("mrow"), value_array)
+          XmlHelper.update_nodes(xml_element("mrow"), value_array)
         end
 
         def to_latex(options:)

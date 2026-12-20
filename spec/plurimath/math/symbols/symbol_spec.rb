@@ -50,7 +50,7 @@ RSpec.describe Plurimath::Math::Symbols::Symbol do
 
   describe ".to_mathml" do
     subject(:formula) do
-      Plurimath.xml_engine.dump(
+      Plurimath::Xml.dump(
         described_class.new(first_value)
           .to_mathml_without_math_tag(false, options: {}),
         indent: 2,
@@ -66,7 +66,7 @@ RSpec.describe Plurimath::Math::Symbols::Symbol do
 
   describe ".to_mathml with token options" do
     subject(:formula) do
-      Plurimath.xml_engine.dump(
+      Plurimath::Xml.dump(
         described_class.new(first_value, options: options)
           .to_mathml_without_math_tag(false, options: {}),
         indent: 2,

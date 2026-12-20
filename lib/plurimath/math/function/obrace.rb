@@ -29,10 +29,10 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          mo_tag = XmlHelper.ox_element("mo") << "&#x23de;"
+          mo_tag = XmlHelper.xml_element("mo") << "&#x23de;"
           return mo_tag unless parameter_one
 
-          over_tag = XmlHelper.ox_element("mover")
+          over_tag = XmlHelper.xml_element("mover")
           over_tag.set_attr(attributes) if attributes && !attributes.empty?
           XmlHelper.update_nodes(
             over_tag,
@@ -72,10 +72,10 @@ module Plurimath
         protected
 
         def acc_tag(display_style, options:)
-          acc_tag    = XmlHelper.ox_element("acc", namespace: "m")
-          acc_pr_tag = XmlHelper.ox_element("accPr", namespace: "m")
-          acc_pr_tag << XmlHelper.ox_element("chr", namespace: "m",
-                                                    attributes: { "m:val": "⏞" })
+          acc_tag    = XmlHelper.xml_element("acc", namespace: "m")
+          acc_pr_tag = XmlHelper.xml_element("accPr", namespace: "m")
+          acc_pr_tag << XmlHelper.xml_element("chr", namespace: "m",
+                                                     attributes: { "m:val": "⏞" })
           XmlHelper.update_nodes(
             acc_tag,
             [

@@ -25,7 +25,7 @@ module Plurimath
         end
 
         def intent_post_processing(nodes, _intent)
-          mrow = XmlHelper.update_nodes(ox_element("mrow"), nodes)
+          mrow = XmlHelper.update_nodes(xml_element("mrow"), nodes)
           upcase_dd_derivative(nodes) if validate_upcase_dd_derivatives?(nodes)
           subsup_dd_derivative(nodes) if validate_subsup_dd_derivatives?(nodes)
           partial_derivative(nodes) if valid_partial_derivative?(nodes)
@@ -145,7 +145,7 @@ module Plurimath
                    node
                  else
                    XmlHelper.update_nodes(
-                     ox_element("mrow", attributes: { arg: "f" }),
+                     xml_element("mrow", attributes: { arg: "f" }),
                      nodes,
                    )
                  end
@@ -190,7 +190,7 @@ module Plurimath
             break
           end
           intent_name = "#{intent_names[:derivative]}(1,#{second_arg},#{third_arg})"
-          mrow = ox_element("mrow", attributes: { intent: intent_name })
+          mrow = xml_element("mrow", attributes: { intent: intent_name })
           nodes.insert(0, XmlHelper.update_nodes(mrow, mrow_nodes))
         end
 
@@ -200,7 +200,7 @@ module Plurimath
 
           while iteration < nodes.length
             node = nodes[iteration]
-            next iteration += 1 unless node.nodes[0].is_a?(Plurimath::XmlEngine::OxEngine::Element)
+            next iteration += 1 unless node.nodes[0].is_a?(Plurimath::XmlNode)
 
             if DERIVATIVE_CONSTS.include?(node.nodes[0]&.nodes&.first)
               iteration += 1
@@ -278,7 +278,7 @@ module Plurimath
         end
 
         def wrap_in_mrow(nodes)
-          mrow = ox_element("mrow", attributes: { arg: "f" })
+          mrow = xml_element("mrow", attributes: { arg: "f" })
           row_nodes = []
           loop do
             node = nodes.shift if ["mi", "mrow"].include?(nodes[0].name)
@@ -325,7 +325,6 @@ module Plurimath
           encode(str)
         end
         # Dd derivative nodes end
-
       end
     end
   end

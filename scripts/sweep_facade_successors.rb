@@ -15,8 +15,6 @@ require "open3"
 require "pathname"
 require "yaml"
 require "plurimath"
-require "plurimath/xml_engine/oga"
-require "nokogiri"
 
 profile, destination, testsuite = ARGV
 abort "usage: #{$PROGRAM_NAME} PROFILE OUTPUT.json [TESTSUITE]" unless profile && destination && (2..3).cover?(ARGV.length)
@@ -36,8 +34,7 @@ abort "candidate must be clean" unless git.call("status", "--porcelain", "--untr
 script = Pathname.new(File.expand_path(__FILE__)).relative_path_from(candidate).to_s
 _, _, committed = Open3.capture3("git", "-C", candidate, "ls-files", "--error-unmatch", script)
 abort "commit #{script} in the candidate first: the profile records its hash" unless committed.success?
-Plurimath.xml_engine = Plurimath::XmlEngine::OxEngine
-Mml::V4::Configuration.adapter = :ox
+Mml::V4::Configuration.adapter = :moxml
 require File.join(root, "scripts/validate-facade-successors")
 require File.join(root, "scripts/generate-corpus")
 

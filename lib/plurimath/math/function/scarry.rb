@@ -9,7 +9,7 @@ module Plurimath
         def to_latex(**); end
 
         def to_mathml_without_math_tag(_, **)
-          ox_element("none")
+          xml_element("none")
         end
 
         def to_omml_without_math_tag(_, **); end

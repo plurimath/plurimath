@@ -9,10 +9,8 @@ module Plurimath
     #
     # This is NOT part of the public API: reach rendering via Plurimath::Math.render
     # or Plurimath::Math::Formula#render. Renderer is the single place any
-    # rendering gem (native, Opal-incompatible) is required, so the rest of
-    # the library stays decoupled from them. Opal excludes the guarded
-    # native requires when compiling these autoloaded backends, and every
-    # backend's available? is always false under Opal.
+    # rendering gem (native) is required, so the rest of the library stays
+    # decoupled from them.
     module Renderer
       autoload :Logifos, "#{__dir__}/renderer/logifos"
 
@@ -49,16 +47,12 @@ module Plurimath
 
       # True when the default engine (logifos) renders here. Never raises.
       def available?
-        return false if RUBY_ENGINE == "opal"
-
         backend_for(:logifos).available?
       end
 
       # The engine names that render on this runtime. Probing every engine
       # loads each backend (and tries its gem). Never raises.
       def available_engines
-        return [] if RUBY_ENGINE == "opal"
-
         ENGINES.filter_map { |name, _| name if backend_for(name).available? }
       end
 

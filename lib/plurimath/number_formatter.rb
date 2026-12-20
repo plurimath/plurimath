@@ -180,7 +180,7 @@ module Plurimath
     # Locale always falls back to :en for any unsupported value, including
     # nil and non-string/symbol types; it never raises. rhoella's baked
     # locale set is the authority (plurimath#649); the hand table covers
-    # the runtimes without rhoella data (Opal / no rhoella-cldr).
+    # runtimes without rhoella data (no rhoella-cldr).
     def supported_locale(locale)
       return :en unless locale.is_a?(String) || locale.is_a?(Symbol)
 

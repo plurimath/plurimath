@@ -1,0 +1,131 @@
+# frozen_string_literal: true
+
+require "moxml"
+
+module Plurimath
+  # Plurimath's XML layer is Moxml directly: the serializers build their
+  # MathML and OMML trees as Moxml elements in one Moxml context, and the
+  # XML implementation is Moxml's own adapter choice (Moxml.configure).
+  module Xml
+    XML_ENTITIES = %w[amp lt gt quot apos].freeze
+    INDENT_SENTINEL = "\uE000"
+
+    module_function
+
+    # Moxml expands only the XML built-in entities; MathML, OMML and the
+    # embedded UnitsML XML also use named HTML entities (&nbsp;, &micro;).
+    # Rewrite those as numeric character references before parsing.
+    def expand_entities(xml)
+      xml.gsub(/&([A-Za-z][A-Za-z0-9]+);/) do |reference|
+        name = Regexp.last_match(1)
+        next reference if XML_ENTITIES.include?(name)
+
+        decoded = Utility.html_entity_to_unicode(reference)
+        next reference if decoded == reference
+
+        decoded.codepoints.map { |code| "&#x#{code.to_s(16)};" }.join
+      end
+    end
+
+    def context
+      @context ||= Moxml.new
+    end
+
+    def document
+      @document ||= context.create_document
+    end
+
+    # A tree is built detached and declares its prefixes on the root, so a
+    # prefixed element it creates is out of namespace scope until the tree
+    # is assembled. Moxml reads only the local name in that state; remember
+    # the name the serializer built instead.
+    def qualified_names
+      @qualified_names ||= ObjectSpace::WeakMap.new
+    end
+
+    def remember_name(node, name)
+      qualified_names[node] = name
+      node
+    end
+
+    def remembered_name(node)
+      qualified_names[node]
+    end
+
+    # Serializes an element (or an array of elements) as the serializers
+    # expect: two-space indentation, self-closed empty elements, and a
+    # trailing newline.
+    def dump(data, indent: nil)
+      list = data.is_a?(Array) ? data.flatten : [data]
+      list.map { |node| dump_node(node, indent) }.join
+    end
+
+    def dump_node(node, indent)
+      element = node.is_a?(Plurimath::XmlNode) ? node.node : node
+      width = indent || 2
+      if mixed_content?(element)
+        ox_indented_xml(element, width)
+      else
+        "#{element.to_xml(indent: width, expand_empty: false)}\n"
+      end
+    end
+
+    # Whether the subtree holds an element with both text and element
+    # children (the embedded UnitsML markup has one).
+    def mixed_content?(element)
+      text = false
+      element_child = false
+      element.children.each do |child|
+        if child.is_a?(Moxml::Element)
+          element_child = true
+          return true if mixed_content?(child)
+        elsif child.node_type == :text
+          text = true
+        end
+      end
+      text && element_child
+    end
+
+    # Ox indented element children even inside a mixed-content element;
+    # Moxml leaves such a subtree inline. Add the whitespace Ox wrote
+    # around element children temporarily, serialize, and restore.
+    # A trailing empty text child (a suppressed table divider) also
+    # suppresses Ox's newline before the closing tag; a sentinel keeps
+    # Moxml in inline mode for that element.
+
+    def ox_indented_xml(element, width)
+      inserted = []
+      insert_indent(element, 0, width, inserted)
+      xml = element.to_xml(indent: width, expand_empty: false)
+      "#{xml.delete(INDENT_SENTINEL)}\n"
+    ensure
+      inserted.each(&:remove)
+    end
+
+    def insert_indent(element, depth, width, inserted)
+      children = element.children.to_a
+      pad = " " * (width * (depth + 1))
+      element_children = children.grep(Moxml::Element)
+      element_children.each do |child|
+        marker = element.document.create_text("\n#{pad}")
+        child.add_previous_sibling(marker)
+        inserted << marker
+        insert_indent(child, depth + 1, width, inserted)
+      end
+      if element_children.any? && empty_text?(children.last)
+        sentinel = element.document.create_text(INDENT_SENTINEL)
+        element.add_child(sentinel)
+        inserted << sentinel
+      end
+      return unless children.last.is_a?(Moxml::Element)
+
+      marker = element.document.create_text("\n#{' ' * (width * depth)}")
+      element.add_child(marker)
+      inserted << marker
+    end
+
+    def empty_text?(node)
+      node.respond_to?(:node_type) && node.node_type == :text && node.text.empty?
+    end
+  end
+end

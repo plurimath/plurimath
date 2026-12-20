@@ -32,7 +32,7 @@ module Plurimath
           def to_mathml_without_math_tag(intent, **)
             table_tag = super
             set_table_intent(table_tag) if intent
-            table_tag.attributes["intent"] = intent_names[:equations] if intent
+            table_tag["intent"] = intent_names[:equations] if intent
             table_tag
           end
 

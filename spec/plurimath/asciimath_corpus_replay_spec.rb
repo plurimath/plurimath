@@ -26,7 +26,7 @@ module AsciimathCorpusReplaySpecRuns
   end
 
   def run_script(*args)
-    out, status = Open3.capture2e({ "PLURIMATH_OGA" => nil }, Gem.ruby, SCRIPT, *args)
+    out, status = Open3.capture2e(Gem.ruby, SCRIPT, *args)
     [out, status.exitstatus]
   end
 

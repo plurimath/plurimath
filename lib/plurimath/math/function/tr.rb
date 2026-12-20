@@ -28,7 +28,7 @@ module Plurimath
         def to_mathml_without_math_tag(intent, options:)
           first_value = remove_hline(cloned_objects.parameter_one)
           XmlHelper.update_nodes(
-            XmlHelper.ox_element("mtr"),
+            XmlHelper.xml_element("mtr"),
             first_value.filter_map do |obj|
               obj&.to_mathml_without_math_tag(intent, options: options)
             end,
@@ -58,7 +58,7 @@ module Plurimath
           if parameter_one.count.eql?(1)
             omml_content
           else
-            mr = XmlHelper.ox_element("mr", namespace: "m")
+            mr = XmlHelper.xml_element("mr", namespace: "m")
             XmlHelper.update_nodes(
               mr,
               omml_content,

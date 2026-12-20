@@ -306,8 +306,8 @@ module Plurimath
       end
 
       def empty_tag(wrapper_tag = nil)
-        r_tag = ox_element("r", namespace: "m")
-        r_tag << (ox_element("t", namespace: "m") << "&#8203;")
+        r_tag = xml_element("r", namespace: "m")
+        r_tag << (xml_element("t", namespace: "m") << "&#8203;")
         return r_tag unless wrapper_tag
 
         wrapper_tag << r_tag
@@ -315,7 +315,7 @@ module Plurimath
 
       def omml_parameter(field, display_style, tag_name:, options:,
 namespace: "m")
-        tag = ox_element(tag_name, namespace: namespace)
+        tag = xml_element(tag_name, namespace: namespace)
         return empty_tag(tag) unless field
 
         field_value = if field.is_a?(Array)
@@ -333,17 +333,17 @@ namespace: "m")
       end
 
       def r_element(string, rpr_tag: true)
-        r_tag = ox_element("r", namespace: "m")
+        r_tag = xml_element("r", namespace: "m")
         if rpr_tag
-          r_tag << (ox_element("rPr", namespace: "m") << msty_tag_with_attrs)
+          r_tag << (xml_element("rPr", namespace: "m") << msty_tag_with_attrs)
         end
-        r_tag << (ox_element("t", namespace: "m") << string)
+        r_tag << (xml_element("t", namespace: "m") << string)
         Array(r_tag)
       end
 
       def msty_tag_with_attrs
         attrs = { "m:val": "p" }
-        ox_element("sty", namespace: "m", attributes: attrs)
+        xml_element("sty", namespace: "m", attributes: attrs)
       end
 
       def extractable?
@@ -384,7 +384,7 @@ namespace: "m")
       end
 
       def dump_mathml(field, intent = false, options:)
-        dump_ox_nodes(field.mathml_nodes(intent, options: options)).gsub(
+        dump_xml_nodes(field.mathml_nodes(intent, options: options)).gsub(
           /\n\s*/, ""
         )
       end
@@ -392,7 +392,7 @@ namespace: "m")
       def dump_omml(field, display_style, options:)
         return if field.nil?
 
-        dump_ox_nodes(field.omml_nodes(display_style, options: options)).gsub(
+        dump_xml_nodes(field.omml_nodes(display_style, options: options)).gsub(
           /\n\s*/, ""
         )
       end
@@ -423,7 +423,7 @@ namespace: "m")
         super
       end
 
-      def dump_ox_nodes(nodes)
+      def dump_xml_nodes(nodes)
         return dump_nodes(nodes) unless nodes.is_a?(Array)
 
         nodes.flatten.map { |node| dump_nodes(node) }.join
@@ -431,7 +431,7 @@ namespace: "m")
 
       def dump_nodes(nodes, indent: nil)
         replacable_values(
-          Plurimath.xml_engine.dump(nodes, indent: indent),
+          Plurimath::Xml.dump(nodes, indent: indent),
         )
       end
 
@@ -533,8 +533,8 @@ namespace: "m")
         end
       end
 
-      def ox_element(node, attributes: [], namespace: "")
-        XmlHelper.ox_element(
+      def xml_element(node, attributes: [], namespace: "")
+        XmlHelper.xml_element(
           node,
           attributes: attributes,
           namespace: namespace,
@@ -681,11 +681,11 @@ namespace: "m")
         field.class_name == "symbol" ? field.value : Utility.hexcode_in_input(field)
       end
 
-      def wrap_mrow(xml_engine_node, intent)
-        return xml_engine_node if xml_engine_node.name == "mrow"
-        return xml_engine_node unless intent
+      def wrap_mrow(node, intent)
+        return node if node.name == "mrow"
+        return node unless intent
 
-        ox_element("mrow") << xml_engine_node
+        xml_element("mrow") << node
       end
 
       def intentify(tag, intent, func_name:, intent_name: nil, options: {})
@@ -719,17 +719,18 @@ namespace: "m")
           when "mover" then tag.name = "msup"
           end
         elsif options_array.include?("upper_limit_as_super_script") && tag.nodes[1].name == "mrow"
+          children = tag.nodes
           tag = XmlHelper.update_nodes(
-            ox_element("munder"),
+            xml_element("munder"),
             [
               XmlHelper.update_nodes(
-                ox_element("msup"),
+                xml_element("msup"),
                 [
-                  tag.nodes[0],
-                  tag.nodes[2],
+                  children[0],
+                  children[2],
                 ],
               ),
-              tag.nodes[1],
+              children[1],
             ],
           )
         end
@@ -768,10 +769,7 @@ namespace: "m")
       def change_power_base_values(tag)
         return unless ["munderover", "msubsup"].include?(tag.name)
 
-        Plurimath.xml_engine.replace_nodes(
-          tag,
-          [tag.nodes[0], tag.nodes[2], tag.nodes[1]],
-        )
+        tag.replace_nodes([tag.nodes[0], tag.nodes[2], tag.nodes[1]])
       end
 
       def set_place_holder(node, type:)
@@ -782,11 +780,11 @@ namespace: "m")
                   node.name = node.name == "msub" ? "msubsup" : "munderover"
                   node.nodes.insert(2, mo_tag("&#x2b1a;"))
                 end
-        Plurimath.xml_engine.replace_nodes(node, nodes)
+        node.replace_nodes(nodes)
       end
 
       def mo_tag(str)
-        ox_element("mo") << str
+        xml_element("mo") << str
       end
 
       # HTML for the base of a script: italic, except an upright (FontStyle::Normal)

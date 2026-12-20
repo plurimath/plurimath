@@ -60,7 +60,7 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          first_value = ox_element("mo")
+          first_value = xml_element("mo")
           first_value << invert_unicode_symbols.to_s unless hide_function_name
           return first_value unless any_value_exist?
 
@@ -79,7 +79,7 @@ module Plurimath
                                      intent)
           end
 
-          mrow = ox_element("mrow")
+          mrow = xml_element("mrow")
           XmlHelper.update_nodes(
             mrow,
             [
@@ -102,7 +102,7 @@ module Plurimath
         def to_omml_without_math_tag(display_style, options:)
           return r_element("&#x220f;", rpr_tag: false) unless any_value_exist?
 
-          nary = XmlHelper.ox_element("nary", namespace: "m")
+          nary = XmlHelper.xml_element("nary", namespace: "m")
           XmlHelper.update_nodes(nary,
                                nary_values(display_style, options: options))
           [nary]
@@ -185,7 +185,7 @@ module Plurimath
                      else
                        parameter_one ? "under" : "over"
                      end
-          ox_element("m#{tag_name}")
+          xml_element("m#{tag_name}")
         end
 
         def ternary_intentify(tag, intent)

@@ -37,7 +37,7 @@ module Plurimath
       end
 
       def to_mathml_without_math_tag(_, options:)
-        return XmlHelper.ox_element("mn") << value.to_s unless number_formatter(options)
+        return XmlHelper.xml_element("mn") << value.to_s unless number_formatter(options)
 
         Formatter::Numbers::MathmlRenderer.render(format_value_with_options(options))
       end
@@ -60,7 +60,7 @@ module Plurimath
 
       def to_omml_without_math_tag(_, options:)
         unless number_formatter(options)
-          return [XmlHelper.ox_element("t", namespace: "m") << value.to_s]
+          return [XmlHelper.xml_element("t", namespace: "m") << value.to_s]
         end
 
         [Formatter::Numbers::OmmlRenderer.render(format_value_with_options(options))]
@@ -78,7 +78,7 @@ module Plurimath
 
       def insert_t_tag(_, options:)
         [
-          XmlHelper.ox_element("r", namespace: "m") << t_tag(options: options),
+          XmlHelper.xml_element("r", namespace: "m") << t_tag(options: options),
         ]
       end
 
@@ -87,7 +87,7 @@ module Plurimath
       end
 
       def t_tag(options:)
-        XmlHelper.ox_element("t",
+        XmlHelper.xml_element("t",
                            namespace: "m") << formatted_value(options)
       end
 

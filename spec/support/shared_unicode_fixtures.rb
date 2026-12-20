@@ -4,11 +4,7 @@ require_relative "shared_model_recipes"
 require "yaml"
 
 module SharedUnicodeFixtures
-  ROOT = if RUBY_ENGINE == "opal"
-           File.expand_path("submodules/plurimath-testsuite")
-         else
-           File.expand_path("../../submodules/plurimath-testsuite", __dir__)
-         end
+  ROOT = File.expand_path("../../submodules/plurimath-testsuite", __dir__)
   BOUNDARIES = {
     "raw" => { "class" => "UnicodeMath::Parse", "input" => "unicode_encode_entities", "output" => "post_processing" },
     "model" => { "class" => "UnicodeMath::Parser", "input" => "remove_prefix", "output" => "identity" },
@@ -20,7 +16,7 @@ module SharedUnicodeFixtures
   def document
     @document ||= begin
       text = File.read(File.join(ROOT, "fixtures/unicode-expectations.yaml"))
-      data = RUBY_ENGINE == "opal" ? YAML.load(text) : YAML.safe_load(text) # rubocop:disable Security/YAMLLoad
+      data = YAML.safe_load(text)
       unless data.is_a?(Hash) && data["schema"] == "plurimath-fixtures/unicode-expectations/1" &&
           data["boundaries"] == BOUNDARIES && data["cases"].is_a?(Array) && data["cases"].length == 675
         raise Error, "invalid shared Unicode expectations"

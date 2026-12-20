@@ -9,7 +9,7 @@ module Plurimath
         def to_latex(**); end
 
         def to_mathml_without_math_tag(_intent, **)
-          ox_element("msline")
+          xml_element("msline")
         end
 
         def to_omml_without_math_tag(display_style, **); end

@@ -19,9 +19,9 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          second_value = XmlHelper.ox_element("mo") << ".."
+          second_value = XmlHelper.xml_element("mo") << ".."
           XmlHelper.update_nodes(
-            XmlHelper.ox_element("mover", attributes: { accent: "true" }),
+            XmlHelper.xml_element("mover", attributes: { accent: "true" }),
             mathml_value(intent, options: options) << second_value,
           )
         end

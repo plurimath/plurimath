@@ -28,8 +28,8 @@ module Plurimath
         # --- end catalog documentation ---
 
         def to_mathml_without_math_tag(intent, options:)
-          table = ox_element("mtable")
-          mlabeledtr = ox_element(class_name)
+          table = xml_element("mtable")
+          mlabeledtr = xml_element(class_name)
           labeledtr_td(mlabeledtr,
                        parameter_two.to_mathml_without_math_tag(intent,
                                                                 options: options))
@@ -46,7 +46,7 @@ module Plurimath
         protected
 
         def labeledtr_td(tr, value)
-          tr << (ox_element("mtd") << value)
+          tr << (xml_element("mtd") << value)
         end
       end
     end

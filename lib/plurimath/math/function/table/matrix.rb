@@ -31,7 +31,7 @@ module Plurimath
 
           def to_mathml_without_math_tag(intent, options:)
             table_tag = XmlHelper.update_nodes(
-              ox_element("mtable", attributes: table_attribute),
+              xml_element("mtable", attributes: table_attribute),
               value&.map do |object|
                 object&.to_mathml_without_math_tag(intent, options: options)
               end,
@@ -39,7 +39,7 @@ module Plurimath
             return table_tag if table_tag_only?
 
             XmlHelper.update_nodes(
-              ox_element("mrow"),
+              xml_element("mrow"),
               [mo_tag(open_paren), table_tag, mo_tag(close_paren)],
             )
           end
@@ -54,7 +54,7 @@ module Plurimath
           protected
 
           def mo_tag(paren)
-            (ox_element("mo") << paren) unless validate_paren(paren)
+            (xml_element("mo") << paren) unless validate_paren(paren)
           end
 
           def table_tag_only?

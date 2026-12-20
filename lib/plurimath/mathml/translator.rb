@@ -296,7 +296,7 @@ module Plurimath
 
       # MathML element: <mi> - identifier
       def mi_to_symbol(mi)
-        value = text_value(mi.value)
+        value = mixed_text(mi)
         return nil if value.nil? || (value.respond_to?(:empty?) && value.empty?)
 
         apply_font_style(mi, mathml_symbol(value))
@@ -304,7 +304,7 @@ module Plurimath
 
       # MathML element: <mo> - operator
       def mo_to_symbol(mo)
-        value = text_value(mo.value)
+        value = mixed_text(mo)
         # Handle linebreak="newline" attribute - creates a Linebreak wrapper
         if mo.linebreak == "newline"
           attributes = {}
@@ -342,14 +342,14 @@ module Plurimath
 
       # MathML element: <mn> - number
       def mn_to_number(mn)
-        value = text_value(mn.value) || ""
+        value = mixed_text(mn) || ""
         Plurimath::Math::Number.new(value)
       end
 
       # MathML element: <mtext> - text
       def mtext_to_text(mtext)
         text_obj = Plurimath::Math::Function::Text.new
-        text_obj.value = text_value(mtext.value)
+        text_obj.value = mixed_text(mtext)
         text_obj
       end
 

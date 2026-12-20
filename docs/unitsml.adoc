@@ -405,8 +405,8 @@ Shared testsuite at `a795cb133a4e45f869fc4cae1180f09a6035d1a3` (the `submodules/
 |===
 // END GENERATED conformance
 
-* `spec/conformance/shared_corpus_spec.rb` replays the `corpus/` cases above
-  with the Ox engine, comparing each target byte for byte.
+* `spec/conformance/shared_corpus_spec.rb` replays the `corpus/` cases above,
+  comparing each target byte for byte.
 * `spec/conformance/stage_roundtrips_spec.rb` replays the roundtrip cases.
 * The unitsml gem has its own specs for the unit notation and the UnitsML
   XML.

@@ -25,7 +25,7 @@ module Plurimath
                                 paren_node("&#x2308;"))
           end
           first_value = first_value << paren_node("&#x2309;") unless close_paren
-          XmlHelper.update_nodes(ox_element("mrow"), first_value)
+          XmlHelper.update_nodes(xml_element("mrow"), first_value)
         end
 
         def to_omml_without_math_tag(display_style, options:)
@@ -64,7 +64,7 @@ module Plurimath
         end
 
         def paren_node(value)
-          ox_element("mo") << value
+          xml_element("mo") << value
         end
       end
     end

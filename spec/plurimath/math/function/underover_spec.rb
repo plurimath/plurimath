@@ -31,7 +31,7 @@ RSpec.describe Plurimath::Math::Function::Underover do
 
   describe ".to_mathml" do
     subject(:formula) do
-      Plurimath.xml_engine.dump(
+      Plurimath::Xml.dump(
         described_class.new(first_value, second_value, third_value)
           .to_mathml_without_math_tag(false, options: {}),
         indent: 2,

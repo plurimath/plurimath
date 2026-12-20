@@ -26,7 +26,7 @@ module Plurimath
 
           td_attribute = parameter_two if parameter_two&.any?
           XmlHelper.update_nodes(
-            ox_element("mtd", attributes: td_attribute),
+            xml_element("mtd", attributes: td_attribute),
             parameter_one.map do |object|
               object&.to_mathml_without_math_tag(intent, options: options)
             end,
@@ -47,7 +47,7 @@ module Plurimath
         end
 
         def to_omml_without_math_tag(display_style, options:)
-          me = XmlHelper.ox_element("e", namespace: "m")
+          me = XmlHelper.xml_element("e", namespace: "m")
           return [me] if parameter_one && parameter_one.empty?
 
           XmlHelper.update_nodes(me,
@@ -81,7 +81,6 @@ display_style:, options:)
           Td.include(DisplayTreeMethods) unless Td < DisplayTreeMethods
           super
         end
-
 
         def to_unicodemath_math_zone(spacing, last = false, _, options:)
           Td.include(DisplayTreeMethods) unless Td < DisplayTreeMethods

@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe "Presentation profile layout", engine_loop: :always do
+RSpec.describe "Presentation profile layout" do
   let(:profile_class) { Plurimath::PresentationProfile }
   let(:math) { Plurimath::Math }
   let(:function) { Plurimath::Math::Function }
@@ -16,7 +16,7 @@ RSpec.describe "Presentation profile layout", engine_loop: :always do
   end
 
   def xml(source)
-    Nokogiri::XML(source) { |config| config.strict }
+    Moxml.new.parse(source)
   end
 
   def nodes(source, name)
@@ -28,9 +28,7 @@ RSpec.describe "Presentation profile layout", engine_loop: :always do
   end
 
   def limit_value(source)
-    nodes(source, "limLoc").first&.attribute_with_ns(
-      "val", "http://schemas.openxmlformats.org/officeDocument/2006/math"
-    )&.value
+    nodes(source, "limLoc").first&.[]("m:val")
   end
 
   it "uses all four character classes only after semantic declarations" do
@@ -41,7 +39,7 @@ RSpec.describe "Presentation profile layout", engine_loop: :always do
     expect(nodes(output, "mi").map { |node| node["mathvariant"] }).to eq(
       %w[normal italic normal normal italic],
     )
-    expect(nodes(value.to_omml(profile: selected), "sty").map { |node| node.attributes.values.first.value }).to eq(
+    expect(nodes(value.to_omml(profile: selected), "sty").map { |node| node.attributes.first.value }).to eq(
       %w[p i p p p],
     )
   end
@@ -70,7 +68,7 @@ RSpec.describe "Presentation profile layout", engine_loop: :always do
       end
       properties = nodes(value.to_omml(profile: selected), "fPr").first
       expect(properties.element_children.map { |node| node.name }).to eq(%w[type ctrlPr])
-      expect(properties.element_children.first.attributes.values.first.value).to eq(type)
+      expect(properties.element_children.first.attributes.first.value).to eq(type)
       expect([value.to_json, value.to_mathml, value.to_omml]).to eq(before)
     end
   end
@@ -138,7 +136,7 @@ RSpec.describe "Presentation profile layout", engine_loop: :always do
     expect(nodes(value.to_mathml(profile: selected), "mo").map(&:text)).to include("Σ")
     omml = value.to_omml(profile: selected)
     expect(nodes(omml, "t").map(&:text)).to include("sen")
-    expect(nodes(omml, "chr").first.attributes.values.first.value).to eq("Σ")
+    expect(nodes(omml, "chr").first.attributes.first.value).to eq("Σ")
     expect(value.to_json).to eq(before)
   end
 
@@ -165,7 +163,7 @@ RSpec.describe "Presentation profile layout", engine_loop: :always do
     document = xml(selected.to_omml_math_properties)
     expect(document.root.name).to eq("mathPr")
     expect(document.root.element_children.map(&:name)).to eq(%w[intLim naryLim])
-    expect(document.root.element_children.map { |node| node.attributes.values.first.value }).to eq(%w[undOvr subSup])
+    expect(document.root.element_children.map { |node| node.attributes.first.value }).to eq(%w[undOvr subSup])
     expect(nodes(formula(symbol("x")).to_omml(profile: selected), "mathPr")).to be_empty
   end
 
@@ -177,7 +175,7 @@ RSpec.describe "Presentation profile layout", engine_loop: :always do
     expect(output.scan('<math ').length).to eq(2)
     # A split render returns sibling documents; parse each line independently.
     expect(output).to include('bevelled="true"', 'mathvariant="normal"')
-    expect(nodes(value.to_omml(profile: selected, split_on_linebreak: true), "type").first.attributes.values.first.value).to eq("skw")
+    expect(nodes(value.to_omml(profile: selected, split_on_linebreak: true), "type").first.attributes.first.value).to eq("skw")
   end
 
   it "copies and freezes caller settings" do

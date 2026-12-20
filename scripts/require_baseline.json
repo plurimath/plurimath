@@ -1,42 +1,20 @@
 {
-  "engines": {
-    "oga": {
-      "autoload": {
-        "pending_after_require": 36
-      },
-      "first_use": {
-        "allocated_objects": 1934195,
-        "plurimath_lib_files": 57,
-        "rss_growth_kb": 128772,
-        "wall_ms": 933.6
-      },
-      "require": {
-        "allocated_objects": 20637,
-        "loaded_features": 62,
-        "plurimath_lib_files": 4,
-        "rss_growth_kb": 3720,
-        "wall_ms": 49.7
-      }
-    },
-    "ox": {
-      "autoload": {
-        "pending_after_require": 33
-      },
-      "first_use": {
-        "allocated_objects": 1933130,
-        "plurimath_lib_files": 55,
-        "rss_growth_kb": 133864,
-        "wall_ms": 917.8
-      },
-      "require": {
-        "allocated_objects": 2412,
-        "loaded_features": 23,
-        "plurimath_lib_files": 4,
-        "rss_growth_kb": 592,
-        "wall_ms": 24.8
-      }
-    }
+  "schema": "plurimath-perf/require-baseline/2",
+  "source": "counts, allocated objects and RSS growth: measure_require.rb on the Moxml-only XML layer (Ox, Oga and Nokogiri removed), Ruby 4.0.7, moxml 0.6.57, leptris 1.10.5.0; wall times are local measurements and are only an upper bound here — the gate re-measures on ubuntu-22.04 with Ruby 4.0.1",
+  "autoload": {
+    "pending_after_require": 32
   },
-  "schema": "plurimath-perf/require-baseline/1",
-  "source": "counts: measure_require.rb on main at 85fd8deb with #555 (feat/541-e2 at 0b492508) merged; wall times: performance run 42176576146 (push to main at c511801b), ubuntu-22.04, Ruby 4.0.1, median of 5 cold processes; require feature ceilings reduced by the 50 deferred parser/entity files, measured on parent b0a695cb and this change with Ruby 4.0.1, parsanol 1.5.9, leptris 1.9.429.0; other baselines retained; allocated objects and RSS growth: performance run 45982307861 (push to main at 2b0c2a86), ubuntu-22.04, Ruby 4.0.1, median of 5 cold processes; first-use own lib files and pending autoloads after require: tightened to main at 9c64e27d, identical in performance runs 45995660887, 45995720069 and 45997433025"
+  "first_use": {
+    "allocated_objects": 1529303,
+    "plurimath_lib_files": 56,
+    "rss_growth_kb": 156720,
+    "wall_ms": 25806.8
+  },
+  "require": {
+    "allocated_objects": 327,
+    "loaded_features": 1,
+    "plurimath_lib_files": 1,
+    "rss_growth_kb": 16,
+    "wall_ms": 25.3
+  }
 }

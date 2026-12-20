@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 # Internal staging probe, not a public component loader. Each scenario runs in
-# a cold process with the selected XML engine. JSON records loaded files and
-# pending entrypoints so later extraction PRs can compare the same operations.
+# a cold process. JSON records loaded files and pending entrypoints so later
+# extraction PRs can compare the same operations.
 # Usage: bundle exec ruby scripts/measure_optional_stages.rb
-#          [--engine ox|oga] [--scenario NAME] [--output FILE]
+#          [--scenario NAME] [--output FILE]
 # Exit: 0 = boundaries hold; 1 = eager dependency; 2 = usage/child failure.
 require "json"
 require "open3"
@@ -75,11 +75,9 @@ module MeasureOptionalStages
 
   module_function
 
-  def probe(name, engine)
-    env = { "PLURIMATH_OGA" => nil, "PLURIMATH_LEPTRIS" => nil }
-      .merge(MeasureRequire::ENGINES.fetch(engine))
+  def probe(name)
     lib = File.join(ROOT, "lib")
-    out, err, status = Open3.capture3(env, RbConfig.ruby, "-I", lib, "-e", CHILD,
+    out, err, status = Open3.capture3(RbConfig.ruby, "-I", lib, "-e", CHILD,
                                     SCENARIOS.fetch(name), lib, chdir: ROOT)
     raise "#{name} child failed (#{status}): #{err}" unless status.success?
 
@@ -93,19 +91,17 @@ module MeasureOptionalStages
   end
 
   def call(argv)
-    engine = "ox"
     output = nil
     names = SCENARIOS.keys
     OptionParser.new do |opts|
-      opts.on("--engine NAME", %w[ox oga]) { |v| engine = v }
       opts.on("--scenario NAME", SCENARIOS.keys) { |v| names = [v] }
       opts.on("--output FILE") { |v| output = v }
     end.parse!(argv)
     raise OptionParser::InvalidArgument, argv.join(" ") unless argv.empty?
 
-    scenarios = names.to_h { |name| [name, probe(name, engine)] }
+    scenarios = names.to_h { |name| [name, probe(name)] }
     report = MeasureRequire.deep_sort(
-      schema: "plurimath-perf/optional-stages/1", engine: engine,
+      schema: "plurimath-perf/optional-stages/1",
       source: MeasureRequire.source_identity, ruby: RUBY_DESCRIPTION,
       scenarios: scenarios,
     )

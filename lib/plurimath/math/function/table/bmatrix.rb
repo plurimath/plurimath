@@ -23,7 +23,7 @@ module Plurimath
           end
 
           def to_mathml_without_math_tag(intent, options:)
-            table_tag = ox_element("mtable", attributes: table_attribute)
+            table_tag = xml_element("mtable", attributes: table_attribute)
             if intent
               table_tag["intent"] =
                 ":matrix(#{value.length},#{td_count})"
@@ -35,7 +35,7 @@ module Plurimath
               end,
             )
             XmlHelper.update_nodes(
-              ox_element("mrow", attributes: intent_attr(intent)),
+              xml_element("mrow", attributes: intent_attr(intent)),
               [
                 mo_element(mathml_parenthesis(open_paren, intent,
                                               options: options)),

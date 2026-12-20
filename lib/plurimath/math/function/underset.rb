@@ -33,7 +33,7 @@ module Plurimath
             validate_mathml_fields(parameter_two, intent, options: options),
             validate_mathml_fields(parameter_one, intent, options: options),
           ]
-          XmlHelper.update_nodes(ox_element("munder", attributes: self.options),
+          XmlHelper.update_nodes(xml_element("munder", attributes: self.options),
                                value_array)
         end
 
@@ -48,8 +48,8 @@ module Plurimath
             return group_chr(display_style, options: options)
           end
 
-          limlow   = XmlHelper.ox_element("limLow", namespace: "m")
-          limlowpr = XmlHelper.ox_element("limLowPr", namespace: "m")
+          limlow   = XmlHelper.xml_element("limLow", namespace: "m")
+          limlowpr = XmlHelper.xml_element("limLowPr", namespace: "m")
           limlowpr << XmlHelper.pr_element("ctrl", true, namespace: "m")
           XmlHelper.update_nodes(
             limlow,
@@ -65,12 +65,12 @@ module Plurimath
         end
 
         def group_chr(display_style, options:)
-          groupchr = XmlHelper.ox_element("groupChr", namespace: "m")
-          groupchrpr = XmlHelper.ox_element("groupChrPr", namespace: "m")
-          chr = XmlHelper.ox_element("chr", namespace: "m",
-                                            attributes: { "m:val" => "_" })
-          pos = XmlHelper.ox_element("pos", namespace: "m",
-                                            attributes: { "m:val" => "bot" })
+          groupchr = XmlHelper.xml_element("groupChr", namespace: "m")
+          groupchrpr = XmlHelper.xml_element("groupChrPr", namespace: "m")
+          chr = XmlHelper.xml_element("chr", namespace: "m",
+                                             attributes: { "m:val" => "_" })
+          pos = XmlHelper.xml_element("pos", namespace: "m",
+                                             attributes: { "m:val" => "bot" })
           groupchrpr << chr
           groupchrpr << pos
           XmlHelper.update_nodes(

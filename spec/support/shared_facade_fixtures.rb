@@ -4,11 +4,7 @@ require "yaml"
 require_relative "shared_renderer_fixtures"
 
 module SharedFacadeFixtures
-  ROOT = if RUBY_ENGINE == "opal"
-           File.expand_path("submodules/plurimath-testsuite")
-         else
-           File.expand_path("../../submodules/plurimath-testsuite", __dir__)
-         end
+  ROOT = File.expand_path("../../submodules/plurimath-testsuite", __dir__)
   METHODS = %w[localized_number number_symbols_reader formatted_number].freeze
   PROJECTIONS = %w[value base integer_part fraction_part decimal_separator digits_string base_notation prefix to_s].freeze
   STEP_FIELDS = {
@@ -28,7 +24,7 @@ module SharedFacadeFixtures
   def rows
     @rows ||= begin
       text = File.read(File.join(ROOT, "fixtures/facade-expectations.yaml"))
-      data = RUBY_ENGINE == "opal" ? YAML.load(text) : YAML.safe_load(text) # rubocop:disable Security/YAMLLoad
+      data = YAML.safe_load(text)
       raise Error, "unsupported facade schema" unless data.is_a?(Hash) && data["schema"] == "plurimath-fixtures/facade-expectations/1"
 
       cases = data.fetch("cases")

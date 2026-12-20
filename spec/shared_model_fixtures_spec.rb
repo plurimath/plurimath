@@ -30,26 +30,24 @@ RSpec.describe SharedModelFixtures do
     expect(shared_number.value.first.value).to eq("0x7F800000")
   end
 
-  unless RUBY_ENGINE == "opal"
-    it "does not share mutable input strings with cached YAML" do
-      original = described_class.input("mathml/tokens", "mathml-tokens-027")
-      original.replace("changed")
+  it "does not share mutable input strings with cached YAML" do
+    original = described_class.input("mathml/tokens", "mathml-tokens-027")
+    original.replace("changed")
 
-      expect(described_class.input("mathml/tokens", "mathml-tokens-027")).to eq(input)
-    end
+    expect(described_class.input("mathml/tokens", "mathml-tokens-027")).to eq(input)
+  end
 
-    it "does not share mutable strings with cached YAML" do
-      original = shared_number
-      original.value.first.value.replace("changed")
+  it "does not share mutable strings with cached YAML" do
+    original = shared_number
+    original.value.first.value.replace("changed")
 
-      expect(shared_number.value.first.value).to eq("0x7F800000")
-    end
+    expect(shared_number.value.first.value).to eq("0x7F800000")
+  end
 
-    it "resolves native fixtures independently of the current directory" do
-      Dir.chdir(__dir__) do
-        expect(described_class.load_payload("mathml/tokens").fetch("input_format"))
-          .to eq("mathml")
-      end
+  it "resolves native fixtures independently of the current directory" do
+    Dir.chdir(__dir__) do
+      expect(described_class.load_payload("mathml/tokens").fetch("input_format"))
+        .to eq("mathml")
     end
   end
 

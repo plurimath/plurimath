@@ -31,7 +31,7 @@ module Plurimath
 
       def apply(node, format, spacing: true)
         return node if @symbols.empty? && @spacing.empty? &&
-                       @binary_spacing.empty? && !@function_spacing
+          @binary_spacing.empty? && !@function_spacing
         return node unless node.respond_to?(:nodes)
 
         apply_token(node, format)
@@ -56,7 +56,7 @@ module Plurimath
         token = format == :mathml ? %w[mi mo].include?(node.name) : node.name == "m:t"
         if token && node.nodes.all? { |child| child.is_a?(String) }
           name = Utility.html_entity_to_unicode(node.nodes.join)
-          Plurimath.xml_engine.replace_nodes(node, @symbols[name]) if @symbols.key?(name)
+          node.replace_nodes(@symbols[name]) if @symbols.key?(name)
           if format == :mathml && node.name == "mo"
             @spacing.fetch(name, {}).each do |attribute, width|
               node[attribute] = width unless node[attribute]
@@ -82,7 +82,7 @@ module Plurimath
             next unless function_name_token?(child)
             next unless argument_follows?(children[index + 1])
 
-            insertions << index + 1
+            insertions << (index + 1)
           end
           insertions.reverse_each do |index|
             node.insert_in_nodes(index, mathml_thin_space)
@@ -185,14 +185,14 @@ module Plurimath
       end
 
       def mathml_thin_space
-        XmlHelper.ox_element(
+        XmlHelper.xml_element(
           "mo", attributes: { lspace: "0", rspace: "0" }
         ) << THIN_SPACE_ENTITY
       end
 
       def omml_thin_space
-        run = XmlHelper.ox_element("r", namespace: "m")
-        run << (XmlHelper.ox_element("t", namespace: "m") << THIN_SPACE_ENTITY)
+        run = XmlHelper.xml_element("r", namespace: "m")
+        run << (XmlHelper.xml_element("t", namespace: "m") << THIN_SPACE_ENTITY)
         run
       end
 
@@ -226,6 +226,7 @@ module Plurimath
               !replacement.match?(/[&\x00-\x1f\x7f]/)
             raise ArgumentError, "symbols requires nonempty token text without ampersands or control characters"
           end
+
           result[name.to_s.dup.freeze] = replacement.dup.freeze
         end.freeze
       end
@@ -238,6 +239,7 @@ module Plurimath
               widths.values.all? { |width| width.is_a?(String) && width.match?(/\A(?:\d+(?:\.\d+)?|\.\d+)em\z/) }
             raise ArgumentError, "#{option} requires lspace/rspace lengths in em"
           end
+
           result[name.to_s.dup.freeze] = widths.transform_values { |width| width.dup.freeze }.freeze
         end.freeze
       end

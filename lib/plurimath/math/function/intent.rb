@@ -27,7 +27,7 @@ module Plurimath
         def to_mathml_without_math_tag(intent, options:)
           first_value = parameter_one.to_mathml_without_math_tag(intent,
                                                                  options: options)
-          first_value.attributes["intent"] = encoded_intent(first_value)
+          first_value["intent"] = encoded_intent(first_value)
           first_value
         end
 

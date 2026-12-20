@@ -51,11 +51,11 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          base_element = (XmlHelper.ox_element("mo") << invert_unicode_symbols.to_s)
+          base_element = (XmlHelper.xml_element("mo") << invert_unicode_symbols.to_s)
           return base_element unless any_value_exist?
 
           msubsup_tag = options[:presentation_profile]&.layout&.mathml_limits(self, :integral) ||
-            XmlHelper.ox_element("msubsup")
+            XmlHelper.xml_element("msubsup")
           XmlHelper.update_nodes(
             msubsup_tag,
             [
@@ -69,7 +69,7 @@ module Plurimath
           msubsup_tag = masked_tag(msubsup_tag) if self.options&.key?(:mask)
           return msubsup_tag if parameter_three.nil?
 
-          mrow = ox_element("mrow")
+          mrow = xml_element("mrow")
           XmlHelper.update_nodes(
             mrow,
             [
@@ -86,13 +86,13 @@ module Plurimath
 
         def to_omml_without_math_tag(display_style, options:)
           if any_value_exist?
-            nary = XmlHelper.ox_element("nary", namespace: "m")
+            nary = XmlHelper.xml_element("nary", namespace: "m")
             XmlHelper.update_nodes(nary,
                                  nary_array(display_style, options: options))
             [nary]
           else
-            r_tag = XmlHelper.ox_element("r", namespace: "m")
-            t_tag = XmlHelper.ox_element("t", namespace: "m")
+            r_tag = XmlHelper.xml_element("r", namespace: "m")
+            t_tag = XmlHelper.xml_element("t", namespace: "m")
             r_tag << (t_tag << "&#x222b;")
             [r_tag]
           end

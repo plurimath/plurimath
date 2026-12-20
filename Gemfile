@@ -8,7 +8,7 @@ gemspec
 gem "canon"
 gem "fiddle", "~> 1.1"
 gem "latexmath", github: "plurimath/latexmath", ref: "68b13d318f3ebe66b95cbf37eb4c44b5a7a513c1" # KaTeX/real-world round-3 + prefix boundaries (plurimath/latexmath#82, #83)
-gem "leptris" # third XML engine under test (spec_helper runs each example per engine)
+gem "leptris" # the moxml adapter: Moxml prefers leptris when it is installed
 # The logifos render engine (`Formula#render(engine: :logifos)`): MathML to
 # SVG through the logifos native library the caller supplies with
 # library_path: and fonts:. Git-pinned until `logifos` ships to RubyGems;
@@ -16,19 +16,13 @@ gem "leptris" # third XML engine under test (spec_helper runs each example per e
 # keep working. For local dev against an in-progress checkout:
 #   bundle config set --local local.logifos /path/to/logifos-ruby
 gem "logifos", github: "logifos/logifos-ruby", ref: "5a79ddfc85462d1763963a63a827072be9fdb242"
-gem "oga"
-# spec_helper selects the Nokogiri adapter directly.
-gem "nokogiri"
 # gem "omml", github: "plurimath/omml", branch: "main"
-gem "opal-rspec", "~> 1.1.0a"
-gem "ox"
 gem "parsanol", "~> 1.7"
 # The locale-symbol authority for the number formatter (plurimath#641):
 # CLDR 49 via Rhoella.number_symbols, with the hand table as the
-# fallback for runtimes that cannot load rhoella's native binding
-# (Opal) or lack the optional rhoella-cldr data package. Native
-# extensions are intentionally NOT gemspec runtime dependencies so
-# Opal builds and rhoella-less installs keep working.
+# fallback for runtimes that lack the optional rhoella-cldr data package.
+# Native extensions are intentionally NOT gemspec runtime dependencies so
+# rhoella-less installs keep working.
 gem "rhoella", "~> 0.2.2"
 gem "rhoella-cldr", "~> 0.2.2"
 gem "umath", "~> 0.2.5"

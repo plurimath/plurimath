@@ -67,16 +67,12 @@ module Plurimath
     def ensure_documentable_classes_loaded
       return if @documentable_classes_loaded
 
-      # Dir.glob/require need a filesystem; under Opal the trees are build-loaded,
-      # so skip enumeration there rather than crash (mirrors symbols.rb).
-      if RUBY_ENGINE != "opal"
-        # Symbol classes load lazily; eager_load! loads the whole symbol tree
-        # in definition order (bases before subclasses). The function tree
-        # loads its bases first, so glob it directly.
-        Math::Symbols.eager_load!
-        Dir.glob(File.join(__dir__, "math", "function", "**", "*.rb")).each do |file|
-          require file
-        end
+      # Symbol classes load lazily; eager_load! loads the whole symbol tree
+      # in definition order (bases before subclasses). The function tree
+      # loads its bases first, so glob it directly.
+      Math::Symbols.eager_load!
+      Dir.glob(File.join(__dir__, "math", "function", "**", "*.rb")).each do |file|
+        require file
       end
       @documentable_classes_loaded = true
     end

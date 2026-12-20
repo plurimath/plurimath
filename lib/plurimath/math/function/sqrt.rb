@@ -15,16 +15,16 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           XmlHelper.update_nodes(
-            ox_element("msqrt"),
+            xml_element("msqrt"),
             Array(parameter_one&.to_mathml_without_math_tag(intent,
                                                             options: options)),
           )
         end
 
         def to_omml_without_math_tag(display_style, options:)
-          rad_element = XmlHelper.ox_element("rad", namespace: "m")
-          pr_element = XmlHelper.ox_element("radPr", namespace: "m")
-          pr_element << XmlHelper.ox_element(
+          rad_element = XmlHelper.xml_element("rad", namespace: "m")
+          pr_element = XmlHelper.xml_element("radPr", namespace: "m")
+          pr_element << XmlHelper.xml_element(
             "degHide",
             namespace: "m",
             attributes: { "m:val": "on" },
@@ -33,7 +33,7 @@ module Plurimath
             rad_element,
             [
               (pr_element << XmlHelper.pr_element("ctrl", true, namespace: "m")),
-              XmlHelper.ox_element("deg", namespace: "m"),
+              XmlHelper.xml_element("deg", namespace: "m"),
               omml_parameter(parameter_one, display_style, tag_name: "e",
                                                            options: options),
             ],

@@ -26,7 +26,7 @@ module Plurimath
 
           def to_mathml_without_math_tag(intent, options:)
             XmlHelper.update_nodes(
-              XmlHelper.ox_element(
+              XmlHelper.xml_element(
                 "mrow",
                 attributes: { mathvariant: "script" },
               ),

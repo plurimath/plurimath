@@ -13,9 +13,6 @@
 # every target. Nothing here states an expectation by hand: every output,
 # lossless flag and loss comes from running the installed plurimath.
 #
-# The cases run once per XML engine (Ox, then Oga) and the script stops
-# without writing anything when the engines disagree.
-#
 # Usage:
 #
 #   bundle exec ruby scripts/roundtrip_cases.rb --out DIR [--producer FILE]
@@ -26,10 +23,10 @@
 
 require "digest"
 require "fileutils"
+require "moxml"
 require "open3"
 require "yaml"
 require_relative "../lib/plurimath"
-require "plurimath/xml_engine/oga"
 
 # Cross-language uncertainty round-trip cases.
 module RoundtripCases
@@ -45,10 +42,6 @@ module RoundtripCases
               "latex" => :to_latex, "html" => :to_html,
               "openmath" => :to_openmath }.freeze
   LOCALIZED = %w[asciimath unicode].freeze
-  ENGINES = {
-    "ox" => [Plurimath::XmlEngine::OxEngine, :ox],
-    "oga" => [Plurimath::XmlEngine::Oga, :oga],
-  }.freeze
 
   MATRIX = "Round-trip matrix"
   ASCIIMATH = "Marker grammars / AsciiMath"
@@ -358,49 +351,9 @@ module RoundtripCases
       "cases" => entries.map { |entry| row(group, entry) } }
   end
 
-  # The engines whose adapter the loaded lutaml-model offers: 0.8.203
-  # removed its Oga adapter (moxml is the supported XML facade), and a
-  # replay runs on what the bundle can load rather than raising at the pin.
-  def engines
-    ENGINES.keys.select { |name| adapter_supported?(ENGINES.fetch(name).last) }
-  end
-
-  def adapter_supported?(adapter)
-    Plurimath.load_mml
-    Lutaml::Model::AdapterResolver.resolved_adapter_class(:xml, adapter)
-    true
-  rescue ArgumentError
-    false
-  end
-
-  def with_engine(name)
-    engine, adapter = ENGINES.fetch(name)
-    Plurimath.load_mml
-    saved = [Plurimath.xml_engine, Mml::V4::Configuration.adapter]
-    Plurimath.xml_engine = engine
-    Mml::V4::Configuration.adapter = adapter
-    yield
-  ensure
-    Plurimath.xml_engine = saved[0]
-    Mml::V4::Configuration.adapter = saved[1]
-  end
-
-  # The payloads, computed on every engine; raises when they disagree.
+  # The payloads.
   def payloads
-    names = engines
-    runs = names.map do |name|
-      with_engine(name) do
-        GROUPS.map { |group, text, entries| payload(group, text, entries) }
-      end
-    end
-    first = runs.first
-    runs.each_with_index do |run, index|
-      next if run == first
-
-      raise "the #{names[index]} engine writes different payloads " \
-            "from the #{names.first} engine"
-    end
-    first
+    GROUPS.map { |group, text, entries| payload(group, text, entries) }
   end
 
   def git(*command)
@@ -441,15 +394,14 @@ module RoundtripCases
       "inputs" => [],
       "environment" => {
         "ruby" => { "engine" => RUBY_ENGINE, "version" => RUBY_VERSION },
-        "xml_engine" => engines.map { |name| ENGINES.fetch(name).first.name }
-          .join(", "),
+        "xml_engine" => "moxml #{Moxml::VERSION}",
         "lockfile" => lockfile, "dependencies" => dependencies,
         "compiler" => nil, "binding" => nil, "lml" => nil
       },
       "semantic_boundary" => "roundtrip",
       "configuration" => {
         "entry_point" => "Plurimath::Math.parse, Formula#to_<target>",
-        "targets" => TARGETS, "xml_engines" => engines
+        "targets" => TARGETS, "xml_engines" => ["moxml"]
       } }
   end
 

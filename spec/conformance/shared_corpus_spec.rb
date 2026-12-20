@@ -18,8 +18,6 @@ RSpec.describe "shared corpus conformance", :shared_corpus do # rubocop:disable 
     # rubocop:enable RSpec/LeakyLocalVariable
 
     it label do
-      # The shared generator explicitly refuses any canonical engine but Ox.
-      expect(Plurimath.xml_engine.to_s).to eq("Plurimath::XmlEngine::OxEngine")
       if row.fetch(:kind) == :rejection
         aggregate_failures("#{label} / preprocessing and refusal") do
           expect(CorpusGenerator.preprocessed_text(format, kase.fetch("input")))

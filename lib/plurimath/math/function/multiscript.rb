@@ -52,9 +52,9 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          mprescript = ox_element("mprescripts") if parameter_two || parameter_three
+          mprescript = xml_element("mprescripts") if parameter_two || parameter_three
           XmlHelper.update_nodes(
-            ox_element("mmultiscripts"),
+            xml_element("mmultiscripts"),
             [
               parameter_one&.mmultiscript(intent, options: options),
               mprescript,
@@ -65,7 +65,7 @@ module Plurimath
 
         def to_omml_without_math_tag(display_style, options:)
           XmlHelper.update_nodes(
-            ox_element("sPre", namespace: "m"),
+            xml_element("sPre", namespace: "m"),
             [
               # ECMA-376 CT_SPre is a sequence: sPrePr?, sub, sup, e.
               omml_parameter(parameter_two, display_style, tag_name: "sub",

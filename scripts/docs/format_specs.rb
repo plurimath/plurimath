@@ -32,7 +32,6 @@ require "plurimath"
 require "prism"
 require "yaml"
 require "open3"
-require "ox"
 require "tempfile"
 
 module FormatSpecs
@@ -241,10 +240,6 @@ module FormatSpecs
 
   def run(argv)
     options = parse_args(argv)
-    engine = Plurimath.xml_engine.to_s
-    unless engine == "Plurimath::XmlEngine::OxEngine"
-      raise Error, "the examples are written with the Ox engine; #{engine} is selected"
-    end
 
     corpus = Corpus.new(options.fetch(:testsuite), submodule_commit)
     stale = PAGES.keys.reject do |page|
@@ -529,7 +524,7 @@ module FormatSpecs
     writer = PAGES.fetch(page).fetch(:writer)
     rows = WRITTEN_CONSTRUCTS.map do |name, input|
       xml = Plurimath::Math.parse(input, :asciimath).public_send(writer)
-      [name, input, element_names(Ox.parse(xml), page).uniq.join(" ")]
+      [name, input, element_names(Plurimath::Xml.context.parse(xml).root, page).uniq.join(" ")]
     end
     table(%w[Construct AsciiMath Elements], "2,2l,4l", rows)
   end
@@ -537,13 +532,15 @@ module FormatSpecs
   # The element names under +node+ in document order. The outer wrappers,
   # matched by depth, are left out.
   def element_names(node, page, depth = 0)
-    return [] unless node.is_a?(Ox::Element)
-    return [] if page == "omml" && node.name.end_with?("Pr")
+    return [] unless node.is_a?(Moxml::Element)
+
+    name = node.expanded_name
+    return [] if page == "omml" && name.end_with?("Pr")
 
     wrappers = page == "mathml" ? %w[math] : %w[m:oMathPara m:oMath]
-    wrapper = wrappers[depth] == node.name
-    own = wrapper ? [] : [node.name]
-    own + node.nodes.flat_map { |child| element_names(child, page, wrapper ? depth + 1 : wrappers.size) }
+    wrapper = wrappers[depth] == name
+    own = wrapper ? [] : [name]
+    own + node.children.flat_map { |child| element_names(child, page, wrapper ? depth + 1 : wrappers.size) }
   end
 
   # Each unit after a number, written in the four text formats.

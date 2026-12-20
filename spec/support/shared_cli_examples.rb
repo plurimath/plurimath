@@ -3,11 +3,7 @@
 require "yaml"
 
 module SharedCliFixtures
-  ROOT = if RUBY_ENGINE == "opal"
-           File.expand_path("submodules/plurimath-testsuite")
-         else
-           File.expand_path("../../submodules/plurimath-testsuite", __dir__)
-         end
+  ROOT = File.expand_path("../../submodules/plurimath-testsuite", __dir__)
   module_function
 
   def fetch(id)

@@ -115,9 +115,7 @@ RSpec.describe Plurimath::Formatter::Numbers::FormatOptions do
     end
 
     it "rejects junk, boolean, float, and negative count values" do
-      # Non-whole Floats (1.5) are rejected in both MRI and Opal. Whole-valued
-      # Floats (2.0) are NOT listed: under Opal they equal their Integer and
-      # can't be rejected, so asserting a raise would fail the Opal suite.
+      # Non-whole Floats (1.5) are rejected.
       invalid_values = ["abc", true, 1.5, -1, ""]
       invalid_values.each do |value|
         expect do

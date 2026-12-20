@@ -2,9 +2,9 @@ require "spec_helper"
 require "open3"
 require "rbconfig"
 
-RSpec.describe "Specialized display-tree loading", if: RUBY_ENGINE != "opal", engine_loop: :once do
-  EngineLoop.engines.product(%w[asciimath latex mathml omml unicodemath unitsml]).each do |engine, type|
-    it "loads specialized #{type} writers on first use with #{engine}" do
+RSpec.describe "Specialized display-tree loading" do
+  %w[asciimath latex mathml omml unicodemath unitsml].each do |type|
+    it "loads specialized #{type} writers on first use" do
       code = <<~'CODE'
         require "json"
         require "plurimath"
@@ -14,7 +14,7 @@ RSpec.describe "Specialized display-tree loading", if: RUBY_ENGINE != "opal", en
         cell = -> { functions::Td.new([symbol.call]) }
         unitsml_only = ARGV.fetch(0) == "unitsml"
         # Unitsml loads its converter and unit catalog. Exercise its delegates
-        # together in one cold process per engine instead of loading it for
+        # together in one cold process instead of loading it for
         # every unrelated specialized writer.
         nodes = unitsml_only ? [functions::Unitsml.new("m")] : [
           functions::Color.new(symbol.call("red"), symbol.call),
@@ -33,7 +33,7 @@ RSpec.describe "Specialized display-tree loading", if: RUBY_ENGINE != "opal", en
         cold = loaded.call
         # Normal conversion and intent must keep these tree modules unloaded.
         # Build the semantic tree directly: parser startup is covered by its
-        # own stage specs and would be repeated for every writer/engine here.
+        # own stage specs and would be repeated for every writer here.
         ordinary = math::Formula.new([
           functions::Sin.new(symbol.call), math::Symbols::Plus.new,
           functions::Frac.new(math::Number.new("1"), math::Number.new("2")),
@@ -87,7 +87,6 @@ RSpec.describe "Specialized display-tree loading", if: RUBY_ENGINE != "opal", en
             .map { |writer| ordinary.public_send(writer) })
       CODE
       out, err, status = Open3.capture3(
-        { "PLURIMATH_OGA" => engine == "oga" ? "1" : nil, "PLURIMATH_LEPTRIS" => nil },
         RbConfig.ruby, "-Ilib", "-e", code, type,
       )
       expect(status).to be_success, err
@@ -101,33 +100,30 @@ RSpec.describe "Specialized display-tree loading", if: RUBY_ENGINE != "opal", en
     end
   end
 
-  EngineLoop.engines.each do |engine|
-    it "loads Core diagnostics directly and keeps their helper private with #{engine}" do
-      code = <<~'CODE'
-        require "json"
-        require "plurimath"
-        core = Plurimath::Math::Core
-        node = Plurimath::Math::Function::Sin.new(Plurimath::Math::Symbols::Symbol.new("x"))
-        loaded = -> { $LOADED_FEATURES.grep(%r{/core/tree_helpers\.rb$}).size }
-        cold = loaded.call
-        values = node.to_ms_value
-        variables = node.pretty_print_instance_variables
-        puts JSON.generate(cold: cold, loaded: loaded.call, values: values,
-          variables: variables, private: core.private_method_defined?(:parameters_to_ms_value),
-          public: node.respond_to?(:parameters_to_ms_value))
-      CODE
-      out, err, status = Open3.capture3(
-        { "PLURIMATH_OGA" => engine == "oga" ? "1" : nil, "PLURIMATH_LEPTRIS" => nil },
-        RbConfig.ruby, "-Ilib", "-e", code,
-      )
-      expect(status).to be_success, err
-      result = JSON.parse(out)
-      expect(result.values_at("cold", "loaded")).to eq([0, 1])
-      expect(result.fetch("values")).to eq([["x"]])
-      expect(result.fetch("variables")).to include("@parameter_one")
-      expect(result.fetch("private")).to be(true)
-      expect(result.fetch("public")).to be(false)
-    end
+  it "loads Core diagnostics directly and keeps their helper private" do
+    code = <<~'CODE'
+      require "json"
+      require "plurimath"
+      core = Plurimath::Math::Core
+      node = Plurimath::Math::Function::Sin.new(Plurimath::Math::Symbols::Symbol.new("x"))
+      loaded = -> { $LOADED_FEATURES.grep(%r{/core/tree_helpers\.rb$}).size }
+      cold = loaded.call
+      values = node.to_ms_value
+      variables = node.pretty_print_instance_variables
+      puts JSON.generate(cold: cold, loaded: loaded.call, values: values,
+        variables: variables, private: core.private_method_defined?(:parameters_to_ms_value),
+        public: node.respond_to?(:parameters_to_ms_value))
+    CODE
+    out, err, status = Open3.capture3(
+      RbConfig.ruby, "-Ilib", "-e", code,
+    )
+    expect(status).to be_success, err
+    result = JSON.parse(out)
+    expect(result.values_at("cold", "loaded")).to eq([0, 1])
+    expect(result.fetch("values")).to eq([["x"]])
+    expect(result.fetch("variables")).to include("@parameter_one")
+    expect(result.fetch("private")).to be(true)
+    expect(result.fetch("public")).to be(false)
   end
 
   it "preserves inherited text overrides using super" do

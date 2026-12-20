@@ -13,7 +13,7 @@ RSpec.describe Plurimath::Math::Symbols::Pi do
 
   describe "constant style signal (plurimath#129)" do
     def mathml(symbol)
-      dump_ox_nodes(symbol.to_mathml_without_math_tag(true)).strip
+      dump_xml_nodes(symbol.to_mathml_without_math_tag(true)).strip
     end
 
     it "keeps pi unstyled without a signal" do

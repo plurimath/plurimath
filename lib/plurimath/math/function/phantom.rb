@@ -24,14 +24,14 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           XmlHelper.update_nodes(
-            XmlHelper.ox_element("mphantom"),
+            XmlHelper.xml_element("mphantom"),
             Array(mathml_value(intent, options: options)),
           )
         end
 
         def to_omml_without_math_tag(display_style, options:)
-          phant = XmlHelper.ox_element("phant", namespace: "m")
-          e_tag = XmlHelper.ox_element("e", namespace: "m")
+          phant = XmlHelper.xml_element("phant", namespace: "m")
+          e_tag = XmlHelper.xml_element("e", namespace: "m")
           XmlHelper.update_nodes(e_tag,
                                Array(omml_value(display_style,
                                                 options: options)))
@@ -56,9 +56,9 @@ module Plurimath
 
         def phant_pr
           attributes = { "m:val": "off" }
-          phant = XmlHelper.ox_element("phantPr", namespace: "m")
-          phant << XmlHelper.ox_element("show", namespace: "m",
-                                                attributes: attributes)
+          phant = XmlHelper.xml_element("phantPr", namespace: "m")
+          phant << XmlHelper.xml_element("show", namespace: "m",
+                                                 attributes: attributes)
         end
 
         def phantom_symbol

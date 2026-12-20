@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Plurimath::ContentMathml, engine_loop: :always do
+RSpec.describe Plurimath::ContentMathml do
   let(:namespace) { 'xmlns="http://www.w3.org/1998/Math/MathML"' }
 
   def parse_content(body, version: 2)

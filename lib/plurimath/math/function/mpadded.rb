@@ -33,14 +33,14 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           XmlHelper.update_nodes(
-            ox_element(class_name, attributes: self.options),
+            xml_element(class_name, attributes: self.options),
             Array(mathml_value(intent, options: options)),
           )
         end
 
         def to_omml_without_math_tag(display_style, options:)
-          phant   = ox_element("phant", namespace: "m")
-          phantpr = ox_element("phantPr", namespace: "m")
+          phant   = xml_element("phant", namespace: "m")
+          phantpr = xml_element("phantPr", namespace: "m")
           XmlHelper.update_nodes(phantpr, phant_pr)
           phant << phantpr unless phantpr.nodes.empty?
 
@@ -89,7 +89,7 @@ module Plurimath
           attributes = { "m:val": "on" }
           options&.map do |atr, value|
             if attr_value_zero?(value)
-              ox_element(ZERO_TAGS[atr],
+              xml_element(ZERO_TAGS[atr],
                          attributes: attributes)
             end
           end

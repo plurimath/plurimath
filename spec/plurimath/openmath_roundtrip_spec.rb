@@ -4,7 +4,7 @@ require "spec_helper"
 require_relative "../../scripts/replay_stage_roundtrips"
 require_relative "../support/roundtrip_parse_cache"
 
-RSpec.describe ReplayStageRoundtrips, engine_loop: :always do
+RSpec.describe ReplayStageRoundtrips do
   include RoundtripParseCache
 
   before { memoize_roundtrip_parses }

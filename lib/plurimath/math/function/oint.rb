@@ -56,7 +56,7 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          mo_tag = ox_element("mo")
+          mo_tag = xml_element("mo")
           mo_tag << invert_unicode_symbols.to_s unless hide_function_name
           return mo_tag unless any_value_exist?
 
@@ -65,7 +65,7 @@ module Plurimath
                      else
                        parameter_one ? "sub" : "sup"
                      end
-          oint_tag = ox_element("m#{tag_name}")
+          oint_tag = xml_element("m#{tag_name}")
           XmlHelper.update_nodes(
             oint_tag,
             [
@@ -80,7 +80,7 @@ module Plurimath
 
           ternary_intentify(
             XmlHelper.update_nodes(
-              ox_element("mrow"),
+              xml_element("mrow"),
               [
                 oint_tag,
                 wrap_mrow(
@@ -95,7 +95,7 @@ module Plurimath
 
         def to_omml_without_math_tag(display_style, options:)
           if any_value_exist?
-            nary = XmlHelper.ox_element("nary", namespace: "m")
+            nary = XmlHelper.xml_element("nary", namespace: "m")
             XmlHelper.update_nodes(
               nary,
               [
@@ -111,8 +111,8 @@ module Plurimath
             )
             [nary]
           else
-            r_tag = XmlHelper.ox_element("r", namespace: "m")
-            t_tag = XmlHelper.ox_element("t", namespace: "m")
+            r_tag = XmlHelper.xml_element("r", namespace: "m")
+            t_tag = XmlHelper.xml_element("t", namespace: "m")
             r_tag << (t_tag << "&#x222e;")
             [r_tag]
           end

@@ -64,14 +64,14 @@ module Plurimath
             validate_mathml_fields(parameter_three, intent, options: options),
           ]
           layout = options[:presentation_profile]&.layout
-          element = layout&.mathml_limits(self, layout.nary_kind(self)) || ox_element(tag_name)
+          element = layout&.mathml_limits(self, layout.nary_kind(self)) || xml_element(tag_name)
           subsup_tag = XmlHelper.update_nodes(element, new_arr)
           masked_tag(subsup_tag) if self.options[:mask]
           return subsup_tag unless parameter_four
 
           intentify(
             XmlHelper.update_nodes(
-              ox_element("mrow"),
+              xml_element("mrow"),
               [
                 subsup_tag,
                 wrap_mrow(
@@ -87,7 +87,7 @@ module Plurimath
         end
 
         def to_omml_without_math_tag(display_style, options:)
-          nary_element = XmlHelper.ox_element("nary", namespace: "m")
+          nary_element = XmlHelper.xml_element("nary", namespace: "m")
           XmlHelper.update_nodes(nary_element,
                                omml_nary_tag(display_style, options: options))
           Array(nary_element)
@@ -174,14 +174,14 @@ module Plurimath
         def chr_value(narypr, options:)
           first_value = Utility.html_entity_to_unicode(parameter_one&.nary_attr_value(options: options))
           unless first_value == "∫"
-            narypr << XmlHelper.ox_element("chr", namespace: "m",
-                                                  attributes: { "m:val": first_value })
+            narypr << XmlHelper.xml_element("chr", namespace: "m",
+                                                   attributes: { "m:val": first_value })
           end
 
           layout = options[:presentation_profile]&.layout
           location = self.options[:type] || layout&.limits(self, layout.nary_kind(self)) || "subSup"
-          narypr << XmlHelper.ox_element("limLoc", namespace: "m",
-                                                   attributes: { "m:val": location.to_s })
+          narypr << XmlHelper.xml_element("limLoc", namespace: "m",
+                                                    attributes: { "m:val": location.to_s })
           hide_tags(narypr, parameter_two, "sub")
           hide_tags(narypr, parameter_three, "sup")
           narypr
@@ -191,12 +191,12 @@ module Plurimath
           return nar unless field.nil?
 
           # ST_OnOff spells its values on and off.
-          nar << XmlHelper.ox_element("#{tag_prefix}Hide", namespace: "m",
-                                                           attributes: { "m:val": "on" })
+          nar << XmlHelper.xml_element("#{tag_prefix}Hide", namespace: "m",
+                                                            attributes: { "m:val": "on" })
         end
 
         def omml_nary_tag(display_style, options:)
-          narypr = XmlHelper.ox_element("naryPr", namespace: "m")
+          narypr = XmlHelper.xml_element("naryPr", namespace: "m")
           chr_value(narypr, options: options)
           [
             (narypr << XmlHelper.pr_element("ctrl", true, namespace: "m")),
