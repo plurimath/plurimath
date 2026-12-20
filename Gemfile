@@ -32,10 +32,6 @@ gem "parsanol", "~> 1.7"
 gem "rhoella", "~> 0.2.2"
 gem "rhoella-cldr", "~> 0.2.2"
 gem "umath", "~> 0.2.5"
-# amath 0.2.6's pma artifact is composed against the asciiunits 0.1.10
-# artifact checksum; asciiunits 0.1.11 regenerated the artifact
-# (plurimath/amath#65). Pin until amath accepts the new artifact.
-gem "asciiunits", "0.1.10"
 gem "rake", "~> 12.0"
 gem "rspec", "~> 3.0"
 gem "rubocop-performance"
