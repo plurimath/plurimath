@@ -1,5 +1,5 @@
 # frozen_string_literal: true
 
 module Plurimath
-  VERSION = "0.12.19"
+  VERSION = "0.12.20"
 end
