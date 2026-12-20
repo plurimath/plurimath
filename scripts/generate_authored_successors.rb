@@ -18,8 +18,7 @@ commit, status = Open3.capture2("git", "-C", candidate, "rev-parse", "HEAD")
 abort "candidate has no commit" unless status.success?
 changes, status = Open3.capture2("git", "-C", candidate, "diff", "--name-only", "HEAD", "--", "lib", "spec/support")
 abort "candidate source must be committed" unless status.success? && changes.empty?
-Plurimath.xml_engine = Plurimath::XmlEngine::OxEngine
-Mml::V4::Configuration.adapter = :ox
+Mml::V4::Configuration.adapter = :moxml
 profile = "writer-authored-v1"
 path = "fixtures/renderer-expectations.yaml"
 ids = %w[renderer-asciimath-asciimath-8025-1 renderer-math_zone-math_zone-2578-1 renderer-math_zone-math_zone-3453-1 renderer-math_zone-math_zone-4491-1 renderer-pretty-mathml-396 renderer-omml-line_breaks-line_breaks-537-1]

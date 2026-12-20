@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Plurimath::Math::Function::Color, engine_loop: :always do
+RSpec.describe Plurimath::Math::Function::Color do
   def symbol(value)
     Plurimath::Math::Symbols::Symbol.new(value)
   end

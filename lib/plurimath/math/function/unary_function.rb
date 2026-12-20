@@ -41,10 +41,10 @@ module Plurimath
                        "mo"
                      end
           new_arr = []
-          new_arr << (ox_element(tag_name) << class_name) unless hide_function_name
+          new_arr << (xml_element(tag_name) << class_name) unless hide_function_name
           unary_element = if parameter_one
                             new_arr += mathml_value(intent, options: options)
-                            mrow = ox_element("mrow")
+                            mrow = xml_element("mrow")
                             XmlHelper.update_nodes(mrow, new_arr)
                             intentify(mrow, intent, func_name: :function,
                                                     intent_name: intent_names[:name])
@@ -53,9 +53,9 @@ module Plurimath
                           end
           if insert_space_tags && options[:unary_function_spacing]
             XmlHelper.update_nodes(
-              ox_element("mrow"),
+              xml_element("mrow"),
               [
-                ox_element(
+                xml_element(
                   "mo", attributes: { rspace: Symbols::Symbol::THICK_RSPACE }
                 ),
                 unary_element,
@@ -87,7 +87,7 @@ module Plurimath
           if @hide_function_name
             value = omml_value(display_style, options: options)
           else
-            func = XmlHelper.ox_element("func", namespace: "m")
+            func = XmlHelper.xml_element("func", namespace: "m")
             value = XmlHelper.update_nodes(func,
                                          function_values(display_style,
                                                          options: options))
@@ -223,17 +223,17 @@ options:)
         end
 
         def function_values(display_style, options:)
-          funcpr = XmlHelper.ox_element("funcPr", namespace: "m")
+          funcpr = XmlHelper.xml_element("funcPr", namespace: "m")
           funcpr << XmlHelper.pr_element("ctrl", true, namespace: "m")
-          fname  = XmlHelper.ox_element("fName", namespace: "m")
+          fname  = XmlHelper.xml_element("fName", namespace: "m")
           fname << XmlHelper.update_nodes(
-            XmlHelper.ox_element("r", namespace: "m"),
+            XmlHelper.xml_element("r", namespace: "m"),
             [
               XmlHelper.rpr_element,
-              (XmlHelper.ox_element("t", namespace: "m") << class_name),
+              (XmlHelper.xml_element("t", namespace: "m") << class_name),
             ],
           )
-          me = XmlHelper.ox_element("e", namespace: "m")
+          me = XmlHelper.xml_element("e", namespace: "m")
           if parameter_one
             XmlHelper.update_nodes(me,
                                  omml_value(display_style,

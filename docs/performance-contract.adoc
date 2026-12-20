@@ -50,20 +50,18 @@ demand. The `performance-ci-legs` workflow
 `main`, and on demand. Each job uploads its JSON as an artifact kept for 90
 days.
 
-`require-footprint`:: Runs `scripts/measure_require.rb --samples 5` once with
-the Ox engine and once with the Oga engine. Each sample is a new Ruby process,
-so every require is cold. Bundler is set up before the clock starts. Time,
-allocation and memory values are medians over the samples; the counts must be
-equal in every sample or the script fails. Each engine's result is compared
-with `scripts/require_baseline.json`.
+`require-footprint`:: Runs `scripts/measure_require.rb --samples 5`. Each
+sample is a new Ruby process, so every require is cold. Bundler is set up
+before the clock starts. Time, allocation and memory values are medians over
+the samples; the counts must be equal in every sample or the script fails. The
+result is compared with `scripts/require_baseline.json`.
 
 `suite-timing`:: Runs `bundle exec rspec` once under
 `scripts/check_suite_budget.rb suite`, with the progress and JSON formatters.
-The examples, the spec helper and its engine loop are the ones `rake` runs, so
-this is the same suite. The spec helper writes the engine-loop counts to
-`ENGINE_LOOP_REPORT`, and the report includes them. The runner is a proxy for "local": it is the fixed
-machine on which #537's local-suite target is checked. It is not a measurement
-of any developer's machine.
+The examples and the spec helper are the ones `rake` runs, so this is the same
+suite. The runner is a proxy for "local": it is the fixed machine on which
+#537's local-suite target is checked. It is not a measurement of any
+developer's machine.
 
 `ci-legs`:: After each `rake` run on `main` completes, reads that run through
 the GitHub API and records each leg. On demand it reads the newest completed
@@ -92,27 +90,27 @@ The workflows pass both.
 On MRI, `require "plurimath"` registers autoloads for Parslet, Parsanol
 and HTMLEntities. Parsing, slice conversion and entity decoding load them
 on first use. A host that loaded a dependency first keeps the same module
-or class. Opal keeps its explicit requires for bundle construction.
+or class.
 
-A focused before/after probe at `b0a695cb`, using Ruby 4.0.1, Parsanol
-1.5.9 and Leptris 1.9.429.0, reduced cold loaded features from 73 to 23
-with Ox, and measured 62 after the change with Oga. The 50 deferred files
-belong to the parser and entity libraries. Five representative inputs
-(AsciiMath, LaTeX, UnicodeMath, MathML and HTML), each written in all six
-formats, retained identical bytes. These are focused local checks; GHA
+A focused before/after probe at `b0a695cb` (Ruby 4.0.1, Parsanol 1.5.9 and
+Leptris 1.9.429.0) reduced cold loaded features to 23 while the XML layer was
+Ox. Since plurimath moved to Moxml as its single XML layer, `require
+"plurimath"` loads one file of its own and no dependency. Five representative
+inputs (AsciiMath, LaTeX, UnicodeMath, MathML and HTML), each written in all
+six formats, retained identical bytes. These are focused local checks; GHA
 runs the full suite and conformance corpora with the current dependencies.
 
-The require feature ceilings are now 23 (Ox) and 62 (Oga). The existing
-first-use and timing budgets stay in place, so the performance workflow
-also checks the deferred cost. Cold-process specs cover deferral, host
-load order, the first conversion and parser rejection.
+The `require` feature ceiling is 1. The existing first-use and timing budgets
+stay in place, so the performance workflow also checks the deferred cost.
+Cold-process specs cover deferral, host load order, the first conversion and
+parser rejection.
 
 == Optional stage boundaries
 
 `scripts/measure_optional_stages.rb` prepares the catalog, formatter and
 renderer staging requested in #537/#541 without choosing new gem names or
 moving public constants. It runs seven operations
-in separate cold processes for each of Ox and Oga:
+in separate cold processes:
 
 * require the facade;
 * parse `x^2 + 3.14` and write all six output formats without a formatter;
@@ -122,8 +120,8 @@ in separate cold processes for each of Ox and Oga:
 * normalize an image format through the renderer bridge, without calling lasem;
 * write an intent-enabled derivative as MathML.
 
-The `require-footprint` job saves `optional-stages-ox.json` and
-`optional-stages-oga.json` beside its existing reports. Each records the source
+The `require-footprint` job saves `optional-stages.json` beside its requiring
+report. It records the source
 revision, Ruby version, loaded plurimath paths, pending top-level autoloads,
 operation results and any boundary violations. These same probes can be run
 before and after an extraction to compare file surfaces and output bytes.
@@ -158,47 +156,23 @@ This is an initial physical writer and catalog split. It does not mark the
 catalog and formatter/renderer staging checkbox complete. The existing require,
 first-conversion and suite budgets continue to cover overall costs.
 
-== The engine loop
+== Single XML layer
 
-Every example used to run twice, once with the Ox engine and once with the Oga
-engine. Since #537, the spec helper runs the Oga pass only when the Ox pass
-reached the XML layer (`spec/support/engine_loop.rb`). While an example runs
-under Ox, the loop records any read of `Plurimath.xml_engine` or of mml's
-adapter setting, and any call into Ox, plurimath's Ox engine, or the Ox
-adapters of lutaml-model and moxml. The engine switch changes only those two
-settings, so an example that reached none of them does the same work under
-Oga, and running it again proves nothing. A class that is first loaded during
-an example makes that example count as XML-touching.
-
-Tag a group or example with `engine_loop: :always` to force the Oga pass. Set
-`ENGINE_LOOP_TRACE=1` to print where each example first reached the XML layer.
-Shared-corpus examples still run on Ox only.
+Specs run on the Moxml XML layer only: `spec_helper` sets
+`Lutaml::Model::Config.xml_adapter_type = :moxml`, and every example uses the
+same adapter. There is no second per-engine pass and no engine-loop report.
 
 The per-format parser specs under `spec/plurimath/asciimath`,
-`spec/plurimath/latex` and `spec/plurimath/unicode_math` are tagged
-`engine_loop: :once` by the spec helper and run on Ox only, whatever they
-touch. The parsers live in the stage gems (amath, latexmath, umath), and each
-stage gem's suite replays its pinned plurimath-testsuite generation. The XML
-engines stay covered in plurimath by the facade, integration, MathML and OMML
-specs, which keep both passes. Before this change, 192 of the 2,055 examples
-in those three folders ran a second time on Oga (asciimath 120, latex 7,
-unicode_math 65).
+`spec/plurimath/latex` and `spec/plurimath/unicode_math` stay in plurimath
+because they test plurimath code, not the stage gems. They compare plurimath's
+own model, built by the Mapper and Utility classes from the stage gem's
+output. A script recorded every input these specs pass to the stage gems, 1,542
+inputs counted once per spec file, and looked for each one in the stage gem's
+suite at the version plurimath pins. 760 were found there, 669 of them
+UnicodeMath shared examples; 782 were not. No spec file is a copy of a stage
+gem's tests, so none was dropped.
 
-The folders stay in plurimath because they test plurimath code, not the stage
-gems. They compare plurimath's own model, built by the Mapper and Utility
-classes from the stage gem's output. A script recorded every input these
-specs pass to the stage gems, 1,542 inputs counted once per spec file, and
-looked for each one in the stage gem's suite at the version plurimath pins.
-760 were found there, 669 of them UnicodeMath shared examples; 782 were not. No spec file is
-a copy of a stage gem's tests, so none was dropped.
-
-Parsing-only specs make up most of the saving. The 1,350 UnicodeMath
-expectation examples took 674 s of the 1,621 s of example time in performance
-run https://github.com/plurimath/plurimath/actions/runs/42176576146[42176576146]
-on `main` at `c511801b`. They only parse and compare trees, so they now run
-once.
-
-== Baseline (2026-11-03)
+== Baseline (2026-11-03, before the Moxml-only move)
 
 Source: `main` at `632b6f21` (plurimath 0.11.17). The require and suite
 figures come from performance run
@@ -257,8 +231,9 @@ the cost to the first call rather than removing it.
 | RSpec's own duration | 1259 s
 |===
 
-Every example runs twice, once per XML engine (Ox and Oga), through the
-`around` hook in `spec/spec_helper.rb`; shared-corpus examples run once. The
+At that time every example ran twice, once per XML engine (Ox and Oga), through
+the `around` hook in `spec/spec_helper.rb`; shared-corpus examples ran once.
+The suite now runs once on the single Moxml layer. The
 summed example time by spec area shows where the suite spends its time. RSpec
 reports examples from shared example groups under the support file that
 defines them.
@@ -344,28 +319,13 @@ The require footprint has no absolute number in #537.
   over 1.1 times the baseline plus 1000, or a median RSS growth is over 1.5
   times the baseline plus 2048 KB. Both memory figures are checked for the
   `require` and for first use. The baseline is
-  `scripts/require_baseline.json`. Its original counts were measured on `main` at
-  `85fd8deb` with the UnicodeMath change (#555) merged, so they match `main`
-  once that lands; its wall times come from performance run 42176576146 on
-  `main` at `c511801b`, before first use loaded amath. The first-use file
-  counts (55 ox, 57 oga) and pending autoloads after `require` (33 ox, 36
-  oga) were tightened to `main` at `9c64e27d`; performance runs 45995660887,
-  45995720069 and 45997433025 gave the same values. The counts are exact:
-  the earlier `require` feature count was 73 (ox) and 112 (oga) in each of the 12
-  performance runs from 34eb4dbe to 5d9ab96b. The wall time has only a loose
-  bound because it varies about twofold between runs. The five samples in
-  one run stay within about 10% of each other, but the median moves with the
-  runner: first use took 537 ms to 1056 ms in six runs before amath loaded
-  on first use, and 1305 ms to 2369 ms in six runs after it. The bound
-  (3253 ms for ox, 3301 ms for oga) is above all of those and still catches a
-  gross slowdown. The memory baselines come from performance run 45982307861
-  on `main` at `2b0c2a86`. In the five successful `main` runs from 8c9d6779 to
-  2b0c2a86, the require allocated 2403 to 2412 objects (ox) and 20637 (oga),
-  first use allocated 1,933,074 to 1,934,225 objects, and first-use RSS
-  growth was 128,752 KB to 133,864 KB. The memory tolerance absorbs that
-  spread and small dependency changes, and still catches a growth of about 10% in
-  first-use allocations. A change that loads more on purpose updates the
-  baseline in the same pull request.
+  `scripts/require_baseline.json`, measured on the Moxml-only XML layer
+  (Ruby 4.0.7, moxml 0.6.57, leptris 1.10.5.0): `require "plurimath"` loads
+  one own lib file and one feature with 32 autoloads pending; first use loads
+  56 own lib files. The counts are exact; the wall-time bound is loose because
+  the median varies about twofold between runs, and the memory tolerance
+  absorbs that spread and small dependency changes. A change that loads more
+  on purpose updates the baseline in the same pull request.
 
 | `suite-timing`
 | an example fails, or the suite takes longer than 600 s. This ceiling
@@ -388,13 +348,13 @@ The `Formula#to_display` entrypoint and the five language tree writers on
 Ordinary conversion, including MathML intent processing, leaves these modules
 unloaded. Existing public signatures and subclass `super` calls are preserved.
 `spec/plurimath/math/formula/lazy_display_tree_spec.rb` checks that boundary in
-fresh Ox and Oga processes, repeated tree calls, and conversion after tree use.
+fresh processes, repeated tree calls, and conversion after tree use.
 
 Against main at `60105962170cee51371035e5a9b1dd222deacf47`, the eight-input,
-six-writer conversion probe loads 11,773 fewer bytes of plurimath source with
-either engine; the cold `require "plurimath"` file list and source bytes are
+six-writer conversion probe loads 11,773 fewer bytes of plurimath source;
+the cold `require "plurimath"` file list and source bytes are
 unchanged. This is a source-loading measurement, not a time or memory claim.
-The same probe preserves all 96 default outputs and 16 intent outputs across
-both engines. Specialized node tree methods and other formatter/renderer code
+The same probe preserves all 96 default outputs and 16 intent outputs.
+Specialized node tree methods and other formatter/renderer code
 remain in their existing files; this boundary does not complete #537's physical
 staging work.

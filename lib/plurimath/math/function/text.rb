@@ -36,7 +36,7 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(_intent, **)
-          text = ox_element("mtext")
+          text = xml_element("mtext")
           return text unless parameter_one
 
           text << (parse_text("mathml") || parameter_one)
@@ -69,9 +69,9 @@ module Plurimath
         end
 
         def insert_t_tag(_display_style, **)
-          r_tag = XmlHelper.ox_element("r", namespace: "m")
+          r_tag = XmlHelper.xml_element("r", namespace: "m")
           if @lang&.to_s != "omml"
-            rpr_tag = XmlHelper.ox_element("rPr", namespace: "m")
+            rpr_tag = XmlHelper.xml_element("rPr", namespace: "m")
             rpr_tag << msty_tag_with_attrs
             r_tag << rpr_tag
           end
@@ -80,7 +80,7 @@ module Plurimath
         end
 
         def t_tag
-          text = XmlHelper.ox_element("t", namespace: "m")
+          text = XmlHelper.xml_element("t", namespace: "m")
           text << (parse_text("omml") || parameter_one)
           text
         end

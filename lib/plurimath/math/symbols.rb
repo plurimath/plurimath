@@ -11,10 +11,8 @@ module Plurimath
     # the classes used to be defined in, so lookups built from it match the
     # tables the eager loader produced.
     module Symbols
-      if RUBY_ENGINE != "opal"
-        SymbolIndex::FILES.each do |name, file|
-          autoload name.to_sym, File.join(__dir__, "symbols", "#{file}.rb")
-        end
+      SymbolIndex::FILES.each do |name, file|
+        autoload name.to_sym, File.join(__dir__, "symbols", "#{file}.rb")
       end
 
       module_function
@@ -64,7 +62,7 @@ module Plurimath
       end
 
       def base_loaded?(base)
-        RUBY_ENGINE == "opal" || autoload?(base).nil?
+        autoload?(base).nil?
       end
 
       def unindexed_descendants(base)

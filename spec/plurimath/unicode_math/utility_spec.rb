@@ -15,10 +15,9 @@ require "spec_helper"
 # to_s/to_sym/scan/decode on them, so behavior is identical (verified by
 # instrumenting the live parser).
 #
-# NOTE: the suite-wide around hook runs every example twice (Ox then Oga),
-# reusing the example instance. Several of these methods MUTATE their
-# arguments, so all mutable inputs are built inside the example body (or via
-# def helpers), never memoized with let.
+# NOTE: the examples reuse one instance; several of these methods MUTATE
+# their arguments, so all mutable inputs are built inside the example body (or
+# via def helpers), never memoized with let.
 RSpec.describe Plurimath::UnicodeMath::Utility do
   def symbol(value, *args, **kwargs)
     Plurimath::Math::Symbols::Symbol.new(value, *args, **kwargs)

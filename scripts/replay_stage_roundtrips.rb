@@ -12,8 +12,8 @@
 # recomputed from the generation's files is the same. --generation, when
 # given, must equal the pin's.
 #
-# Then every case of every payload is replayed on the Ox and the Oga XML
-# engine. The input is parsed with Plurimath::Math.parse and the case's
+# Then every case of every payload is replayed on the Moxml XML layer.
+# The input is parsed with Plurimath::Math.parse and the case's
 # options. A case whose targets record a refusal must fail to parse. Any
 # other case must parse to the recorded model, when one is recorded, and for
 # each target Formula#to_<target> must write the recorded output byte for
@@ -217,7 +217,7 @@ module ReplayStageRoundtrips
     actual == wanted ? [] : ["#{name}: #{actual.inspect} instead of #{wanted.inspect}"]
   end
 
-  # Counts per target outcome, and the differing cases per engine.
+  # Counts per target outcome, and the differing cases.
   def replay(kases)
     counts = Hash.new(0)
     kases.each do |kase|
@@ -236,14 +236,9 @@ module ReplayStageRoundtrips
         end
       end
     end
-    differing = RoundtripCases.engines.flat_map do |engine|
-      RoundtripCases.with_engine(engine) do
-        kases.filter_map do |kase|
-          diffs = differences(kase)
-          { "engine" => engine, "id" => kase["id"], "differences" => diffs } \
-            unless diffs.empty?
-        end
-      end
+    differing = kases.filter_map do |kase|
+      diffs = differences(kase)
+      { "id" => kase["id"], "differences" => diffs } unless diffs.empty?
     end
     { "cases" => kases.size, "lossless" => counts["lossless"],
       "lossy" => counts["lossy"], "refused" => counts["refused"],
@@ -274,7 +269,7 @@ module ReplayStageRoundtrips
     end.parse!(argv)
     result = run(**opts)
     result["differing"].each do |d|
-      warn "#{d['engine']} #{d['id']}: #{d['differences'].join('; ')}"
+      warn "#{d['id']}: #{d['differences'].join('; ')}"
     end
     puts "cases #{result['cases']}: targets lossless #{result['lossless']}, " \
          "lossy #{result['lossy']}; sources refused #{result['source_refused']}; " \

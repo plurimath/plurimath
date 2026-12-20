@@ -28,12 +28,10 @@ module Plurimath
           rendered(opts[:library_path], fonts, mathml, format, opts)
         end
 
-        # True only when this is a non-Opal runtime and the `logifos` gem
-        # loads. Fonts are per-call inputs; a call without them fails with
-        # a diagnostic, not at detection time. Never raises.
+        # True when the `logifos` gem loads. Fonts are per-call inputs; a
+        # call without them fails with a diagnostic, not at detection time.
+        # Never raises.
         def available?
-          return false if RUBY_ENGINE == "opal"
-
           @load_error = nil
           load_gem
         end
@@ -44,7 +42,7 @@ module Plurimath
         end
 
         def load_gem
-          require "logifos" unless RUBY_ENGINE == "opal"
+          require "logifos"
           true
         rescue LoadError => e
           @load_error = e

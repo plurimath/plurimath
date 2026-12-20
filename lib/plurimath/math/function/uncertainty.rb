@@ -241,7 +241,7 @@ module Plurimath
                   end
           nodes << mathml_unit(intent, options) if unit
           nodes.concat(mathml_statements)
-          mrow = ox_element("mrow", attributes: { intent: marker })
+          mrow = xml_element("mrow", attributes: { intent: marker })
           XmlHelper.update_nodes(mrow, nodes)
         end
 
@@ -427,16 +427,16 @@ module Plurimath
         # MathML helpers
 
         def mn_tag(string)
-          ox_element("mn") << string
+          xml_element("mn") << string
         end
 
         def mi_tag(string)
-          ox_element("mi") << string
+          xml_element("mi") << string
         end
 
         def mathml_fence(open, close, nodes)
           XmlHelper.update_nodes(
-            ox_element("mrow"),
+            xml_element("mrow"),
             [mo_tag(open), *nodes, mo_tag(close)],
           )
         end
@@ -455,7 +455,7 @@ module Plurimath
           mrow = if !nodes.is_a?(Array) && nodes.name == "mrow"
                    nodes
                  else
-                   XmlHelper.update_nodes(ox_element("mrow"), Array(nodes))
+                   XmlHelper.update_nodes(xml_element("mrow"), Array(nodes))
                  end
           mrow["unitsml"] = true unless mrow["unitsml"]
           mrow["arg"] = "unit"
@@ -465,21 +465,21 @@ module Plurimath
         # OMML helpers
 
         def omml_run(string)
-          ox_element("r", namespace: "m") << (ox_element("t", namespace: "m") << string)
+          xml_element("r", namespace: "m") << (xml_element("t", namespace: "m") << string)
         end
 
         def omml_box(nodes)
-          box = ox_element("box", namespace: "m")
-          box << XmlHelper.update_nodes(ox_element("e", namespace: "m"), nodes)
+          box = xml_element("box", namespace: "m")
+          box << XmlHelper.update_nodes(xml_element("e", namespace: "m"), nodes)
         end
 
         def omml_fence(open, close, nodes)
-          dpr = ox_element("dPr", namespace: "m")
-          dpr << ox_element("begChr", namespace: "m", attributes: { "m:val": open })
-          dpr << ox_element("sepChr", namespace: "m", attributes: { "m:val": "" })
-          dpr << ox_element("endChr", namespace: "m", attributes: { "m:val": close })
-          d_tag = ox_element("d", namespace: "m") << dpr
-          d_tag << XmlHelper.update_nodes(ox_element("e", namespace: "m"), nodes)
+          dpr = xml_element("dPr", namespace: "m")
+          dpr << xml_element("begChr", namespace: "m", attributes: { "m:val": open })
+          dpr << xml_element("sepChr", namespace: "m", attributes: { "m:val": "" })
+          dpr << xml_element("endChr", namespace: "m", attributes: { "m:val": close })
+          d_tag = xml_element("d", namespace: "m") << dpr
+          d_tag << XmlHelper.update_nodes(xml_element("e", namespace: "m"), nodes)
         end
 
         def omml_statement(name, number)
@@ -487,14 +487,14 @@ module Plurimath
         end
 
         def omml_marker
-          phant_pr = ox_element("phantPr", namespace: "m")
-          phant_pr << ox_element("show", namespace: "m", attributes: { "m:val": "off" })
+          phant_pr = xml_element("phantPr", namespace: "m")
+          phant_pr << xml_element("show", namespace: "m", attributes: { "m:val": "off" })
           %w[zeroWid zeroAsc zeroDesc].each do |name|
-            phant_pr << ox_element(name, namespace: "m", attributes: { "m:val": "on" })
+            phant_pr << xml_element(name, namespace: "m", attributes: { "m:val": "on" })
           end
-          phant = ox_element("phant", namespace: "m") << phant_pr
+          phant = xml_element("phant", namespace: "m") << phant_pr
           phant << XmlHelper.update_nodes(
-            ox_element("e", namespace: "m"),
+            xml_element("e", namespace: "m"),
             r_element(marker),
           )
         end

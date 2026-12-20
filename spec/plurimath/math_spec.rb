@@ -143,12 +143,5 @@ RSpec.describe Plurimath::Math do
       allow(Plurimath::Math::Renderer).to receive(:available?).and_return(false)
       expect(described_class.render_available?).to be(false)
     end
-
-    it "short-circuits to false under Opal without referencing the renderer" do
-      allow(Plurimath::Math::Renderer).to receive(:available?)
-      stub_const("RUBY_ENGINE", "opal")
-      expect(described_class.render_available?).to be(false)
-      expect(Plurimath::Math::Renderer).not_to have_received(:available?)
-    end
   end
 end

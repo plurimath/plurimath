@@ -13,7 +13,6 @@ module Plurimath
 
         input_format  = options[:input_format]
         output_format = options[:output_format]
-        configure_xml_engine(input_format, output_format)
         version = openmath_version
         formula = if version && versioned?(input_format)
                     Plurimath::Math.parse(text, input_format, version: version)

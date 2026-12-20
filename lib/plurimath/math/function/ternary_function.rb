@@ -51,7 +51,7 @@ module Plurimath
             validate_mathml_fields(parameter_two, intent, options: options),
             validate_mathml_fields(parameter_three, intent, options: options),
           ]
-          class_tag = ox_element("m#{class_name}")
+          class_tag = xml_element("m#{class_name}")
           XmlHelper.update_nodes(class_tag, value_arr)
         end
 
@@ -164,15 +164,15 @@ options:)
           # ST_OnOff spells its values on and off.
           subhide_arg = { "m:val": parameter_one ? "off" : "on" }
           suphide_arg = { "m:val": parameter_two ? "off" : "on" }
-          chr_tag     = XmlHelper.ox_element("chr", attributes: chr_arg,
-                                                    namespace: "m")
-          limloc_tag  = XmlHelper.ox_element("limLoc", attributes: limloc_arg,
-                                                       namespace: "m")
-          subhide_tag = XmlHelper.ox_element("subHide", attributes: subhide_arg,
+          chr_tag     = XmlHelper.xml_element("chr", attributes: chr_arg,
+                                                     namespace: "m")
+          limloc_tag  = XmlHelper.xml_element("limLoc", attributes: limloc_arg,
                                                         namespace: "m")
-          suphide_tag = XmlHelper.ox_element("supHide", attributes: suphide_arg,
-                                                        namespace: "m")
-          nary_pr_tag = XmlHelper.ox_element("naryPr", namespace: "m")
+          subhide_tag = XmlHelper.xml_element("subHide", attributes: subhide_arg,
+                                                         namespace: "m")
+          suphide_tag = XmlHelper.xml_element("supHide", attributes: suphide_arg,
+                                                         namespace: "m")
+          nary_pr_tag = XmlHelper.xml_element("naryPr", namespace: "m")
           XmlHelper.update_nodes(
             nary_pr_tag,
             [
@@ -185,7 +185,7 @@ options:)
         end
 
         def validate_mathml_tag(parameter, intent, options:)
-          return Array(XmlHelper.ox_element("mrow")) unless parameter
+          return Array(XmlHelper.xml_element("mrow")) unless parameter
 
           Array(parameter.to_mathml_without_math_tag(intent, options: options))
         end

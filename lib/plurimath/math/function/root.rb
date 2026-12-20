@@ -22,7 +22,7 @@ module Plurimath
           second_value = parameter_two&.to_mathml_without_math_tag(intent,
                                                                    options: options)
           XmlHelper.update_nodes(
-            XmlHelper.ox_element("mroot"),
+            XmlHelper.xml_element("mroot"),
             [second_value, first_value],
           )
         end
@@ -35,10 +35,10 @@ module Plurimath
 
         def to_omml_without_math_tag(display_style, options:)
           attribute = { "m:val": "off" }
-          rad_element = XmlHelper.ox_element("rad", namespace: "m")
-          pr_element  = XmlHelper.ox_element("radPr", namespace: "m")
-          pr_element << XmlHelper.ox_element("degHide", namespace: "m",
-                                                        attributes: attribute)
+          rad_element = XmlHelper.xml_element("rad", namespace: "m")
+          pr_element  = XmlHelper.xml_element("radPr", namespace: "m")
+          pr_element << XmlHelper.xml_element("degHide", namespace: "m",
+                                                         attributes: attribute)
           XmlHelper.update_nodes(
             rad_element,
             [

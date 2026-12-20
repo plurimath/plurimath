@@ -29,7 +29,7 @@ RSpec.describe Plurimath::Math::Function::Sum do
 
   describe ".to_mathml" do
     subject(:formula) do
-      Plurimath.xml_engine.dump(
+      Plurimath::Xml.dump(
         described_class.new(first_value, second_value)
           .to_mathml_without_math_tag(false, options: {}),
         indent: 2,
@@ -72,7 +72,7 @@ RSpec.describe Plurimath::Math::Function::Sum do
     # argument is not hidden, a limit without one is.
     it "writes the hide flags as off and on" do
       sum = described_class.new(Plurimath::Math::Symbols::Symbol.new("i"), nil)
-      omml = Plurimath.xml_engine.dump(
+      omml = Plurimath::Xml.dump(
         sum.to_omml_without_math_tag(true, options: {}).first, indent: 2
       )
 

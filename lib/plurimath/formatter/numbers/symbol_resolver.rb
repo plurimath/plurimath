@@ -40,16 +40,14 @@ module Plurimath
         # the grouping the locale's decimal pattern states (plurimath#659,
         # rhoella#35): the secondary size of the Indian 3-2-2 pattern and
         # minimumGroupingDigits. The hand table serves only the runtimes
-        # that cannot load rhoella (Opal) or lack the optional rhoella-cldr
-        # data package — the same fallback law as the logifos renderer.
+        # that lack the optional rhoella-cldr data package — the same
+        # fallback law as the logifos renderer.
         def locale_symbols
           rhoella_locale_symbols ||
             Formatter::SupportedLocales::LOCALES[locale.to_sym].dup
         end
 
         def rhoella_locale_symbols
-          return nil if RUBY_ENGINE == "opal"
-
           require "rhoella"
           config = ::Rhoella.number_format(locale.to_s) or return nil
           symbols = config["symbols"] or return nil

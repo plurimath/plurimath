@@ -43,7 +43,7 @@ module Plurimath
             parameter_one&.to_mathml_without_math_tag(intent, options: options),
             parameter_two&.to_mathml_without_math_tag(intent, options: options),
           ]
-          frac_tag = ox_element(tag_name)
+          frac_tag = xml_element(tag_name)
           if tag_name == "mfrac" && self.options
             frac_tag.set_attr(self.options.reject do |opt|
               opt == :choose
@@ -65,7 +65,7 @@ module Plurimath
         end
 
         def to_omml_without_math_tag(display_style, options:)
-          f_element = XmlHelper.ox_element("f", namespace: "m")
+          f_element = XmlHelper.xml_element("f", namespace: "m")
           XmlHelper.update_nodes(
             f_element,
             [
@@ -159,11 +159,11 @@ module Plurimath
         end
 
         def fpr_element
-          fpr_element = XmlHelper.ox_element("fPr", namespace: "m")
+          fpr_element = XmlHelper.xml_element("fPr", namespace: "m")
           if options
             attributes = { "m:val": attr_value }
-            fpr_element << XmlHelper.ox_element("type", namespace: "m",
-                                                        attributes: attributes)
+            fpr_element << XmlHelper.xml_element("type", namespace: "m",
+                                                         attributes: attributes)
           end
           fpr_element << XmlHelper.pr_element("ctrl", true, namespace: "m")
         end

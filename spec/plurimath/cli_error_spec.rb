@@ -3,7 +3,7 @@
 require "spec_helper"
 require "plurimath/cli"
 
-RSpec.describe Plurimath::Cli, engine_loop: :always do
+RSpec.describe Plurimath::Cli do
   describe "parse error diagnostics" do
     let(:input) { '{\sin{d}' }
     let(:message) do

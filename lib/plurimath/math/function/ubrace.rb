@@ -29,10 +29,10 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          mo_tag = ox_element("mo") << "&#x23df;"
+          mo_tag = xml_element("mo") << "&#x23df;"
           return mo_tag unless parameter_one
 
-          over_tag = ox_element("munder")
+          over_tag = xml_element("munder")
           over_tag.set_attr(attributes) if attributes && !attributes.empty?
           XmlHelper.update_nodes(
             over_tag,

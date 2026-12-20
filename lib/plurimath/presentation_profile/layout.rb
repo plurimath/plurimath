@@ -17,22 +17,23 @@ module Plurimath
 
       def mathml_fraction(element, source)
         return element unless fraction?(source)
+
         if @fraction != "lin"
           element["bevelled"] = (@fraction == "skw").to_s
           return element
         end
 
         # Parenthesize both operands: (a+b)/(c+d) must preserve grouping.
-        row = XmlHelper.ox_element("mrow")
+        row = XmlHelper.xml_element("mrow")
         numerator, denominator = element.nodes
         XmlHelper.update_nodes(row, [operator("("), numerator, operator(")"),
-                                    operator("/"), operator("("), denominator, operator(")")])
+                                     operator("/"), operator("("), denominator, operator(")")])
       end
 
       def omml_fraction(properties, source)
         return properties unless fraction?(source)
 
-        type = XmlHelper.ox_element("type", namespace: "m", attributes: { "m:val": @fraction })
+        type = XmlHelper.xml_element("type", namespace: "m", attributes: { "m:val": @fraction })
         # The selected type precedes ctrlPr in the Open XML property sequence.
         existing = properties.nodes.find { |node| node.respond_to?(:name) && node.name == "m:type" }
         if existing
@@ -57,7 +58,8 @@ module Plurimath
       def nary_kind(source)
         symbol = Utility.html_entity_to_unicode(source.parameter_one&.nary_attr_value(options: {}))
         return :sum if symbol == "∑"
-        return :integral if %w[∫ ∬ ∭ ⨌ ∮ ∯ ∰].include?(symbol)
+
+        :integral if %w[∫ ∬ ∭ ⨌ ∮ ∯ ∰].include?(symbol)
       end
 
       def mathml_limits(source, kind)
@@ -78,19 +80,19 @@ module Plurimath
               else
                 "mrow"
               end
-        XmlHelper.ox_element(tag)
+        XmlHelper.xml_element(tag)
       end
 
       def to_omml_math_properties
-        root = XmlHelper.ox_element("mathPr", namespace: "m", attributes: {
-          "xmlns:m": "http://schemas.openxmlformats.org/officeDocument/2006/math",
-        })
+        root = XmlHelper.xml_element("mathPr", namespace: "m", attributes: {
+                                       "xmlns:m": "http://schemas.openxmlformats.org/officeDocument/2006/math",
+                                     })
         { "intLim" => @integral, "naryLim" => @sum }.each do |name, value|
           next unless value
 
-          root << XmlHelper.ox_element(name, namespace: "m", attributes: { "m:val": value })
+          root << XmlHelper.xml_element(name, namespace: "m", attributes: { "m:val": value })
         end
-        Plurimath.xml_engine.dump(root, indent: 2)
+        Plurimath::Xml.dump(root, indent: 2)
       end
 
       private
@@ -108,7 +110,7 @@ module Plurimath
       end
 
       def operator(text)
-        XmlHelper.ox_element("mo") << text
+        XmlHelper.xml_element("mo") << text
       end
     end
   end

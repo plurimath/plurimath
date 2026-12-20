@@ -14,11 +14,7 @@ module SharedFormatterFixtures
     "Integer" => %w[apply format_groups chop_group number_to_base], "NotationRenderer" => %w[render],
     "SignRenderer" => %w[apply], "Significant" => %w[apply_parts], "Source" => %w[to_parts], "Parts" => %w[to_s]
   }.freeze
-  FIXTURE_PATH = if RUBY_ENGINE == "opal"
-                   File.expand_path("submodules/plurimath-testsuite/fixtures/formatter-expectations.yaml")
-                 else
-                   File.expand_path("../../submodules/plurimath-testsuite/fixtures/formatter-expectations.yaml", __dir__)
-                 end
+  FIXTURE_PATH = File.expand_path("../../submodules/plurimath-testsuite/fixtures/formatter-expectations.yaml", __dir__)
 
   class Error < StandardError; end
 
@@ -46,8 +42,7 @@ module SharedFormatterFixtures
 
   def load_fixture(path)
     text = File.read(path)
-    # Opal 1.8's nodejs/yaml load delegates to js-yaml safeLoad.
-    data = RUBY_ENGINE == "opal" ? YAML.load(text) : YAML.safe_load(text) # rubocop:disable Security/YAMLLoad
+    data = YAML.safe_load(text)
     validate(data)
     data.fetch("cases").to_h { |row| [row.fetch("id"), row] }
   end

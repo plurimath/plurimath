@@ -29,10 +29,10 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          mo_tag = XmlHelper.ox_element("mo") << "&#xaf;"
+          mo_tag = XmlHelper.xml_element("mo") << "&#xaf;"
           return mo_tag unless parameter_one
 
-          mover_tag = XmlHelper.ox_element("mover")
+          mover_tag = XmlHelper.xml_element("mover")
           mover_tag.set_attr(attributes) if attributes && !attributes.empty?
           XmlHelper.update_nodes(
             mover_tag,
@@ -73,10 +73,10 @@ module Plurimath
         protected
 
         def acc_tag(display_style, options:)
-          acc = XmlHelper.ox_element("acc", namespace: "m")
-          chr = XmlHelper.ox_element("chr", namespace: "m",
-                                            attributes: { "m:val": "‾" })
-          acc_pr = (XmlHelper.ox_element("accPr", namespace: "m") << chr)
+          acc = XmlHelper.xml_element("acc", namespace: "m")
+          chr = XmlHelper.xml_element("chr", namespace: "m",
+                                             attributes: { "m:val": "‾" })
+          acc_pr = (XmlHelper.xml_element("accPr", namespace: "m") << chr)
           XmlHelper.update_nodes(
             acc,
             [
@@ -89,7 +89,7 @@ module Plurimath
         end
 
         def bar_tag(display_style, options:)
-          bar = XmlHelper.ox_element("bar", namespace: "m")
+          bar = XmlHelper.xml_element("bar", namespace: "m")
           XmlHelper.update_nodes(
             bar,
             [
@@ -103,8 +103,8 @@ module Plurimath
 
         def bar_pr
           attrs = { "m:val": "top" }
-          barpr = XmlHelper.ox_element("barPr", namespace: "m")
-          pos   = XmlHelper.ox_element("pos", namespace: "m", attributes: attrs)
+          barpr = XmlHelper.xml_element("barPr", namespace: "m")
+          pos   = XmlHelper.xml_element("pos", namespace: "m", attributes: attrs)
           ctrlp = XmlHelper.pr_element("ctrl", true, namespace: "m")
           XmlHelper.update_nodes(barpr, [pos, ctrlp])
         end

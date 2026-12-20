@@ -5,15 +5,13 @@
 #
 # Usage:
 #   bundle exec ruby scripts/measure_require.rb [--output FILE]
-#     [--samples N] [--engine ox|oga|leptris] [--baseline FILE [--enforce]]
+#     [--samples N] [--baseline FILE [--enforce]]
 #
 #   --output FILE   write the JSON to FILE instead of standard output.
 #   --samples N     number of cold child processes to measure (default 5).
 #                   Time, allocation and memory figures are the median over
 #                   the samples; counts must agree across samples.
-#   --engine NAME   XML engine selected at require time through the same
-#                   environment variables lib/plurimath.rb reads (default ox).
-#   --baseline FILE compare the result with the entry for --engine in FILE
+#   --baseline FILE compare the result with the entry in FILE
 #                   (scripts/require_baseline.json) and add a `gate` section
 #                   to the report. See GATE below for the limits.
 #   --enforce       exit 1 when a gate check fails.
@@ -63,11 +61,6 @@ module MeasureRequire
   SCHEMA = "plurimath-perf/require/1"
   ROOT = File.expand_path("..", __dir__)
   LIB = File.join(ROOT, "lib")
-  ENGINES = {
-    "ox" => {},
-    "oga" => { "PLURIMATH_OGA" => "1" },
-    "leptris" => { "PLURIMATH_LEPTRIS" => "1" },
-  }.freeze
 
   # Runs inside each cold child process. Prints one JSON line.
   CHILD = <<~'RUBY'
@@ -159,7 +152,7 @@ module MeasureRequire
     used = snapshot(:finish)
     pending_after_use, modules_after_use = pending_autoloads(Plurimath)
 
-    specs = %w[amath lutaml-model mml omml ox oga leptris parsanol parslet unitsml]
+    specs = %w[amath lutaml mml moxml omml parsanol parslet unitsml]
     puts JSON.generate(
       require: delta(start, loaded, lib),
       first_use: delta(before_use, used, lib),
@@ -167,7 +160,6 @@ module MeasureRequire
       modules_after_require: modules_after_require,
       pending_after_use: pending_after_use,
       modules_after_use: modules_after_use,
-      xml_engine: Plurimath.xml_engine.to_s,
       plurimath_version: Plurimath::VERSION,
       gems: specs.filter_map { |n| (s = Gem.loaded_specs[n]) && [n, s.version.to_s] }.to_h,
     )
@@ -176,13 +168,12 @@ module MeasureRequire
   module_function
 
   def parse_options(argv)
-    options = { samples: 5, engine: "ox", output: nil, baseline: nil, enforce: false }
+    options = { samples: 5, output: nil, baseline: nil, enforce: false }
     OptionParser.new do |opts|
       opts.on("--output FILE") { |v| options[:output] = v }
       opts.on("--baseline FILE") { |v| options[:baseline] = v }
       opts.on("--enforce") { options[:enforce] = true }
       opts.on("--samples N", Integer) { |v| options[:samples] = v }
-      opts.on("--engine NAME", ENGINES.keys) { |v| options[:engine] = v }
     end.parse!(argv)
     raise OptionParser::InvalidArgument, "--samples must be >= 1" if options[:samples] < 1
     raise OptionParser::InvalidArgument, "--enforce needs --baseline" if options[:enforce] && !options[:baseline]
@@ -193,11 +184,8 @@ module MeasureRequire
     exit 2
   end
 
-  def run_child(engine)
-    env = ENGINES.fetch(engine)
-    # Drop engine switches inherited from the caller so --engine decides.
-    clean = { "PLURIMATH_OGA" => nil, "PLURIMATH_LEPTRIS" => nil }.merge(env)
-    out, err, status = Open3.capture3(clean, RbConfig.ruby, "-I", LIB, "-e", CHILD, LIB,
+  def run_child
+    out, err, status = Open3.capture3(RbConfig.ruby, "-I", LIB, "-e", CHILD, LIB,
                                       chdir: ROOT)
     unless status.success?
       warn err
@@ -262,7 +250,6 @@ module MeasureRequire
       bundler: defined?(Bundler) ? Bundler::VERSION : nil,
       processors: Etc.nprocessors,
       runner_image: [ENV.fetch("ImageOS", nil), ENV.fetch("ImageVersion", nil)].compact.join(" ").then { |s| s.empty? ? nil : s },
-      xml_engine: first[:xml_engine],
       plurimath_version: first[:plurimath_version],
       gems: first[:gems].transform_keys(&:to_s).sort.to_h,
     }
@@ -290,11 +277,10 @@ module MeasureRequire
     ["first use RSS growth KB", %w[first_use rss_growth_kb], :at_most, :rss],
   ].freeze
 
-  def load_baseline(path, engine)
-    data = JSON.parse(File.read(path))
-    data.fetch("engines").fetch(engine)
-  rescue SystemCallError, JSON::ParserError, KeyError => e
-    warn "measure_require: cannot read baseline #{engine.inspect} from #{path}: #{e.message}"
+  def load_baseline(path)
+    JSON.parse(File.read(path))
+  rescue SystemCallError, JSON::ParserError => e
+    warn "measure_require: cannot read baseline from #{path}: #{e.message}"
     exit 2
   end
 
@@ -324,7 +310,7 @@ module MeasureRequire
 
   def call(argv)
     options = parse_options(argv)
-    samples = Array.new(options[:samples]) { run_child(options[:engine]) }
+    samples = Array.new(options[:samples]) { run_child }
     first = samples.first
     %i[pending_after_require pending_after_use].each do |key|
       raise CountMismatch, "#{key} differs between samples" unless samples.map { |s| s[key] }.uniq.size == 1
@@ -333,7 +319,6 @@ module MeasureRequire
     report = deep_sort(
       schema: SCHEMA,
       samples: options[:samples],
-      engine: options[:engine],
       source: source_identity,
       environment: environment(first),
       require: summarize_phase(samples, :require),
@@ -349,10 +334,10 @@ module MeasureRequire
     )
     gate_result = nil
     if options[:baseline]
-      gate_result = gate(report, load_baseline(options[:baseline], options[:engine]))
+      gate_result = gate(report, load_baseline(options[:baseline]))
       report = deep_sort(report.merge("gate" => gate_result))
       gate_result[:checks].reject { |c| c[:ok] }.each do |c|
-        warn "measure_require: #{options[:engine]}: #{c[:name]} is #{c[:value]}, " \
+        warn "measure_require: #{c[:name]} is #{c[:value]}, " \
              "limit #{c[:comparison].tr('_', ' ')} #{c[:limit]} (baseline #{c[:baseline]})"
       end
     end

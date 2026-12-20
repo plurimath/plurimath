@@ -2,7 +2,7 @@ require "open3"
 require "rbconfig"
 
 # Load state is process-global, so each example runs a fresh Ruby process.
-RSpec.describe Plurimath, ".load_mml", if: RUBY_ENGINE != "opal" do
+RSpec.describe Plurimath, ".load_mml" do
   lib = File.expand_path("../../lib", __dir__)
 
   define_method(:run_ruby) do |code|
@@ -32,12 +32,12 @@ RSpec.describe Plurimath, ".load_mml", if: RUBY_ENGINE != "opal" do
     expect(lines).to eq(["true", '"x"', expected])
   end
 
-  it "applies the require-time adapter when mml_adapter is called first" do
-    default = run_ruby("#{parse}; p Mml::V4::Configuration.adapter").last
-    lines = run_ruby("Plurimath.mml_adapter(:oga); p #{mml_loaded}; " \
+  it "leaves the mml XML adapter unset, and honors an explicit mml_adapter" do
+    expect(run_ruby("#{parse}; p Mml::V4::Configuration.adapter").last)
+      .to eq("nil")
+    lines = run_ruby("Plurimath.mml_adapter(:moxml); p #{mml_loaded}; " \
                      "#{parse}; p Mml::V4::Configuration.adapter")
-    expect(lines).to eq(["true", default])
-    expect(default).not_to eq("nil")
+    expect(lines).to eq(["true", ":moxml"])
   end
 
   it "does not load mml on a non-MathML parse" do

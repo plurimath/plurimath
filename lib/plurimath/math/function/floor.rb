@@ -24,10 +24,10 @@ module Plurimath
           value_array = [first_value]
           unless open_paren
             value_array.insert(0,
-                               ox_element("mo") << "&#x230a;")
+                               xml_element("mo") << "&#x230a;")
           end
-          value_array << (ox_element("mo") << "&#x230b;") unless close_paren
-          XmlHelper.update_nodes(ox_element("mrow"), value_array)
+          value_array << (xml_element("mo") << "&#x230b;") unless close_paren
+          XmlHelper.update_nodes(xml_element("mrow"), value_array)
         end
 
         def to_omml_without_math_tag(display_style, options:)

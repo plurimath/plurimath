@@ -21,7 +21,7 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          mover = ox_element("mover")
+          mover = xml_element("mover")
           first_value = parameter_one&.to_mathml_without_math_tag(intent,
                                                                   options: options)
           if attributes && attributes[:accent]
@@ -32,7 +32,7 @@ module Plurimath
             mover,
             [
               first_value,
-              XmlHelper.ox_element("mo") << "&#x2192;",
+              XmlHelper.xml_element("mo") << "&#x2192;",
             ],
           )
         end
@@ -86,10 +86,10 @@ options:)
         protected
 
         def acc_tag(display_style, options:)
-          acc_tag    = XmlHelper.ox_element("acc", namespace: "m")
-          acc_pr_tag = XmlHelper.ox_element("accPr", namespace: "m")
-          acc_pr_tag << XmlHelper.ox_element("chr", namespace: "m",
-                                                    attributes: { "m:val": "→" })
+          acc_tag    = XmlHelper.xml_element("acc", namespace: "m")
+          acc_pr_tag = XmlHelper.xml_element("accPr", namespace: "m")
+          acc_pr_tag << XmlHelper.xml_element("chr", namespace: "m",
+                                                     attributes: { "m:val": "→" })
           XmlHelper.update_nodes(
             acc_tag,
             [

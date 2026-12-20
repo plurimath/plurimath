@@ -36,7 +36,7 @@ RSpec.describe Plurimath::Math::Formula do
       it "keeps the #{element} arity for #{input}" do
         mathml = Plurimath::Math.parse(input, :asciimath)
           .to_mathml(unitsml: { xml: false, multiplier: :space })
-        document = Nokogiri::XML(mathml)
+        document = Moxml.new.parse(mathml)
         arity = element == "msubsup" ? 3 : 2
         scripts = document.xpath("//*[local-name()='#{element}']")
         spacers = document.xpath("//*[local-name()='mo'][@rspace='0.2778em']")
@@ -50,7 +50,7 @@ RSpec.describe Plurimath::Math::Formula do
     it "still adds the spacer as a sibling in a plain row" do
       mathml = Plurimath::Math.parse('9 "unitsml(kg)"', :asciimath)
         .to_mathml(unitsml: { xml: true, multiplier: :space })
-      spacer = Nokogiri::XML(mathml)
+      spacer = Moxml.new.parse(mathml)
         .at_xpath("//*[local-name()='mo'][@rspace='0.2778em']")
 
       expect(spacer.previous_element.name).to eq("mn")

@@ -3,7 +3,7 @@ require "rbconfig"
 require "json"
 
 # Each probe starts cold; spec_helper has already exercised the parsers here.
-RSpec.describe "Lazy parser dependencies", if: RUBY_ENGINE != "opal" do
+RSpec.describe "Lazy parser dependencies" do
   def dependency_probe(code)
     lib = File.expand_path("../../lib", __dir__)
     out, err, status = Open3.capture3(RbConfig.ruby, "-I#{lib}", "-e", code)

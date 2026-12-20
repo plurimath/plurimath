@@ -34,7 +34,7 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           XmlHelper.update_nodes(
-            ox_element("mscarries"),
+            xml_element("mscarries"),
             mathml_value(intent, options: options),
           )
         end

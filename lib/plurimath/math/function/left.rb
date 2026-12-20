@@ -11,15 +11,15 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(_intent, **)
-          mo = XmlHelper.ox_element("mo")
+          mo = XmlHelper.xml_element("mo")
           mo << left_paren if parameter_one
           mo
         end
 
         def to_omml_without_math_tag(_, **)
-          mr = XmlHelper.ox_element("m:r")
+          mr = XmlHelper.xml_element("m:r")
           if parameter_one
-            mt = XmlHelper.ox_element("m:t")
+            mt = XmlHelper.xml_element("m:t")
             mr << (mt << parameter_one)
           end
           [mr]

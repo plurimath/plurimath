@@ -51,7 +51,7 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           XmlHelper.update_nodes(
-            ox_element("m#{class_name}"),
+            xml_element("m#{class_name}"),
             [
               validate_mathml_fields(parameter_one, intent, options: options),
               validate_mathml_fields(parameter_two, intent, options: options),

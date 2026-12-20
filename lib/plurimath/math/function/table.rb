@@ -63,7 +63,7 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          table_tag = ox_element("mtable", attributes: table_attribute)
+          table_tag = xml_element("mtable", attributes: table_attribute)
           table_tag["intent"] = ":matrix(#{value.length},#{td_count})" if intent
           XmlHelper.update_nodes(
             table_tag,
@@ -81,7 +81,7 @@ module Plurimath
             second_paren = mo_element(mathml_parenthesis(close_paren, intent,
                                                          options: options))
             attributes = { intent: ":fenced" } if intent
-            mrow = ox_element("mrow", attributes: attributes)
+            mrow = xml_element("mrow", attributes: attributes)
             return XmlHelper.update_nodes(mrow,
                                         [first_paren, table_tag, second_paren])
           end
@@ -105,12 +105,12 @@ module Plurimath
         end
 
         def to_omml_without_math_tag(display_style, options:)
-          ox_table = if single_table?
-                       single_td_table(display_style, options: options)
-                     else
-                       multiple_td_table(display_style, options: options)
-                     end
-          fenced_table(ox_table)
+          xml_table = if single_table?
+                        single_td_table(display_style, options: options)
+                      else
+                        multiple_td_table(display_style, options: options)
+                      end
+          fenced_table(xml_table)
         end
 
         def to_unicodemath(options:)
@@ -279,8 +279,8 @@ options:)
         end
 
         def single_td_table(display_style, options:)
-          eqarr    = XmlHelper.ox_element("eqArr", namespace: "m")
-          eqarrpr  = XmlHelper.ox_element("eqArrPr", namespace: "m")
+          eqarr    = XmlHelper.xml_element("eqArr", namespace: "m")
+          eqarrpr  = XmlHelper.xml_element("eqArrPr", namespace: "m")
           eqarrpr  << XmlHelper.pr_element("ctrl", true, namespace: "m")
           eqarr    << eqarrpr
           tr_value = value.map do |object|
@@ -293,17 +293,17 @@ options:)
         def multiple_td_table(display_style, options:)
           count  = { "m:val": value&.first&.parameter_one&.count }
           mcjc   = { "m:val": "center" }
-          mm     = XmlHelper.ox_element("m", namespace: "m")
-          mpr    = XmlHelper.ox_element("mPr", namespace: "m")
-          mcs    = XmlHelper.ox_element("mcs", namespace: "m")
-          mc     = XmlHelper.ox_element("mc", namespace: "m")
-          mcpr   = XmlHelper.ox_element("mcPr", namespace: "m")
-          mcount = XmlHelper.ox_element(
+          mm     = XmlHelper.xml_element("m", namespace: "m")
+          mpr    = XmlHelper.xml_element("mPr", namespace: "m")
+          mcs    = XmlHelper.xml_element("mcs", namespace: "m")
+          mc     = XmlHelper.xml_element("mc", namespace: "m")
+          mcpr   = XmlHelper.xml_element("mcPr", namespace: "m")
+          mcount = XmlHelper.xml_element(
             "count",
             namespace: "m",
             attributes: count,
           )
-          mcjc = XmlHelper.ox_element(
+          mcjc = XmlHelper.xml_element(
             "mcJc",
             namespace: "m",
             attributes: mcjc,
@@ -326,7 +326,7 @@ options:)
 
         def norm_table(table_tag)
           XmlHelper.update_nodes(
-            ox_element("mrow"),
+            xml_element("mrow"),
             [
               mo_element("&#x2016;"),
               table_tag,
@@ -335,21 +335,21 @@ options:)
           )
         end
 
-        def fenced_table(ox_table)
-          return ox_table unless open_paren || close_paren
+        def fenced_table(xml_table)
+          return xml_table unless open_paren || close_paren
 
-          d_node = XmlHelper.ox_element("d", namespace: "m")
-          e_node = XmlHelper.ox_element("e", namespace: "m")
-          XmlHelper.update_nodes(e_node, ox_table)
+          d_node = XmlHelper.xml_element("d", namespace: "m")
+          e_node = XmlHelper.xml_element("e", namespace: "m")
+          XmlHelper.update_nodes(e_node, xml_table)
           XmlHelper.update_nodes(d_node, [mdpr_node, e_node])
           [d_node]
         end
 
         def mdpr_node
-          sepchr = XmlHelper.ox_element("sepChr", attributes: { "m:val": "" },
-                                                  namespace: "m")
-          mgrow = XmlHelper.ox_element("grow", namespace: "m")
-          mdpr = XmlHelper.ox_element("dPr", namespace: "m")
+          sepchr = XmlHelper.xml_element("sepChr", attributes: { "m:val": "" },
+                                                   namespace: "m")
+          mgrow = XmlHelper.xml_element("grow", namespace: "m")
+          mdpr = XmlHelper.xml_element("dPr", namespace: "m")
           # ECMA-376 CT_DPr is a sequence: begChr?, sepChr?, endChr?, grow?,
           # shp?, ctrlPr?. A strict-schema validator rejects sepChr after
           # endChr (plurimath#651).
@@ -359,14 +359,14 @@ options:)
         def begchr
           return unless open_paren
 
-          XmlHelper.ox_element("begChr",
+          XmlHelper.xml_element("begChr",
                              attributes: { "m:val": paren(open_paren) }, namespace: "m")
         end
 
         def endchr
           return unless close_paren
 
-          XmlHelper.ox_element("endChr",
+          XmlHelper.xml_element("endChr",
                              attributes: { "m:val": paren(close_paren) }, namespace: "m")
         end
 
@@ -398,7 +398,7 @@ options:)
         end
 
         def mo_element(value)
-          XmlHelper.ox_element("mo") << value
+          XmlHelper.xml_element("mo") << value
         end
 
         def unicodemath_table_class?

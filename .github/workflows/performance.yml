@@ -37,36 +37,26 @@ jobs:
         with:
           ruby-version: "4.0.1"
           bundler-cache: true
-      - name: Measure require "plurimath" against the baseline (ox and oga engines)
+      - name: Measure require "plurimath" against the baseline
         run: |
           mkdir -p tmp/performance
-          status=0
-          for engine in ox oga; do
-            bundle exec ruby scripts/measure_require.rb --samples 5 \
-              --engine "$engine" --baseline scripts/require_baseline.json --enforce \
-              --output "tmp/performance/require-$engine.json" || status=1
-          done
+          bundle exec ruby scripts/measure_require.rb --samples 5 \
+            --baseline scripts/require_baseline.json --enforce \
+            --output "tmp/performance/require.json"
           ruby -rjson -e '
             puts "### require \"plurimath\" (median of 5 cold processes)", ""
-            puts "| Engine | Wall ms | Features | Own lib files | Allocated | RSS KB | First use ms | First use files | Pending autoloads | Gate |"
-            puts "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
-            Dir["tmp/performance/require-*.json"].sort.each do |f|
-              d = JSON.parse(File.read(f))
-              r, u, a = d["require"], d["first_use"], d["autoload"]
-              failed = d.dig("gate", "checks").to_a.reject { |c| c["ok"] }.map { |c| c["name"] }
-              gate = failed.empty? ? "pass" : "fail: #{failed.join(", ")}"
-              puts "| #{d["engine"]} | #{r["wall_ms"]} | #{r["loaded_features"]} | #{r["plurimath_lib_files"]} | #{r["allocated_objects"]} | #{r["rss_growth_kb"]} | #{u["wall_ms"]} | #{u["plurimath_lib_files"]} | #{a["pending_after_require"]} | #{gate} |"
-            end
+            puts "| Wall ms | Features | Own lib files | Allocated | RSS KB | First use ms | First use files | Pending autoloads | Gate |"
+            puts "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+            d = JSON.parse(File.read("tmp/performance/require.json"))
+            r, u, a = d["require"], d["first_use"], d["autoload"]
+            failed = d.dig("gate", "checks").to_a.reject { |c| c["ok"] }.map { |c| c["name"] }
+            gate = failed.empty? ? "pass" : "fail: #{failed.join(", ")}"
+            puts "| #{r["wall_ms"]} | #{r["loaded_features"]} | #{r["plurimath_lib_files"]} | #{r["allocated_objects"]} | #{r["rss_growth_kb"]} | #{u["wall_ms"]} | #{u["plurimath_lib_files"]} | #{a["pending_after_require"]} | #{gate} |"
           ' >> "$GITHUB_STEP_SUMMARY"
-          exit "$status"
-      - name: Check optional stage loading boundaries (ox and oga)
+      - name: Check optional stage loading boundaries
         run: |
-          status=0
-          for engine in ox oga; do
-            bundle exec ruby scripts/measure_optional_stages.rb --engine "$engine" \
-              --output "tmp/performance/optional-stages-$engine.json" || status=1
-          done
-          exit "$status"
+          bundle exec ruby scripts/measure_optional_stages.rb \
+            --output "tmp/performance/optional-stages.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -76,9 +66,8 @@ jobs:
 
   suite-timing:
     # Full-suite wall time on one fixed runner: the proxy for the local-suite
-    # target. It runs the suite exactly as rake does; only the formatter
-    # differs, so the example list and engine loop are unchanged. The job
-    # fails when an example fails or the wall time is over the ceiling in
+    # target. It runs the suite exactly as rake does. The job fails when an
+    # example fails or the wall time is over the ceiling in
     # docs/performance-contract.adoc.
     runs-on: ubuntu-22.04
     timeout-minutes: 240
@@ -91,13 +80,10 @@ jobs:
           ruby-version: "4.0.1"
           bundler-cache: true
       - name: Run the full suite under the timing wrapper
-        env:
-          ENGINE_LOOP_REPORT: tmp/performance/engine-loop.json
         run: |
           mkdir -p tmp/performance
           ruby scripts/check_suite_budget.rb suite --budget-seconds 600 --enforce \
             --rspec-json tmp/performance/rspec.json \
-            --engine-loop-json tmp/performance/engine-loop.json \
             --output tmp/performance/suite.json \
             -- bundle exec rspec --format progress \
                --format json --out tmp/performance/rspec.json

@@ -25,9 +25,8 @@ RSpec.describe Plurimath::Omml do
 
     it_behaves_like "shared renderer fixture", "renderer-omml-omml-26-1"
 
-    # Built here rather than through the memoized subject: the suite reruns
-    # each example for Ox and Oga on the same instance, so a memoized formula
-    # would be parsed once and an engine-specific regression would slip by.
+    # Built here rather than through the memoized subject so the rendered
+    # formula is fresh on each example run.
     it_behaves_like "shared renderer fixture", "renderer-omml-omml-41-1"
 
     it_behaves_like "shared renderer fixture", "renderer-omml-omml-65-1"

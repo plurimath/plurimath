@@ -99,7 +99,7 @@ RSpec.describe Plurimath::Math::Number do
 
   describe ".to_mathml" do
     subject(:formula) do
-      Plurimath.xml_engine.dump(
+      Plurimath::Xml.dump(
         described_class.new(first_value)
           .to_mathml_without_math_tag(false, options: {}),
         indent: 2,
@@ -161,7 +161,7 @@ RSpec.describe Plurimath::Math::Number do
 
   describe ".to_omml" do
     subject(:formula) do
-      Plurimath.xml_engine.dump(
+      Plurimath::Xml.dump(
         described_class.new(first_value)
           .to_omml_without_math_tag(true, options: {}).first,
         indent: 2,

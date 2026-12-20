@@ -166,7 +166,7 @@ The `render` command rasterizes or vectorizes a formula to an image
 (`svg`, `png`, `pdf`, or `ps`) using the optional
 https://github.com/plurimath/lasem-ruby[`lasem`] gem (a native extension
 wrapping the Lasem C library). Image rendering is OPTIONAL: Plurimath works
-fully without it, and it is unavailable under Opal/plurimath-js. See
+fully without it. See
 <<image-rendering,Rendering to images>> for installing the backend.
 
 [source,bash]
@@ -192,9 +192,6 @@ DisplayStyle, boolean. Defaults to the parsed formula's display style.
 `-s`, `--split-on-linebreak`::
 Boolean. Note that lasem renders a single MathML document, so this mainly
 affects the serialized MathML rather than producing multiple images.
-
-`-e`, `--xml-engine <ENGINE>`::
-XML engine used to parse the input (`ox` or `oga`). Defaults to `ox`.
 
 `--ppi`, `--zoom`, `--width`, `--height`, `--offset-x`, `--offset-y`::
 Numeric geometry options passed through to lasem; omit them to use lasem's
@@ -544,8 +541,7 @@ omml = formula.to_omml
 serializing the formula to MathML and handing it to the optional
 https://github.com/plurimath/lasem-ruby[`lasem`] gem, a native extension
 wrapping the Lasem C library. `lasem` is an OPTIONAL, soft dependency: it is not
-a runtime dependency of Plurimath, is unavailable under Opal/plurimath-js, and
-must be added explicitly.
+a runtime dependency of Plurimath and must be added explicitly.
 
 Until `lasem` is published to RubyGems, pin it via Git in your `Gemfile`:
 
@@ -581,7 +577,7 @@ png = Plurimath::Math.render("sum_(i=1)^n i", "asciimath", format: :png, ppi: 14
 File.binwrite("sum.png", png)
 
 # Check availability before rendering to avoid a raise:
-Plurimath::Math.render_available? # => true / false (always false under Opal)
+Plurimath::Math.render_available? # => true / false
 ----
 
 Supported `format:` values are `:svg`, `:png`, `:pdf`, `:ps`. Remaining keyword
@@ -2689,24 +2685,18 @@ In MathML:
 ----
 
 
-== XML engines
+== XML processing
 
-Plurimath supports two XML engines:
-
-. **Ox**: (default) A fast XML parser
-. **Oga**: A pure Ruby XML parser
-
-By default, **Ox** is used.
-
-To switch to **Oga**, use the following syntax:
+Plurimath builds and reads XML through Moxml. The XML implementation is
+Moxml's adapter configuration:
 
 [source,ruby]
 ----
-require "plurimath/xml_engines/oga"
-Plurimath.xml_engine = Plurimath::XmlEngine::Oga
+Moxml.configure { |config| config.adapter = :leptris }
 ----
 
-You can switch back to **Ox** similarly.
+The default is Moxml's own default (leptris when the leptris gem is
+installed, otherwise nokogiri).
 
 
 === Supported content
@@ -2750,9 +2740,8 @@ The conformance specs validate the dataset and compare preprocessing, parser
 trees, formula models, rendering outcomes, rejection positions and recorded
 formatter/UnitsML calls. Cases are read directly from the pinned repository;
 the test run never regenerates expectations. Missing, empty or unsupported
-corpora fail the run. The golden bytes were recorded with Ox, so these specs
-run once with Ox. Existing native specs still run with Ox and Oga. The native
-filesystem/YAML adapter is excluded from Opal test discovery.
+corpora fail the run. The golden bytes were recorded by the shared generator;
+the specs check this implementation's output against them.
 
 The HTML rejection stage is also pinned independently in
 `spec/fixtures/html-pin.yml`. `spec/conformance/html_stage_spec.rb` verifies
@@ -2774,10 +2763,10 @@ Raw grammar fixtures preserve their preprocessing and tree projection steps.
 External UnicodeMath fixtures retain the original inputs, expected raw trees,
 models and refusal patterns.
 
-These examples continue to run through the native Ox/Oga hooks. Node/Opal uses
-the same YAML files from the checkout. Ruby API, configuration, identity and
-extension-hook tests remain native. Missing cases, unsupported schemas and
-unknown recipe operations fail rather than silently skipping coverage.
+These examples continue to run through the native suite hooks. Ruby API,
+configuration, identity and extension-hook tests remain native. Missing cases,
+unsupported schemas and unknown recipe operations fail rather than silently
+skipping coverage.
 
 == Copyright and license
 

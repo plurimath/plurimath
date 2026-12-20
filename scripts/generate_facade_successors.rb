@@ -19,7 +19,6 @@ end
 abort "candidate must be clean" unless git.call("status", "--porcelain", "--untracked-files=no").empty?
 loaded = File.realpath($LOADED_FEATURES.find { |path| path.end_with?("/plurimath.rb") })
 abort "bundle does not load the pinned candidate" unless loaded.start_with?("#{File.realpath(candidate)}/")
-Plurimath.xml_engine = Plurimath::XmlEngine::OxEngine
 # A new version re-measures the same sources under a later candidate; the
 # original version's recorded values are never edited.
 profile ||= "writer-fidelity-v1"

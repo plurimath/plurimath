@@ -27,7 +27,7 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(_, **)
-          ox_element("mi") << "&#x25af;"
+          xml_element("mi") << "&#x25af;"
         end
 
         def to_omml_without_math_tag(_, **)

@@ -24,7 +24,7 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           XmlHelper.update_nodes(
-            ox_element("mover"),
+            xml_element("mover"),
             [
               mathml_values(parameter_two, intent, options: options),
               mathml_values(parameter_one, intent, options: options),
@@ -39,8 +39,8 @@ module Plurimath
         end
 
         def to_omml_without_math_tag(display_style, options:)
-          limupp   = XmlHelper.ox_element("limUpp", namespace: "m")
-          limupppr = XmlHelper.ox_element("limUppPr", namespace: "m")
+          limupp   = XmlHelper.xml_element("limUpp", namespace: "m")
+          limupppr = XmlHelper.xml_element("limUppPr", namespace: "m")
           limupppr << XmlHelper.pr_element("ctrl", true, namespace: "m")
           XmlHelper.update_nodes(
             limupp,
@@ -78,7 +78,7 @@ module Plurimath
         end
 
         def mathml_values(field, intent, options:)
-          ox_element("mrow") << (field&.to_mathml_without_math_tag(intent,
+          xml_element("mrow") << (field&.to_mathml_without_math_tag(intent,
                                                                    options: options) || "")
         end
       end

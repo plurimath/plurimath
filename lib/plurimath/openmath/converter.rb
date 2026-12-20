@@ -83,7 +83,7 @@ module Plurimath
           Math::Number.new(value)
         when ::Openmath::V2::Omf, ::Openmath::V3::Omf
           value = float_literal(node)
-          raise UnsupportedError.new(node.to_xml, :openmath) unless value.finite?
+          raise UnsupportedError.new(node.to_xml(indent: 0), :openmath) unless value.finite?
 
           Math::Number.new(value.to_s)
         when ::Openmath::V2::Oms, ::Openmath::V3::Oms
@@ -103,7 +103,7 @@ module Plurimath
           application(node)
         when ::Openmath::V2::Ome, ::Openmath::V3::Ome,
              ::Openmath::V2::Ombind, ::Openmath::V3::Ombind
-          Semantic.new(node.to_xml)
+          Semantic.new(node.to_xml(indent: 0))
         else
           raise UnsupportedError.new(node.class.name, :openmath)
         end
@@ -114,7 +114,7 @@ module Plurimath
       def float_literal(node)
         ::Openmath::Evaluation::Evaluator.float_literal(node)
       rescue ArgumentError
-        raise UnsupportedError.new(node.to_xml, :openmath)
+        raise UnsupportedError.new(node.to_xml(indent: 0), :openmath)
       end
 
       def integer_operation(key, operands)
@@ -141,7 +141,7 @@ module Plurimath
         # The pmquant quantity constructors evaluate from the retained
         # OpenMath source (Formula#evaluate); the node keeps the application
         # and refuses every presentation, like any unbound CD symbol.
-        return Semantic.new(node.to_xml) if operator.cd == "pmquant"
+        return Semantic.new(node.to_xml(indent: 0)) if operator.cd == "pmquant"
 
         return based_integer(node, children.drop(1)) if key == "nums1/based_integer"
         return iteration(key, children.drop(1)) if ITERATIONS.key?(key)

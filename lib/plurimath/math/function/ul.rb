@@ -29,10 +29,10 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          mo_tag = ox_element("mo") << "&#x332;"
+          mo_tag = xml_element("mo") << "&#x332;"
           return mo_tag unless parameter_one
 
-          munder_tag = ox_element("munder")
+          munder_tag = xml_element("munder")
           munder_tag.set_attr(attributes) if attributes && !attributes.empty?
           XmlHelper.update_nodes(
             munder_tag,
@@ -75,12 +75,12 @@ module Plurimath
         protected
 
         def groupchr_tag(display_style, options:)
-          groupchr = XmlHelper.ox_element("groupChr", namespace: "m")
-          groupchrpr = XmlHelper.ox_element("groupChrPr", namespace: "m")
-          chr = XmlHelper.ox_element("chr", namespace: "m",
-                                            attributes: { "m:val": "_" })
-          pos = XmlHelper.ox_element("pos", namespace: "m",
-                                            attributes: { "m:val": "bot" })
+          groupchr = XmlHelper.xml_element("groupChr", namespace: "m")
+          groupchrpr = XmlHelper.xml_element("groupChrPr", namespace: "m")
+          chr = XmlHelper.xml_element("chr", namespace: "m",
+                                             attributes: { "m:val": "_" })
+          pos = XmlHelper.xml_element("pos", namespace: "m",
+                                             attributes: { "m:val": "bot" })
           XmlHelper.update_nodes(groupchrpr, [chr, pos])
           XmlHelper.update_nodes(
             groupchr,

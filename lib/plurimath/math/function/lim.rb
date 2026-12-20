@@ -41,7 +41,7 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          first_value = XmlHelper.ox_element("mo") << "lim"
+          first_value = XmlHelper.xml_element("mo") << "lim"
           return first_value unless any_value_exist?
 
           tag_name = if parameter_two && parameter_one
@@ -49,7 +49,7 @@ module Plurimath
                      else
                        parameter_one ? "under" : "over"
                      end
-          lim_tag = XmlHelper.ox_element("m#{tag_name}")
+          lim_tag = XmlHelper.xml_element("m#{tag_name}")
           XmlHelper.update_nodes(
             lim_tag,
             [
@@ -70,7 +70,7 @@ module Plurimath
 
         def to_unicodemath(options:)
           if parameter_one
-            first_value  = "_#{unicodemath_parens(parameter_one,
+            first_value = "_#{unicodemath_parens(parameter_one,
                                                   options: options)}"
           end
           if parameter_two

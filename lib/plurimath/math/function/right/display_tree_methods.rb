@@ -15,13 +15,13 @@ module Plurimath
           end
 
           def to_mathml_math_zone(spacing = "", _, _, **)
-            mo_tag = (XmlHelper.ox_element("mo") << right_paren)
-            "#{spacing}\"#{dump_ox_nodes(mo_tag).gsub(/\s+/, '')}\" right\n"
+            mo_tag = (XmlHelper.xml_element("mo") << right_paren)
+            "#{spacing}\"#{dump_xml_nodes(mo_tag).gsub(/\s+/, '')}\" right\n"
           end
 
           def to_omml_math_zone(spacing = "", _, _, **)
-            t_tag = (XmlHelper.ox_element("t", namespace: "m") << right_paren)
-            "#{spacing}\"#{dump_ox_nodes(t_tag).gsub(/\s+/, '')}\" right\n"
+            t_tag = (XmlHelper.xml_element("t", namespace: "m") << right_paren)
+            "#{spacing}\"#{dump_xml_nodes(t_tag).gsub(/\s+/, '')}\" right\n"
           end
 
           def to_unicodemath_math_zone(spacing = "", _, _, **)

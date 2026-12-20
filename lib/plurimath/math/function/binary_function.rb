@@ -31,8 +31,8 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          mrow_tag = XmlHelper.ox_element("mrow")
-          mo_tag = XmlHelper.ox_element("mo") << invert_unicode_symbols.to_s
+          mrow_tag = XmlHelper.xml_element("mrow")
+          mo_tag = XmlHelper.xml_element("mo") << invert_unicode_symbols.to_s
           if parameter_one
             first_value = parameter_one&.to_mathml_without_math_tag(intent,
                                                                     options: options)
@@ -70,7 +70,7 @@ module Plurimath
         end
 
         def to_omml_without_math_tag(display_style, options:)
-          r_tag = XmlHelper.ox_element("r", namespace: "m")
+          r_tag = XmlHelper.xml_element("r", namespace: "m")
           if parameter_one
             XmlHelper.update_nodes(r_tag,
                                  [parameter_one.insert_t_tag(display_style,

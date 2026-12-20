@@ -28,7 +28,7 @@ module Plurimath
             parameter_one&.to_mathml_without_math_tag(intent, options: options),
             parameter_two&.to_mathml_without_math_tag(intent, options: options),
           ]
-          XmlHelper.update_nodes(ox_element(tag_name), mathml_value)
+          XmlHelper.update_nodes(xml_element(tag_name), mathml_value)
         end
 
         def to_latex(options:)
@@ -38,8 +38,8 @@ module Plurimath
         end
 
         def to_omml_without_math_tag(display_style, options:)
-          f_element   = XmlHelper.ox_element("f", namespace: "m")
-          fpr_element = XmlHelper.ox_element("fPr", namespace: "m")
+          f_element   = XmlHelper.xml_element("f", namespace: "m")
+          fpr_element = XmlHelper.xml_element("fPr", namespace: "m")
           XmlHelper.update_nodes(
             f_element,
             [

@@ -3,11 +3,7 @@
 require "yaml"
 
 module SharedGrammarFixtures
-  FIXTURE_PATH = if RUBY_ENGINE == "opal"
-                   File.expand_path("submodules/plurimath-testsuite/fixtures/grammar-expectations.yaml")
-                 else
-                   File.expand_path("../../submodules/plurimath-testsuite/fixtures/grammar-expectations.yaml", __dir__)
-                 end
+  FIXTURE_PATH = File.expand_path("../../submodules/plurimath-testsuite/fixtures/grammar-expectations.yaml", __dir__)
   CLASSES = {
     "latex" => "Plurimath::Latex::Parse",
     "html" => "Plurimath::Html::Parse",
@@ -99,7 +95,7 @@ module SharedGrammarFixtures
   def rows
     @rows ||= begin
       text = File.read(FIXTURE_PATH)
-      data = RUBY_ENGINE == "opal" ? YAML.load(text) : YAML.safe_load(text) # rubocop:disable Security/YAMLLoad
+      data = YAML.safe_load(text)
       exact_keys!(data, %w[cases schema source])
       raise Error, "unsupported grammar fixture schema" unless data["schema"] == "plurimath-fixtures/grammar-expectations/1"
       source = data.fetch("source")

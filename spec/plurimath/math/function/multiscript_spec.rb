@@ -10,11 +10,11 @@ RSpec.describe Plurimath::Math::Function::Multiscript do
         Plurimath::Math::Symbols::Symbol.new("3"),
         Plurimath::Math::Symbols::Symbol.new("1"),
       )
-      omml = Plurimath.xml_engine.dump(
+      omml = Plurimath::Xml.dump(
         multiscript.to_omml_without_math_tag(true, options: {}), indent: 2
       )
 
-      expect(Nokogiri::XML(omml).root.element_children.map { |child| child.name.delete_prefix("m:") })
+      expect(Moxml.new.parse(omml).root.element_children.map { |child| child.name.delete_prefix("m:") })
         .to eq(%w[sub sup e])
     end
   end

@@ -37,7 +37,7 @@ RSpec.describe Plurimath::Math::Function::Abs do
 
   describe ".to_mathml" do
     subject(:formula) do
-      Plurimath.xml_engine.dump(
+      Plurimath::Xml.dump(
         described_class.new(first_value)
           .to_mathml_without_math_tag(false, options: {}),
         indent: 2,
@@ -88,7 +88,7 @@ RSpec.describe Plurimath::Math::Function::Abs do
     it "keeps the sequence when a line break split the delimiters" do
       abs = described_class.new(Plurimath::Math::Symbols::Symbol.new("x"))
       abs.open_paren = true
-      omml = Plurimath.xml_engine.dump(
+      omml = Plurimath::Xml.dump(
         abs.to_omml_without_math_tag(false, options: {}).first, indent: 2
       )
 

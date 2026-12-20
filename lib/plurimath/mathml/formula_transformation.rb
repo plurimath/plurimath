@@ -27,6 +27,29 @@ module Plurimath
         Array(value).join
       end
 
+      # The model adapter keeps every whitespace text node of an element's
+      # mixed content; Ox dropped them except a trailing one in an element
+      # with no child elements. Rebuild the text the way Ox left it.
+      def mixed_text(node)
+        order = node.respond_to?(:element_order) ? node.element_order : nil
+        return text_value(node.value) unless order
+
+        texts = []
+        element = false
+        order.each_with_index do |entry, index|
+          case entry.node_type
+          when :element
+            element = true
+          when :text
+            content = entry.text_content.to_s
+            next if content.strip.empty? && (element || index != order.length - 1)
+
+            texts << content
+          end
+        end
+        texts.join
+      end
+
       def mathml_symbol(value)
         Utility.resolve_token(value)
       end

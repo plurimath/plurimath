@@ -1,30 +1,18 @@
 require "spec_helper"
 
 # Characterization specs for the XML element builders extracted from
-# Plurimath::Utility into Plurimath::XmlHelper (macro refactor). Known quirks
-# remain pinned with "# quirk:" comments; behavior changes belong in a later,
-# separate PR together with the production-code change.
-#
-# Every example runs twice (Ox and Oga, via the around hook in spec_helper).
-# Assertions stick to engine-stable properties: node name, attribute values,
-# children, and the string produced by Plurimath.xml_engine.dump(..., indent: 2),
-# which is byte-identical across engines for these structures. The one genuinely
-# engine-dependent surface (namespaced attribute hash keys / [] lookup keys) is
-# asserted per-engine.
+# Plurimath::Utility into Plurimath::XmlHelper: Moxml elements in the
+# Plurimath::Xml layer, asserted through node name, attribute values,
+# children, and the serialized string.
 RSpec.describe Plurimath::XmlHelper do
-  # Whitespace-collapsed engine dump; the raw dump (indent: 2) is identical
-  # across Ox and Oga, collapsing makes the expectations single-line.
+  # Whitespace-collapsed dump; collapsing makes the expectations single-line.
   def dumped(element)
-    Plurimath.xml_engine.dump(element, indent: 2).gsub(/\n\s*/, "")
+    Plurimath::Xml.dump(element, indent: 2).gsub(/\n\s*/, "")
   end
 
-  def oga_engine?
-    Plurimath.xml_engine == Plurimath::XmlEngine::Oga
-  end
-
-  describe ".ox_element" do
+  describe ".xml_element" do
     it "builds an element with the given name and no attributes or children" do
-      element = described_class.ox_element("mi")
+      element = described_class.xml_element("mi")
       expect(element.name).to eq("mi")
       expect(element.attributes).to eq({})
       expect(element.nodes).to eq([])
@@ -32,13 +20,13 @@ RSpec.describe Plurimath::XmlHelper do
     end
 
     it "prefixes the name with the namespace" do
-      element = described_class.ox_element("mo", namespace: "m")
+      element = described_class.xml_element("mo", namespace: "m")
       expect(element.name).to eq("m:mo")
       expect(dumped(element)).to eq("<m:mo/>")
     end
 
     it "sets plain attributes readable via #attributes and #[]" do
-      element = described_class.ox_element(
+      element = described_class.xml_element(
         "mstyle", attributes: { mathvariant: "bold", displaystyle: "true" }
       )
       expect(element.attributes).to eq("mathvariant" => "bold", "displaystyle" => "true")
@@ -47,7 +35,7 @@ RSpec.describe Plurimath::XmlHelper do
     end
 
     it "serializes namespaced attributes identically on both engines" do
-      element = described_class.ox_element(
+      element = described_class.xml_element(
         "naryPr", namespace: "m", attributes: { "m:val": "1" }
       )
       expect(dumped(element)).to eq('<m:naryPr m:val="1"/>')
@@ -55,26 +43,19 @@ RSpec.describe Plurimath::XmlHelper do
       expect(element["m:val"] || element["val"]).to eq("1")
     end
 
-    # quirk: the in-memory attribute key for namespaced attributes is
-    # engine-dependent — Ox keeps the "m:" prefix, Oga strips it (and its []
-    # only answers to the stripped name). Serialization is identical.
-    it "exposes namespaced attribute hash keys differently per engine" do
-      element = described_class.ox_element(
+    # Moxml's attribute pair list reports the local name; a qualified lookup
+    # still resolves through the attribute's qualified name.
+    it "resolves qualified and local forms of a namespaced attribute" do
+      element = described_class.xml_element(
         "naryPr", namespace: "m", attributes: { "m:val": "1" }
       )
-      if oga_engine?
-        expect(element.attributes).to eq("val" => "1")
-        expect(element["val"]).to eq("1")
-        expect(element["m:val"]).to be_nil
-      else
-        expect(element.attributes).to eq("m:val" => "1")
-        expect(element["m:val"]).to eq("1")
-        expect(element["val"]).to be_nil
-      end
+      expect(element.attributes).to eq("val" => "1")
+      expect(element["m:val"]).to eq("1")
+      expect(element["val"]).to be_nil
     end
 
     it "decodes HTML entities in attribute values to unicode" do
-      element = described_class.ox_element(
+      element = described_class.xml_element(
         "chr", namespace: "m", attributes: { "m:val": "&#x2211;" }
       )
       expect(dumped(element)).to eq('<m:chr m:val="∑"/>')
@@ -82,7 +63,7 @@ RSpec.describe Plurimath::XmlHelper do
     end
 
     it "accepts the default empty-array attributes" do
-      element = described_class.ox_element("mrow", attributes: [])
+      element = described_class.xml_element("mrow", attributes: [])
       expect(element.attributes).to eq({})
       expect(dumped(element)).to eq("<mrow/>")
     end
@@ -90,10 +71,10 @@ RSpec.describe Plurimath::XmlHelper do
 
   describe ".update_nodes" do
     it "appends nodes in order and returns the same element" do
-      row = described_class.ox_element("mrow")
-      mi = described_class.ox_element("mi") << "x"
-      mo = described_class.ox_element("mo") << "+"
-      mn = described_class.ox_element("mn") << "1"
+      row = described_class.xml_element("mrow")
+      mi = described_class.xml_element("mi") << "x"
+      mo = described_class.xml_element("mo") << "+"
+      mn = described_class.xml_element("mn") << "1"
 
       result = described_class.update_nodes(row, [mi, mo, mn])
       expect(result).to be(row)
@@ -104,10 +85,10 @@ RSpec.describe Plurimath::XmlHelper do
     it "skips nils and flattens nested arrays recursively" do
       # mirrors Nary#omml_nary_tag, where omml_parameter entries can be nil
       # and nested arrays of elements
-      row = described_class.ox_element("mrow")
-      mi = described_class.ox_element("mi") << "x"
-      mo = described_class.ox_element("mo") << "+"
-      mn = described_class.ox_element("mn") << "1"
+      row = described_class.xml_element("mrow")
+      mi = described_class.xml_element("mi") << "x"
+      mo = described_class.xml_element("mo") << "+"
+      mn = described_class.xml_element("mn") << "1"
 
       described_class.update_nodes(row, [mi, nil, [mo, nil, [mn]], nil])
       expect(row.nodes.map(&:name)).to eq(%w[mi mo mn])
@@ -115,19 +96,19 @@ RSpec.describe Plurimath::XmlHelper do
     end
 
     it "returns the element unchanged for a nil node list" do
-      row = described_class.update_nodes(described_class.ox_element("mrow"), nil)
+      row = described_class.update_nodes(described_class.xml_element("mrow"), nil)
       expect(row.name).to eq("mrow")
       expect(row.nodes).to eq([])
     end
 
     it "returns the element unchanged for a list of nils" do
-      row = described_class.update_nodes(described_class.ox_element("mrow"), [nil, nil])
+      row = described_class.update_nodes(described_class.xml_element("mrow"), [nil, nil])
       expect(row.nodes).to eq([])
     end
 
     it "appends plain strings as text children" do
       element = described_class.update_nodes(
-        described_class.ox_element("mtext"), ["hello", nil, "world"]
+        described_class.xml_element("mtext"), ["hello", nil, "world"]
       )
       expect(element.nodes).to eq(%w[hello world])
       expect(dumped(element)).to eq("<mtext>helloworld</mtext>")

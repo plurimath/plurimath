@@ -161,17 +161,17 @@ module Plurimath
             # The MathML 3 form (plurimath#666, opt-in): the display style
             # rides an <mstyle> wrapper inside <math>, where the released
             # downstream expectation sets carry it.
-            style = ox_element("mstyle",
+            style = xml_element("mstyle",
                                attributes: { displaystyle: boolean_display_style(display_style) })
             XmlHelper.update_nodes(style, content)
-            math = ox_element("math", attributes: math_attrs)
+            math = xml_element("math", attributes: math_attrs)
             XmlHelper.update_nodes(math, [style])
             unitsml_post_processing(style)
           else
             # The default (plurimath#477): MathML 4 carries displaystyle on
             # <math> itself, so no <mstyle> wrapper.
             math_attrs[:displaystyle] = boolean_display_style(display_style)
-            math = ox_element("math", attributes: math_attrs)
+            math = xml_element("math", attributes: math_attrs)
             XmlHelper.update_nodes(math, content)
             unitsml_post_processing(math)
           end
@@ -203,7 +203,7 @@ module Plurimath
 
         mathml_value = mathml_content(intent, options: options)
         attributes = intent_attribute(mathml_value) if intent
-        mrow = ox_element("mrow", attributes: attributes)
+        mrow = xml_element("mrow", attributes: attributes)
         XmlHelper.update_nodes(mrow, mathml_value)
       end
 
@@ -244,11 +244,11 @@ formatter: nil, unitsml: {}, profile: nil, context: {}, authority: nil, format: 
                       presentation_profile: profile && PresentationProfile.resolve(profile),
                       authority: authority, format: format }.compact
           options[:formula] ||= source
-          para_element = XmlHelper.ox_element("oMathPara",
+          para_element = XmlHelper.xml_element("oMathPara",
                                             attributes: OMML_NAMESPACES, namespace: "m")
           objects.each.with_index(1) do |object, index|
             para_element << XmlHelper.update_nodes(
-              XmlHelper.ox_element("oMath", namespace: "m"),
+              XmlHelper.xml_element("oMath", namespace: "m"),
               object.omml_content(boolean_display_style(display_style),
                                   options: options),
             )
@@ -513,8 +513,8 @@ options:)
       end
 
       def omml_br_tag
-        r_tag = ox_element("r", namespace: "m")
-        r_tag << ox_element("br")
+        r_tag = xml_element("r", namespace: "m")
+        r_tag << xml_element("br")
       end
 
       # `container` is the element holding the formula's nodes: the `mstyle`
@@ -557,7 +557,7 @@ options:)
       end
 
       def space_element
-        element = (ox_element("mo") << "&#x2062;")
+        element = (xml_element("mo") << "&#x2062;")
         element[:rspace] = Symbols::Symbol::THICK_RSPACE
         element
       end

@@ -130,12 +130,13 @@ options:)
         end
 
         def wrapped_unitsml_xml(mathml, unitsml, options)
-          xml = Plurimath.xml_engine.load("<mrow>#{unitsml.to_xml(options.fetch(
-                                                                    :unitsml, {}
-                                                                  ))}</mrow>")
-          xref = xml.nodes.find { |node| node.respond_to?(:[]) }&.[](:id)
+          root = Plurimath::XmlNode.parse(
+            "<mrow>#{unitsml.to_xml(options.fetch(:unitsml, {}))}</mrow>",
+          )
+          nodes = root.nodes
+          xref = nodes.find { |node| node.respond_to?(:[]) }&.[](:id)
           mathml[:xref] = xref if xref
-          XmlHelper.update_nodes(mathml, xml.nodes)
+          XmlHelper.update_nodes(mathml, nodes)
         end
       end
     end

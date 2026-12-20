@@ -1,5 +1,4 @@
 require "spec_helper"
-require "open3" unless RUBY_ENGINE == "opal"
 
 RSpec.describe Plurimath::Math::Renderer do
   describe ".normalize_format" do
@@ -116,34 +115,11 @@ RSpec.describe Plurimath::Math::Renderer do
       allow(described_class::Logifos).to receive(:available?).and_return(true)
       expect(described_class.available_engines).to eq(%i[logifos])
     end
-
-    it "is empty under Opal regardless of backends" do
-      stub_const("RUBY_ENGINE", "opal")
-      expect(described_class.available_engines).to eq([])
-    end
   end
 
   describe ".available?" do
-    unless RUBY_ENGINE == "opal"
-      it "compiles and runs the Opal bridge without a native backend dependency" do
-        script = <<~RUBY
-          module Plurimath; module Math; end; end
-          require "plurimath/math/renderer"
-          abort "native backend available under Opal" if Plurimath::Math::Renderer.available?
-          puts "native rendering unavailable"
-        RUBY
-        compiled, stderr, status = Open3.capture3(RbConfig.ruby, "-S", "opal", "-Ilib", "-c", "-e", script)
-        expect(status).to be_success, stderr
-
-        output, stderr, status = Open3.capture3("node", stdin_data: compiled)
-        expect(status).to be_success, stderr
-        expect(output).to eq("native rendering unavailable\n")
-      end
-
-    end
-
-    it "is false under Opal regardless of the backend" do
-      stub_const("RUBY_ENGINE", "opal")
+    it "is false when the backend is unavailable" do
+      allow(described_class::Logifos).to receive(:available?).and_return(false)
       expect(described_class.available?).to be(false)
     end
   end

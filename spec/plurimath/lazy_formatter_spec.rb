@@ -2,7 +2,7 @@ require "open3"
 require "rbconfig"
 
 # Load state is process-global, so each example runs a fresh Ruby process.
-RSpec.describe Plurimath::Formatter, if: RUBY_ENGINE != "opal" do
+RSpec.describe Plurimath::Formatter do
   lib = File.expand_path("../../lib", __dir__)
 
   define_method(:run_ruby) do |code|

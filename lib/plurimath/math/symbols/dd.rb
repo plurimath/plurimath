@@ -29,7 +29,7 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, **)
           attributes = { intent: encoded } if intent
-          ox_element("mi", attributes: attributes) << "&#x2146;"
+          xml_element("mi", attributes: attributes) << "&#x2146;"
         end
 
         def to_omml_without_math_tag(_, **)

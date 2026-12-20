@@ -64,7 +64,7 @@ module Plurimath
 
         # Function intent begin
         def function_intent(tag, intent_name = ":function", _)
-          tag.attributes["intent"] = intent_name
+          tag["intent"] = intent_name
           tag
         end
         # Function intent end
@@ -189,14 +189,10 @@ module Plurimath
 
         def insert_f_arg(node, nodes)
           if !nodes.empty? && !%w[msup msubsup].include?(node.name)
-            mrow = XmlHelper.ox_element("mrow", attributes: { arg: "$f" })
-            Plurimath.xml_engine.replace_nodes(
-              node,
-              [
-                node.nodes.first,
-                XmlHelper.update_nodes(mrow, nodes),
-              ],
-            )
+            first = node.nodes.first
+            mrow = XmlHelper.xml_element("mrow", attributes: { arg: "$f" })
+            XmlHelper.update_nodes(mrow, nodes)
+            node.replace_nodes([first, mrow])
           end
           "$f"
         end
@@ -223,12 +219,12 @@ module Plurimath
 
         def wrap_in_mrow(node)
           nodes = node&.nodes&.[](1..)
-          return if nodes&.empty?
+          return if nodes && nodes.empty?
 
-          mrow = XmlHelper.ox_element("mrow", attributes: { arg: "n" })
+          first = node.nodes.first
+          mrow = XmlHelper.xml_element("mrow", attributes: { arg: "n" })
           XmlHelper.update_nodes(mrow, nodes)
-          replace_nodes = [node.nodes.first.xml_nodes, mrow.xml_nodes.nodes]
-          Plurimath.xml_engine.replace_nodes(node, replace_nodes.flatten)
+          node.replace_nodes([first, *mrow.nodes])
           node
         end
 

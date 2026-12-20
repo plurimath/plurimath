@@ -5,7 +5,7 @@ require "spec_helper"
 # The :openmath notation (plurimath#585): OpenMath XML parses through the
 # openmath gem into a Formula; the bound content-dictionary core renders in
 # every target; symbols outside the converter's table refuse.
-RSpec.describe Plurimath::Openmath, engine_loop: :always do
+RSpec.describe Plurimath::Openmath do
   let(:namespace) { "http://www.openmath.org/OpenMath" }
   let(:presentation_formats) { %i[to_asciimath to_latex to_mathml to_omml to_unicodemath to_html] }
 
@@ -40,7 +40,7 @@ RSpec.describe Plurimath::Openmath, engine_loop: :always do
   before(:context) { @comparison_snapshots = {} }
 
   def comparison_formula(body, version:)
-    key = [Plurimath.xml_engine, Mml::V4::Configuration.adapter, body, version]
+    key = [Mml::V4::Configuration.adapter, body, version]
     snapshot = @comparison_snapshots[key] ||= Marshal.dump(openmath(body, version: version))
     Marshal.load(snapshot)
   end

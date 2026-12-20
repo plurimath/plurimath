@@ -271,7 +271,7 @@ RSpec.describe Plurimath::Math::Function::Uncertainty do
     end
 
     it "writes one OMML box led by the hidden marker" do
-      omml = dump_ox_nodes(node.to_omml_without_math_tag(true, options: options))
+      omml = dump_xml_nodes(node.to_omml_without_math_tag(true, options: options))
       expect(omml).to start_with("<m:box>")
       expect(omml).to include("<m:show m:val=\"off\"/>")
       expect(omml).to include("<m:t>#{node.marker}</m:t>")

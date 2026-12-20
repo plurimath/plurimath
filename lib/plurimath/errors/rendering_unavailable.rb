@@ -22,7 +22,7 @@ module Plurimath
         text =
           "[plurimath] Rendering with the logifos engine requires the " \
           "optional `logifos` gem with a native logifos library, which is " \
-          "unavailable here (it is never available under Opal/plurimath-js). " \
+          "unavailable here. " \
           "Add `gem \"logifos\"` to your Gemfile and pass `library_path:` " \
           "(the logifos native library) and `fonts:` (the grading fonts) to " \
           "render."

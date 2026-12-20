@@ -29,10 +29,10 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          mo_tag = (XmlHelper.ox_element("mo") << "^")
+          mo_tag = (XmlHelper.xml_element("mo") << "^")
           return mo_tag unless parameter_one
 
-          mover_tag = XmlHelper.ox_element("mover")
+          mover_tag = XmlHelper.xml_element("mover")
           mover_tag.set_attr(attributes) if attributes && !attributes.empty?
           XmlHelper.update_nodes(
             mover_tag,
@@ -82,10 +82,10 @@ module Plurimath
 
         def accent_tag(display_style, options:)
           symbol  = "̂" unless hide_function_name
-          acc_tag = XmlHelper.ox_element("acc", namespace: "m")
-          acc_pr_tag = XmlHelper.ox_element("accPr", namespace: "m")
-          acc_pr_tag << XmlHelper.ox_element("chr", namespace: "m",
-                                                    attributes: { "m:val": symbol })
+          acc_tag = XmlHelper.xml_element("acc", namespace: "m")
+          acc_pr_tag = XmlHelper.xml_element("accPr", namespace: "m")
+          acc_pr_tag << XmlHelper.xml_element("chr", namespace: "m",
+                                                     attributes: { "m:val": symbol })
           XmlHelper.update_nodes(
             acc_tag,
             [

@@ -31,7 +31,7 @@ RSpec.shared_examples "shared symbol renderings" do |id|
 
   it "matches the shared MathML fragment" do
     row = SharedSymbolFixtures.fetch(id, described_class)
-    actual = dump_ox_nodes(described_class.new.to_mathml_without_math_tag(row.fetch("mathml_intent"))).strip
+    actual = dump_xml_nodes(described_class.new.to_mathml_without_math_tag(row.fetch("mathml_intent"))).strip
     expect(actual).to eq(row.fetch("expected").fetch("mathml"))
   end
 

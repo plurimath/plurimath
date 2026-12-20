@@ -11,7 +11,7 @@ module Plurimath
         # --- end catalog documentation ---
 
         def to_mathml_without_math_tag(intent, options:)
-          cancel_tag = XmlHelper.ox_element(
+          cancel_tag = XmlHelper.xml_element(
             "menclose",
             attributes: { notation: "updiagonalstrike" },
           )

@@ -6,7 +6,7 @@ require "spec_helper"
 # and product; nums1 based_integer; integer1 quotient and remainder) convert
 # to Formula nodes the existing numeric evaluator computes, so the common
 # accuracy modes, strict mode and typed errors apply unchanged.
-RSpec.describe Plurimath::Openmath, engine_loop: :always do
+RSpec.describe Plurimath::Openmath do
   def openmath(body, version: 2)
     Plurimath::Math.parse(%(<OMOBJ xmlns="http://www.openmath.org/OpenMath">#{body}</OMOBJ>),
                           :openmath, version: version)

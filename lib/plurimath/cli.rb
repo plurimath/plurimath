@@ -49,11 +49,6 @@ module Plurimath
            desc: "Splits only MathML and OMML equations into multiple equations, Boolean only",
            force: :boolean
 
-    option :xml_engine,
-           aliases: "-e",
-           default: "ox",
-           desc: "XML engine to use for parsing and rendering (ox, oga or leptris)"
-
     option :openmath_version,
            type: :numeric,
            desc: "OpenMath version (2 or 3) for the openmath and content_mathml formats, input and output (default: 2)"
@@ -101,11 +96,6 @@ module Plurimath
 
     option :font,
            desc: "Path to a math font file the engine renders with. Defaults to LOGIFOS_FONT."
-
-    option :xml_engine,
-           aliases: "-e",
-           default: "ox",
-           desc: "XML engine to use for parsing and rendering (ox, oga or leptris)"
 
     def render
       Render.new(options).call

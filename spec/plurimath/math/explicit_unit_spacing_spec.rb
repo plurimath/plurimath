@@ -14,7 +14,7 @@ RSpec.describe Plurimath::Math::Symbols::Symbol do
 
   it "maps the MathML 4 thick space length to Office Math thick spacing" do
     formula = unit_product('<mo rspace="0.2778em">&#x2062;</mo>')
-    document = Nokogiri::XML(formula.to_omml)
+    document = Moxml.new.parse(formula.to_omml)
     texts = document.xpath("//*[local-name()='t']").map(&:text)
 
     expect(texts).to eq(["kg", "\u2004", "kmol", "-1"])
@@ -23,7 +23,7 @@ RSpec.describe Plurimath::Math::Symbols::Symbol do
 
   it "still reads the MathML 3 named thick space from input" do
     formula = unit_product('<mo rspace="thickmathspace">&#x2062;</mo>')
-    document = Nokogiri::XML(formula.to_omml)
+    document = Moxml.new.parse(formula.to_omml)
     texts = document.xpath("//*[local-name()='t']").map(&:text)
 
     expect(texts).to eq(["kg", "\u2004", "kmol", "-1"])
@@ -33,14 +33,14 @@ RSpec.describe Plurimath::Math::Symbols::Symbol do
 
   it "keeps ordinary invisible multiplication invisible" do
     formula = unit_product("<mo>&#x2062;</mo>")
-    texts = Nokogiri::XML(formula.to_omml).xpath("//*[local-name()='t']").map(&:text)
+    texts = Moxml.new.parse(formula.to_omml).xpath("//*[local-name()='t']").map(&:text)
 
     expect(texts).to eq(["kg", "kmol", "-1"])
   end
 
   it "does not introduce spacing for explicit zero rspace" do
     formula = unit_product('<mo rspace="0em">&#x2062;</mo>')
-    texts = Nokogiri::XML(formula.to_omml).xpath("//*[local-name()='t']").map(&:text)
+    texts = Moxml.new.parse(formula.to_omml).xpath("//*[local-name()='t']").map(&:text)
 
     expect(texts).to eq(["kg", "kmol", "-1"])
   end

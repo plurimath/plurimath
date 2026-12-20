@@ -34,7 +34,7 @@ module Plurimath
           "purple" => "800080", "fuchsia" => "FF00FF", "green" => "008000",
           "lime" => "00FF00", "olive" => "808000", "yellow" => "FFFF00",
           "navy" => "000080", "blue" => "0000FF", "teal" => "008080",
-          "aqua" => "00FFFF", "grey" => "808080",
+          "aqua" => "00FFFF", "grey" => "808080"
         }.freeze
 
         def initialize(parameter_one = nil,
@@ -54,7 +54,7 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           XmlHelper.update_nodes(
-            XmlHelper.ox_element(
+            XmlHelper.xml_element(
               "mrow",
               attributes: mathml_options,
             ),
@@ -110,6 +110,7 @@ options:)
 
         def color_omml_runs(node, color)
           return unless node.respond_to?(:name)
+
           unless node.name == "m:r"
             node.nodes.each { |child| color_omml_runs(child, color) }
             return
@@ -117,7 +118,7 @@ options:)
 
           properties = node.nodes.find { |child| child.respond_to?(:name) && child.name == "w:rPr" }
           unless properties
-            properties = ox_element("rPr", namespace: "w")
+            properties = xml_element("rPr", namespace: "w")
             # Math run properties precede WordprocessingML run properties.
             index = node.nodes.first&.name == "m:rPr" ? 1 : 0
             node.insert_in_nodes(index, properties)
@@ -126,7 +127,7 @@ options:)
           return if properties.nodes.any? { |child| child.respond_to?(:name) && child.name == "w:#{tag}" }
 
           attributes = tag == "shd" ? { "w:val": "clear", "w:fill": color } : { "w:val": color }
-          properties << ox_element(tag, namespace: "w", attributes: attributes)
+          properties << xml_element(tag, namespace: "w", attributes: attributes)
         end
 
         def color_symbol

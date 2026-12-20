@@ -6,7 +6,7 @@ require "rbconfig"
 # The Mathml namespace autoloads its public members (plurimath#706): a
 # consumer that references the uncertainty marker predicate before any
 # MathML parse has run resolves it from the namespace alone.
-RSpec.describe Plurimath::Mathml, if: RUBY_ENGINE != "opal" do
+RSpec.describe Plurimath::Mathml do
   lib = File.expand_path("../../lib", __dir__)
 
   define_method(:run_ruby) do |code|

@@ -7,7 +7,7 @@ RSpec.describe Plurimath::Math::Function::Mbox do
       omml = Plurimath::Math.parse("\\mbox{hi}", :latex).to_omml
 
       expect(omml).to include("<m:t>hi</m:t>")
-      expect(Nokogiri::XML(omml).xpath("//m:oMath/*", "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math").map(&:name))
+      expect(Moxml.new.parse(omml).xpath("//m:oMath/*", "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math").map(&:name))
         .to eq(["r"])
     end
 

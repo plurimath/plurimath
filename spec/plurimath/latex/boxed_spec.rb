@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe "LaTeX boxed expressions", engine_loop: :always do
+RSpec.describe "LaTeX boxed expressions" do
   def parse(input)
     Plurimath::Math.parse(input, :latex)
   end
@@ -36,7 +36,7 @@ RSpec.describe "LaTeX boxed expressions", engine_loop: :always do
   end
 
   it "preserves an empty enclosure" do
-    xml = Nokogiri::XML(parse('\\boxed{}').to_mathml) { |config| config.noblanks }
+    xml = Moxml.new.parse(parse('\\boxed{}').to_mathml)
     enclosures = xml.xpath("//*[local-name()='menclose']")
 
     expect(enclosures.size).to eq(1)
@@ -95,12 +95,12 @@ RSpec.describe "LaTeX boxed expressions", engine_loop: :always do
   end
 
   it "renders nested enclosures with the box notation" do
-    xml = Nokogiri::XML(parse('\\boxed{\\boxed{x}+1}').to_mathml) { |config| config.noblanks }
+    xml = Moxml.new.parse(parse('\\boxed{\\boxed{x}+1}').to_mathml)
     enclosures = xml.xpath("//*[local-name()='menclose']")
 
     expect(enclosures.map { |node| node["notation"] }).to eq(%w[box box])
-    expect(enclosures.first.text).to eq("x+1")
-    expect(enclosures.last.text).to eq("x")
+    expect(enclosures.first.text.gsub(/\s+/, "")).to eq("x+1")
+    expect(enclosures.last.text.gsub(/\s+/, "")).to eq("x")
   end
 
   it "keeps the existing overline mapping" do

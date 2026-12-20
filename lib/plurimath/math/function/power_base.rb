@@ -19,7 +19,7 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           tag_name = parameter_one&.tag_name || "subsup"
-          subsup_tag = ox_element("m#{tag_name}")
+          subsup_tag = xml_element("m#{tag_name}")
           new_arr = [
             validate_mathml_fields(parameter_one, intent, options: options),
             validate_mathml_fields(parameter_two, intent, options: options),
@@ -48,8 +48,8 @@ module Plurimath
                              options: options)
           end
 
-          ssubsup   = XmlHelper.ox_element("sSubSup", namespace: "m")
-          ssubsuppr = XmlHelper.ox_element("sSubSupPr", namespace: "m")
+          ssubsup   = XmlHelper.xml_element("sSubSup", namespace: "m")
+          ssubsuppr = XmlHelper.xml_element("sSubSupPr", namespace: "m")
           ssubsuppr << XmlHelper.pr_element("ctrl", true, namespace: "m")
           XmlHelper.update_nodes(
             ssubsup,

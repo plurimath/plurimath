@@ -8,8 +8,7 @@ module RoundtripParseCache
     snapshots = {}
     [RoundtripCases, ReplayStageRoundtrips].each do |reader|
       allow(reader).to receive(:parse).and_wrap_original do |original, input, language, options|
-        key = [Plurimath.xml_engine, Mml::V4::Configuration.adapter,
-               input, language.to_sym, options]
+        key = [Mml::V4::Configuration.adapter, input, language.to_sym, options]
         snapshot = snapshots[key] ||= Marshal.dump(original.call(input, language, options))
         Marshal.load(snapshot)
       end

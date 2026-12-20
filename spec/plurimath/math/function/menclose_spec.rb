@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Plurimath::Math::Function::Menclose, engine_loop: :always do
+RSpec.describe Plurimath::Math::Function::Menclose do
   def enclosure(notation, content = Plurimath::Math::Symbols::Symbol.new("x"))
     described_class.new(notation, content)
   end

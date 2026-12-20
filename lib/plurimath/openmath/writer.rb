@@ -17,12 +17,12 @@ module Plurimath
         if formula.openmath_source_current?
           object = ::Openmath.parse(formula.openmath_source.to_xml, version: version)
           object.version = "#{version}.0"
-          return validated_xml(object.to_xml, version)
+          return validated_xml(object.to_xml(indent: 0), version)
         end
 
         xml = %(<OMOBJ xmlns="http://www.openmath.org/OpenMath" version="#{version}.0">#{evaluate_node(formula)}</OMOBJ>)
         validated_xml(xml, version)
-        ::Openmath.parse(xml, version: version).to_xml
+        ::Openmath.parse(xml, version: version).to_xml(indent: 0)
       end
 
       def evaluate_node(node)

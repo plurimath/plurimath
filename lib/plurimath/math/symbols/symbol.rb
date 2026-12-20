@@ -94,7 +94,7 @@ module Plurimath
           attributes[:rspace] = rspace unless rspace.nil?
           tag_name = rspace.nil? ? "mi" : "mo"
           attributes.merge!(mathml_style_attributes) if tag_name == "mi"
-          token_tag = ox_element(tag_name, attributes: attributes)
+          token_tag = xml_element(tag_name, attributes: attributes)
           return token_tag if ["{:", ":}"].include?(value)
 
           value ? token_tag << value : token_tag
@@ -149,7 +149,7 @@ module Plurimath
           # TODO: remove this condition once to word rendering issue is resolved, plurimath/plurimath/pull/328
           return if value == "&#x2062;" && !to_omml_without_math_tag(nil)
 
-          [XmlHelper.ox_element("r", namespace: "m") << t_tag(options: options)]
+          [XmlHelper.xml_element("r", namespace: "m") << t_tag(options: options)]
         end
 
         def tag_name
@@ -308,7 +308,7 @@ options:)
         end
 
         def t_element
-          XmlHelper.ox_element("t", namespace: "m")
+          XmlHelper.xml_element("t", namespace: "m")
         end
 
         def explicit_checks(unicode)

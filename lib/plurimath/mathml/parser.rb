@@ -12,8 +12,12 @@ module Plurimath
       end
 
       def parse
+        xml = Plurimath::Xml.expand_entities(text)
+        # The model adapter recovers a tree from malformed input instead of
+        # raising; parse strictly first so malformed XML is refused.
+        Plurimath::Xml.context.parse(xml)
         mml_tree = Mml.parse(
-          text,
+          xml,
           version: 4,
           namespace_exist: namespace_exist?,
         )

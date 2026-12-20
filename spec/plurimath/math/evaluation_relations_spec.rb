@@ -5,7 +5,7 @@ require "spec_helper"
 # relation1 / logic1 evaluation (plurimath#583): comparisons and connectives
 # evaluate to truth values in the in-repo Evaluator, so mode, guard digits
 # and the boundary records apply unchanged.
-RSpec.describe Plurimath::Math::Formula, "#evaluate relation1 and logic1", engine_loop: :always do
+RSpec.describe Plurimath::Math::Formula, "#evaluate relation1 and logic1" do
   let(:error) { Plurimath::Errors::Evaluation::UnsupportedExpressionError }
 
   def run(text, bindings = {}, **options)

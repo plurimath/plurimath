@@ -12,7 +12,6 @@ module Plurimath
         warn_and_exit("missing generator argument --input or --file-input") unless text
 
         output_path = options[:output]
-        configure_xml_engine(options[:input_format], "mathml")
         # Parse first: a malformed formula's diagnostics outrank the engine
         # inputs' absence.
         formula = Plurimath::Math.parse(text, options[:input_format])

@@ -43,15 +43,15 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(intent, options:)
-          first_value = ox_element("mo",
+          first_value = xml_element("mo",
                                    attributes: self.options&.dig(:open_paren)) << (mathml_paren(parameter_one,
                                                                                                 intent, options: options) || "")
-          third_value = ox_element("mo",
+          third_value = xml_element("mo",
                                    attributes: self.options&.dig(:close_paren)) << (mathml_paren(parameter_three,
                                                                                                  intent, options: options) || "")
           mrow_value = Array(mathml_value(intent, options: options))&.insert(0,
                                                                              first_value)&.<< third_value
-          fenced = XmlHelper.update_nodes(ox_element("mrow"), mrow_value)
+          fenced = XmlHelper.update_nodes(xml_element("mrow"), mrow_value)
           intentify(
             fenced,
             intent,
@@ -91,10 +91,10 @@ module Plurimath
 
         def to_omml_without_math_tag(display_style, options:)
           attrs = { "m:val": (options ? options[:separators] : "") }
-          d = XmlHelper.ox_element("d", namespace: "m")
-          dpr = XmlHelper.ox_element("dPr", namespace: "m")
+          d = XmlHelper.xml_element("d", namespace: "m")
+          dpr = XmlHelper.xml_element("dPr", namespace: "m")
           open_paren(dpr, options: options)
-          dpr << XmlHelper.ox_element("sepChr", namespace: "m", attributes: attrs)
+          dpr << XmlHelper.xml_element("sepChr", namespace: "m", attributes: attrs)
           close_paren(dpr, options: options)
           XmlHelper.update_nodes(
             d,
@@ -215,7 +215,7 @@ options:)
           return dpr if first_value.nil?
 
           attributes = { "m:val": Utility.html_entity_to_unicode(first_value) }
-          dpr << XmlHelper.ox_element(
+          dpr << XmlHelper.xml_element(
             "begChr",
             namespace: "m",
             attributes: attributes,
@@ -228,7 +228,7 @@ options:)
           return dpr if third_value.nil?
 
           attributes = { "m:val": Utility.html_entity_to_unicode(third_value) }
-          dpr << XmlHelper.ox_element(
+          dpr << XmlHelper.xml_element(
             "endChr",
             namespace: "m",
             attributes: attributes,
@@ -401,7 +401,7 @@ options:)
             object&.to_mathml_without_math_tag(intent, options: options)
           end
           if intent
-            mrow = XmlHelper.update_nodes(ox_element("mrow"), nodes)
+            mrow = XmlHelper.update_nodes(xml_element("mrow"), nodes)
             update_partial_derivative(nodes) unless mrow.locate("*/mfrac/@intent").empty?
           end
           nodes

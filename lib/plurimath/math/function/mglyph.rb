@@ -17,7 +17,7 @@ module Plurimath
         end
 
         def to_mathml_without_math_tag(_intent, **)
-          ox_element(class_name, attributes: parameter_one)
+          xml_element(class_name, attributes: parameter_one)
         end
 
         def to_omml_without_math_tag(_, **)

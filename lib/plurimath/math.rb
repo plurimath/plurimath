@@ -85,12 +85,9 @@ module Plurimath
     end
 
     # True when image rendering is available with the default engine (the
-    # `logifos` gem and its native library; always false under Opal). Never
-    # raises. See Renderer.available_engines for every engine that renders
-    # on this runtime.
+    # `logifos` gem and its native library). Never raises. See
+    # Renderer.available_engines for every engine that renders on this runtime.
     def render_available?
-      return false if RUBY_ENGINE == "opal"
-
       Renderer.available?
     end
 

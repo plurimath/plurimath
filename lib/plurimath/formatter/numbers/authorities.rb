@@ -4,9 +4,8 @@
 # data in the formatter's own option vocabulary (plurimath#657). An
 # authority is opt-in (NumberFormatter#authority) and never changes the
 # default output; rhoella's CLDR number config stays the locale layer the
-# authority is merged over. Ruby literals, not YAML: the data must load
-# under Opal (plurimath-js), and the other runtimes generate their tables
-# from this file — the same pattern as SupportedLocales.
+# authority is merged over. Ruby literals, not YAML: the runtimes generate
+# their tables from this file — the same pattern as SupportedLocales.
 module Plurimath
   module Formatter
     module Numbers
@@ -28,7 +27,7 @@ module Plurimath
             ],
             options: {
               decimal: ",", group: " ", group_digits: 3, hanging: :isolate,
-              fraction_group: " ", fraction_group_digits: 3,
+              fraction_group: " ", fraction_group_digits: 3
             },
             # The English profile (plurimath#669): the same ISO 80000-1 layout
             # with the point decimal sign — opt-in, not language-derived,
@@ -56,7 +55,7 @@ module Plurimath
             languages: { "en" => { decimal: "." }, "fr" => { decimal: "," } },
             options: {
               group: " ", group_digits: 3, hanging: :fold,
-              fraction_group: " ", fraction_group_digits: 3,
+              fraction_group: " ", fraction_group_digits: 3
             },
           },
           "plain" => {
@@ -75,7 +74,7 @@ module Plurimath
             spec = DATA[id.to_s]
             unless spec
               raise Plurimath::ConfigurationError.new(
-                :unknown_number_authority, value: id.to_s, supported: ids,
+                :unknown_number_authority, value: id.to_s, supported: ids
               )
             end
 
@@ -100,7 +99,7 @@ module Plurimath
         end
 
         def options_for(locale)
-          (parent && parent.options_for(locale) || {})
+          ((parent && parent.options_for(locale)) || {})
             .merge(language_options(locale))
             .merge(@options)
         end
@@ -110,7 +109,7 @@ module Plurimath
           raw = @formats[name]
           unless raw
             raise Plurimath::ConfigurationError.new(
-              :unknown_number_format, value: name, option: @id, supported: @formats.keys,
+              :unknown_number_format, value: name, option: @id, supported: @formats.keys
             )
           end
 

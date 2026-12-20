@@ -30,7 +30,7 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           XmlHelper.update_nodes(
-            ox_element("mtable"),
+            xml_element("mtable"),
             mathml_value(intent, options: options),
           )
         end

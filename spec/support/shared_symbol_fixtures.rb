@@ -6,11 +6,7 @@ module SharedSymbolFixtures
   SCHEMA = "plurimath-fixtures/symbol-renderings/1"
   TARGETS = %w[asciimath latex unicodemath omml mathml html].freeze
   FIXTURE_PATH =
-    if RUBY_ENGINE == "opal"
-      File.expand_path("submodules/plurimath-testsuite/fixtures/symbol-renderings.yaml")
-    else
-      File.expand_path("../../submodules/plurimath-testsuite/fixtures/symbol-renderings.yaml", __dir__)
-    end
+    File.expand_path("../../submodules/plurimath-testsuite/fixtures/symbol-renderings.yaml", __dir__)
 
   class Error < StandardError; end
 
@@ -32,8 +28,7 @@ module SharedSymbolFixtures
 
   def load_fixture(path)
     text = File.read(path)
-    # Opal's nodejs/yaml exposes load, implemented with js-yaml safeLoad.
-    data = RUBY_ENGINE == "opal" ? YAML.load(text) : YAML.safe_load(text) # rubocop:disable Security/YAMLLoad
+    data = YAML.safe_load(text)
     validate(data)
     data
   end

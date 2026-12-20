@@ -24,7 +24,7 @@ module Plurimath
 
           def to_mathml_without_math_tag(intent, options:)
             XmlHelper.update_nodes(
-              ox_element("mtable", attributes: attributes(intent)),
+              xml_element("mtable", attributes: attributes(intent)),
               value&.map do |object|
                 object&.to_mathml_without_math_tag(intent, options: options)
               end,

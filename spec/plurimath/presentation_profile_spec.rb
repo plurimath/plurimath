@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Plurimath::PresentationProfile, engine_loop: :always do
+RSpec.describe Plurimath::PresentationProfile do
   let(:profile) { :iso_80000_2 }
 
   def parse(input)
@@ -10,16 +10,16 @@ RSpec.describe Plurimath::PresentationProfile, engine_loop: :always do
   end
 
   def identifiers(xml)
-    Nokogiri::XML(xml).xpath("//*[local-name()='mi']").map do |token|
+    Moxml.new.parse(xml).xpath("//*[local-name()='mi']").map do |token|
       [token.text, token["mathvariant"]]
     end
   end
 
   def runs(xml)
     ns = { "m" => "http://schemas.openxmlformats.org/officeDocument/2006/math" }
-    Nokogiri::XML(xml).xpath("//m:r", ns).map do |run|
+    Moxml.new.parse(xml).xpath("//m:r", ns).map do |run|
       [run.at_xpath("./m:t", ns)&.text,
-       run.at_xpath("./m:rPr/m:sty", ns)&.attribute_with_ns("val", ns["m"])&.value]
+       run.at_xpath("./m:rPr/m:sty", ns)&.[]("m:val")]
     end
   end
 
@@ -64,16 +64,16 @@ RSpec.describe Plurimath::PresentationProfile, engine_loop: :always do
   end
 
   it "separates binary operators with thin spaces but not unary signs" do
-    binary = Nokogiri::XML(parse("a+b").to_mathml(profile: profile))
+    binary = Moxml.new.parse(parse("a+b").to_mathml(profile: profile))
     operator = binary.xpath("//*[local-name()='mo']").find { |node| node.text == "+" }
     expect([operator["lspace"], operator["rspace"]]).to eq(%w[0.1667em 0.1667em])
 
-    unary = Nokogiri::XML(parse("-a").to_mathml(profile: profile))
+    unary = Moxml.new.parse(parse("-a").to_mathml(profile: profile))
     minus = unary.xpath("//*[local-name()='mo']").first
     expect(minus.text).to eq("−")
     expect([minus["lspace"], minus["rspace"]]).to eq([nil, nil])
 
-    signed = Nokogiri::XML(parse("a=-b").to_mathml(profile: profile))
+    signed = Moxml.new.parse(parse("a=-b").to_mathml(profile: profile))
     operators = signed.xpath("//*[local-name()='mo']")
     expect(operators[0]["lspace"]).to eq("0.1667em")
     expect([operators[1]["lspace"], operators[1]["rspace"]]).to eq([nil, nil])
@@ -84,7 +84,7 @@ RSpec.describe Plurimath::PresentationProfile, engine_loop: :always do
       [["x", "italic"], ["i", "italic"]],
     )
     expect(identifiers(parse("x_1").to_mathml(profile: profile))).to eq([["x", "italic"]])
-    expect(Nokogiri::XML(parse("x_1").to_mathml(profile: profile))
+    expect(Moxml.new.parse(parse("x_1").to_mathml(profile: profile))
       .xpath("//*[local-name()='mn']").map(&:text)).to eq(["1"])
     expect(parse("x_max").to_mathml(profile: profile)).to include("<mi>max</mi>")
   end
@@ -201,8 +201,8 @@ RSpec.describe Plurimath::PresentationProfile, engine_loop: :always do
   it "keeps number formatting independent of identifier semantics" do
     formatter = Plurimath::Formatter::Standard.new(locale: "de")
     formula = parse("1234.5+e")
-    default = Nokogiri::XML(formula.to_mathml(formatter: formatter))
-    selected = Nokogiri::XML(formula.to_mathml(formatter: formatter, profile: profile))
+    default = Moxml.new.parse(formula.to_mathml(formatter: formatter))
+    selected = Moxml.new.parse(formula.to_mathml(formatter: formatter, profile: profile))
     expect(selected.xpath("//*[local-name()='mn']").map(&:text)).to eq(
       default.xpath("//*[local-name()='mn']").map(&:text),
     )

@@ -31,7 +31,7 @@ module Plurimath
         def to_latex(**); end
 
         def to_mathml_without_math_tag(intent, options:)
-          merror = XmlHelper.ox_element("merror")
+          merror = XmlHelper.xml_element("merror")
           XmlHelper.update_nodes(merror, mathml_value(intent, options: options))
         end
 

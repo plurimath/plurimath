@@ -128,7 +128,6 @@ Lint/DuplicateBranch:
     - 'lib/plurimath/math/function/power_base.rb'
     - 'lib/plurimath/mathml/formula_transformation.rb'
     - 'lib/plurimath/mathml/translator.rb'
-    - 'lib/plurimath/xml_engine/oga/dumper.rb'
 
 # Offense count: 6
 Lint/DuplicateMethods:
@@ -137,7 +136,6 @@ Lint/DuplicateMethods:
     - 'lib/plurimath/math/number.rb'
     - 'lib/plurimath/math/symbols/symbol.rb'
     - 'lib/plurimath/math/symbols/twocups.rb'
-    - 'lib/plurimath/xml_engine/ox_engine/element.rb'
 
 # Offense count: 1
 # This cop supports safe autocorrection (--autocorrect).
@@ -272,7 +270,6 @@ Naming/PredicatePrefix:
 Naming/VariableNumber:
   Exclude:
     - 'spec/plurimath/html/parse_spec.rb'
-    - 'spec/plurimath/xml_engine_spec.rb'
 
 # Offense count: 13
 # Configuration parameters: MinSize.
@@ -327,7 +324,6 @@ RSpec/ExampleLength:
 # DisallowedExamples: works
 RSpec/ExampleWording:
   Exclude:
-    - 'spec/plurimath/xml_engine_spec.rb'
 
 # Offense count: 4
 # This cop supports unsafe autocorrection (--autocorrect-all).
