@@ -332,6 +332,30 @@ RSpec.describe Plurimath::Formatter::Numbers::FormatOptions do
       expect(options.padding_group_digits).to eq(4)
     end
 
+    it "allows equal positive padding widths" do
+      options = described_class.new(
+        symbols: {
+          padding_digits: 2,
+          padding_group_digits: 2,
+        },
+      )
+
+      expect(options.padding_digits).to eq(2)
+      expect(options.padding_group_digits).to eq(2)
+    end
+
+    it "gives integer padding precedence over significant rounding" do
+      options = described_class.new(
+        symbols: {
+          significant: 2,
+          padding_group_digits: 2,
+        },
+      )
+
+      expect(options.significant).to eq(2)
+      expect(options.effective_significant).to eq(0)
+    end
+
     it "rejects padding width options that are used together" do
       expect do
         described_class.new(

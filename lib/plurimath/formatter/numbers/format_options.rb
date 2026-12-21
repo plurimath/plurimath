@@ -32,12 +32,12 @@ module Plurimath
           precision_resolver: nil
         )
           @symbols = symbols.dup
+          validate_padding_options!
           @notation = symbol_option(:notation)
           @exponent_separator = symbol_option(:e) || DEFAULT_EXPONENT_SEPARATOR
           @times = symbol_option(:times) || DEFAULT_TIMES
           @precision = resolve_precision(source, precision, precision_resolver)
           @exponent_sign = symbol_option(:exponent_sign)
-          validate_padding_options!
         end
 
         def base
@@ -170,6 +170,13 @@ module Plurimath
           integer_option(:significant, default: 0)
         end
 
+        # `significant` as applied to digits: integer padding fixes the digit
+        # width, so padding takes precedence and disables significant rounding.
+        def effective_significant
+          value = significant
+          integer_padding? ? 0 : value
+        end
+
         def to_h
           symbols.dup
         end
@@ -202,7 +209,7 @@ module Plurimath
             source,
             precision: effective_precision,
             base: base,
-            significant: significant,
+            significant: effective_significant,
             digit_count: digit_count,
             notation_supported: notation_supported?,
           )
@@ -268,13 +275,27 @@ module Plurimath
           )
         end
 
+        def integer_padding?
+          padding_digits.positive? || padding_group_digits.positive?
+        end
+
+        # Both width options may be supplied when they state the same positive
+        # width; differing widths remain a configuration conflict.
         def validate_padding_options!
           return unless symbols.key?(:padding_digits) && symbols.key?(:padding_group_digits)
+          return if matching_padding_widths?
 
           raise Plurimath::ConfigurationError.new(
             :conflicting_formatter_options,
             supported: %i[padding_digits padding_group_digits],
           )
+        end
+
+        def matching_padding_widths?
+          digits = coerce_integer(symbols[:padding_digits]) { return false }
+          group = coerce_integer(symbols[:padding_group_digits]) { return false }
+
+          digits.positive? && digits == group
         end
       end
     end

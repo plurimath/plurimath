@@ -129,7 +129,7 @@ module Plurimath
           return source.notation_precision if source.decimal.zero?
 
           integer_length = coefficient.integer_digits.length
-          budget = [options.significant, options.digit_count].max
+          budget = [options.effective_significant, options.digit_count].max
           unless budget.positive?
             return [source.significant_digit_count - integer_length,
                     0].max

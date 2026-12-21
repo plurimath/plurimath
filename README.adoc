@@ -973,8 +973,9 @@ Character to use when padding the integer portion. Defaults to `0`.
 
 `padding_digits`:: (`Numeric` value)
 Minimum number of integer digits to render. Missing integer digits are inserted
-before grouping using the configured `padding` character. Do not use it together
-with `padding_group_digits`.
+before grouping using the configured `padding` character. May be combined with
+`padding_group_digits` when both state the same positive width; differing
+widths raise `Plurimath::ConfigurationError`.
 +
 Padding is applied before integer grouping, so padding characters are grouped
 with the rest of the integer digits.
@@ -990,7 +991,8 @@ with the rest of the integer digits.
 `padding_group_digits`:: (`Numeric` value)
 Pads the integer portion to the lowest multiple of the configured digit count.
 Missing integer digits are inserted before grouping using the configured
-`padding` character. Do not use it together with `padding_digits`.
+`padding` character. May be combined with `padding_digits` when both state the
+same positive width; the group multiple then applies.
 +
 .Padding to an integer width multiple
 [example]
@@ -1323,7 +1325,10 @@ Base conversion works seamlessly with other formatting options such as `precisio
 `fraction_group`, `fraction_group_digits`, `significant`, and integer padding.
 +
 Integer padding is applied after `digit_count` rounding, so padding can add
-integer digits after the total visible-digit budget has been resolved.
+integer digits after the total visible-digit budget has been resolved. When
+`padding_digits` or `padding_group_digits` is positive, integer padding takes
+precedence over `significant`: the converted digits are rendered exactly and
+only padding and grouping apply.
 
 .Base conversion with precision
 [example]
@@ -1385,6 +1390,8 @@ right. Accepts an integer value.
 `significant`:: (`Numeric` value)
 Sets the number of significant digits to show, with the value rounded.
 Leading zeros before the first non-zero digit are not counted as significant.
+A positive integer padding width (`padding_digits` or `padding_group_digits`)
+takes precedence: the digits stay exact and are padded and grouped only.
 +
 .Using significant digits
 [example]
