@@ -153,6 +153,16 @@ RSpec.describe Plurimath::Formatter::Numbers::Integer do
       end
     end
 
+    context "with equal padding_digits and padding_group_digits" do
+      let(:symbols) do
+        { group_digits: 2, group: " ", padding_digits: 2, padding_group_digits: 2 }
+      end
+
+      it "pads to the group multiple" do
+        expect(formatter.apply("12345")).to eq("01 23 45")
+      end
+    end
+
     context "with custom grouping" do
       let(:symbols) { { base: 10, group_digits: 2 } }
 

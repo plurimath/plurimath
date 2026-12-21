@@ -13,7 +13,7 @@ module Plurimath
 
         def initialize(options)
           super
-          @significant = self.options.significant
+          @significant = self.options.effective_significant
         end
 
         def active?

@@ -681,6 +681,52 @@ RSpec.describe Plurimath::NumberFormatter do
       end
     end
 
+    context "with base conversion profiles combining padding and significant (issue 729)" do
+      let(:locale) { :en }
+      let(:localize_number) { nil }
+      let(:symbols) { {} }
+      let(:profiles) do
+        {
+          hex_bytes: { base: 16, base_postfix: "h", group_digits: 2, group: "h ",
+                       padding_digits: 2, padding_group_digits: 2,
+                       hex_capital: true, significant: 2 },
+          hex_0x: { base: 16, base_prefix: "0x", group_digits: 2, group: " 0x",
+                    padding_group_digits: 2, hex_capital: true, significant: 2 },
+          octal: { base: 8, base_prefix: "\\", group_digits: 3, group: "\\",
+                   padding_group_digits: 3, significant: 3 },
+          binary: { base: 2, base_postfix: "b", group_digits: 4, group: " ",
+                    padding_group_digits: 4, significant: 4 },
+          unicode: { base: 16, base_prefix: "U+", group_digits: 4,
+                     padding_group_digits: 4, hex_capital: true, significant: 4 },
+        }
+      end
+      let(:expected) do
+        {
+          "23" => { hex_bytes: "17h", hex_0x: "0x17", octal: "\\027",
+                    binary: "0001 0111b", unicode: "U+0017" },
+          "234" => { hex_bytes: "EAh", hex_0x: "0xEA", octal: "\\352",
+                     binary: "1110 1010b", unicode: "U+00EA" },
+          "23456" => { hex_bytes: "5Bh A0h", hex_0x: "0x5B 0xA0",
+                       octal: "\\055\\640", binary: "0101 1011 1010 0000b",
+                       unicode: "U+5BA0" },
+          "123456" => { hex_bytes: "01h E2h 40h", hex_0x: "0x01 0xE2 0x40",
+                        octal: "\\361\\100",
+                        binary: "0001 1110 0010 0100 0000b",
+                        unicode: "U+0001,E240" },
+        }
+      end
+
+      it "renders exact converted digits with padding and grouping" do
+        expected.each do |number, outputs|
+          outputs.each do |profile, output|
+            format = profiles.fetch(profile)
+            expect(formatter.localized_number(number, format: format)).to eq(output),
+                                                                          "#{number} #{profile}"
+          end
+        end
+      end
+    end
+
     context "Standard formatter argument validation" do
       it_behaves_like "shared facade expectation", "facade-number-formatter-2199"
 

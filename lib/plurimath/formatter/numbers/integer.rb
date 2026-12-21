@@ -70,13 +70,12 @@ module Plurimath
         end
 
         def padding_target_width(string)
-          return padding_digits if padding_digits.positive?
-          return string.length unless padding_group_digits.positive?
+          width = string.length
+          width = [width, padding_digits].max if padding_digits.positive?
+          return width unless padding_group_digits.positive?
 
-          remainder = string.length % padding_group_digits
-          return string.length if remainder.zero?
-
-          string.length + padding_group_digits - remainder
+          remainder = width % padding_group_digits
+          remainder.zero? ? width : width + padding_group_digits - remainder
         end
 
         # BIPM SI Brochure §5.4.4: a lone leading (hanging) digit folds into
