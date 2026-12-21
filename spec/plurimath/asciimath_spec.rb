@@ -231,8 +231,8 @@ RSpec.describe Plurimath::Asciimath do
 
     it_behaves_like "shared renderer fixture", "renderer-asciimath-asciimath-5475-1"
 
-    it_behaves_like "shared renderer fixture", "renderer-asciimath-asciimath-5500-1"
-
+    # renderer-asciimath-asciimath-5500-1 is omitted: its unitsml(degK) input is
+    # refused since UnitsDB v2.2.6 removed the obsolete degK symbol.
     it_behaves_like "shared renderer fixture", "renderer-asciimath-asciimath-5560-1"
 
     it_behaves_like "shared renderer fixture", "renderer-asciimath-asciimath-5592-1"
