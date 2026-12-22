@@ -32,14 +32,7 @@ module Plurimath
         # undefined.
         def load_latexmath
           require "latexmath"
-          unless @latexmath_model_loaded
-            require "latexmath/model"
-            # lutaml 0.12.26-0.12.28 caches the forward-reference failures
-            # raised while latexmath's model classes load; clear them once
-            # after the model is fully defined (lutaml PR #1761).
-            Lutaml::Model::GlobalContext.resolver.clear_all_caches
-            @latexmath_model_loaded = true
-          end
+          Plurimath.load_typed_model("latexmath")
         rescue LoadError => e
           raise unless e.path == "latexmath" || e.message.end_with?("-- latexmath")
 

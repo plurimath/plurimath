@@ -57,6 +57,7 @@ module Plurimath
         # undefined.
         def load_umath
           require "umath"
+          Plurimath.load_typed_model("umath")
         rescue LoadError => e
           raise unless e.path == "umath" || e.message.end_with?("-- umath")
 
