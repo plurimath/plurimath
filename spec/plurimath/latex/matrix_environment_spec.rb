@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "latexmath"
 require_relative "../../support/shared_corpus"
 
 RSpec.describe Plurimath::Latex::Parser, :shared_corpus do
@@ -16,12 +17,12 @@ RSpec.describe Plurimath::Latex::Parser, :shared_corpus do
   %w[latex-matrix-parens latex-matrix-bars].each do |id|
     it "preserves the native matrix model and renderings for #{id}" do
       fixture = matrix_rows.find { |row| row.fetch("id").start_with?(id) }
-      skip "Parsanol native extension unavailable" unless Parsanol::Native.available?
-      allow(Parsanol::Native).to receive(:parse).and_call_original
+      skip "Latexmath native extension unavailable" unless Latexmath.native_available?
+      allow(Latexmath::Native).to receive(:envelope).and_call_original
 
       formula = Plurimath::Math.parse(fixture.fetch("input"), :latex)
 
-      expect(Parsanol::Native).to have_received(:parse)
+      expect(Latexmath::Native).to have_received(:envelope)
       expect(formula.value.first).to be_a(Plurimath::Math::Function::Table)
       fixture.fetch("expected").each do |target, output|
         expect(SharedCorpus.render(formula, target, {})).to eq(output)

@@ -26,6 +26,7 @@ module Plurimath
       # those clauses are never evaluated while Amath is undefined.
       def load_amath
         require "amath"
+        Plurimath.load_typed_model("amath")
       rescue LoadError => e
         raise unless e.path == "amath" || e.message.end_with?("-- amath")
 

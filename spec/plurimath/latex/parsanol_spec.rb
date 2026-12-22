@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "latexmath"
 
 RSpec.describe Plurimath::Latex::Parser do
   let(:base_numbers) do
@@ -15,16 +16,15 @@ RSpec.describe Plurimath::Latex::Parser do
 
   context "when native parsing is available" do
     before do
-      skip "Parsanol native extension unavailable" unless Parsanol::Native.available?
+      skip "Latexmath native extension unavailable" unless Latexmath.native_available?
+      allow(Latexmath::Native).to receive(:envelope).and_call_original
     end
 
     it "uses the native engine through the public parse entrypoint" do
-      allow(Parsanol::Native).to receive(:parse).and_call_original
-
       formula = Plurimath::Math.parse('\\frac{1}{2}', :latex)
 
       expect(formula.to_latex).to eq('\\frac{1}{2}')
-      expect(Parsanol::Native).to have_received(:parse)
+      expect(Latexmath::Native).to have_received(:envelope)
     end
 
     it "preserves text and shared-prefix function output" do
@@ -39,7 +39,6 @@ RSpec.describe Plurimath::Latex::Parser do
 
     it "preserves String row-break keys through native matrix parsing" do
       input = '\\begin{matrix}a_{1}&b_{2}\\\\\\end{matrix}'
-      allow(Parsanol::Native).to receive(:parse).and_call_original
 
       native = Plurimath::Latex::Parse.new.parse(input, mode: :native)
       ruby = Plurimath::Latex::Parse.new.parse(input, mode: :ruby)
@@ -47,7 +46,7 @@ RSpec.describe Plurimath::Latex::Parser do
       expect(native).to eq(ruby)
       expect(native.dig(:environment, :table_data, :expression, :expression, :expression, "\\\\").to_s)
         .to eq("\\\\")
-      expect(Parsanol::Native).to have_received(:parse).once
+      expect(Latexmath::Native).to have_received(:envelope).once
     end
 
     it "preserves Ruby model and rendered output for scalar and based numbers", :ruby_fallback do
@@ -76,11 +75,11 @@ RSpec.describe Plurimath::Latex::Parser do
     context(native ? "with the native engine" : "without the native extension", ruby_fallback: !native) do
       before do
         if native
-          skip "Parsanol native extension unavailable" unless Parsanol::Native.available?
+          skip "Latexmath native extension unavailable" unless Latexmath.native_available?
         else
-          allow(Parsanol::Native).to receive(:available?).and_return(false)
+          allow(Latexmath::Engine).to receive(:native_available?).and_return(false)
         end
-        allow(Parsanol::Native).to receive(:parse).and_call_original
+        allow(Latexmath::Native).to receive(:envelope).and_call_original
       end
 
       it "retains base-prefixed numbers in the model" do
@@ -89,7 +88,7 @@ RSpec.describe Plurimath::Latex::Parser do
 
           expect(formula.value).to eq([Plurimath::Math::Number.new(value, base: base)])
         end
-        expect(Parsanol::Native).not_to have_received(:parse) unless native
+        expect(Latexmath::Native).not_to have_received(:envelope) unless native
       end
 
       it "retains locale decimals after entity preprocessing" do
@@ -101,14 +100,14 @@ RSpec.describe Plurimath::Latex::Parser do
             expect(formula.value).to eq([Plurimath::Math::Number.new(input)])
           end
         end
-        expect(Parsanol::Native).not_to have_received(:parse) unless native
+        expect(Latexmath::Native).not_to have_received(:envelope) unless native
       end
 
       it "rejects incomplete fractions with the parser error contract" do
         expect do
           described_class.new('\\frac{1}{').parse
         end.to raise_error(Parsanol::ParseFailed)
-        expect(Parsanol::Native).not_to have_received(:parse) unless native
+        expect(Latexmath::Native).not_to have_received(:envelope) unless native
       end
     end
   end

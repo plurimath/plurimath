@@ -7,7 +7,6 @@ gemspec
 # from RubyGems; the gemspec floor (amath >= 0.2.2, < 0.3) admits it.
 gem "canon"
 gem "fiddle", "~> 1.1"
-gem "latexmath", github: "plurimath/latexmath", ref: "68b13d318f3ebe66b95cbf37eb4c44b5a7a513c1" # KaTeX/real-world round-3 + prefix boundaries (plurimath/latexmath#82, #83)
 gem "leptris" # the moxml adapter: Moxml prefers leptris when it is installed
 # The logifos render engine (`Formula#render(engine: :logifos)`): MathML to
 # SVG through the logifos native library the caller supplies with

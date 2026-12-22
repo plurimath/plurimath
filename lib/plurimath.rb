@@ -82,6 +82,20 @@ module Plurimath
     @mml_loaded = true
   end
 
+  # Loads a stage gem's generated LutaML model once. lutaml 0.12.26-0.12.28
+  # caches the UnknownTypeError failures raised for forward-referenced model
+  # classes while the model file defines them and replays them after the
+  # classes exist; clear the resolver cache once the model file is complete
+  # (lutaml PR #1761).
+  def load_typed_model(gem_name)
+    @typed_models_loaded ||= {}
+    return if @typed_models_loaded[gem_name]
+
+    require "#{gem_name}/model"
+    Lutaml::Model::GlobalContext.resolver.clear_all_caches
+    @typed_models_loaded[gem_name] = true
+  end
+
   def configuration
     @configuration ||= Configuration.new
   end
@@ -99,6 +113,6 @@ module Plurimath
     @configuration = previous_configuration
   end
 
-  module_function :mml_adapter, :load_mml,
+  module_function :mml_adapter, :load_mml, :load_typed_model,
                   :configuration, :configure, :with_configuration
 end

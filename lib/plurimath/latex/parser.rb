@@ -32,6 +32,7 @@ module Plurimath
         # undefined.
         def load_latexmath
           require "latexmath"
+          Plurimath.load_typed_model("latexmath")
         rescue LoadError => e
           raise unless e.path == "latexmath" || e.message.end_with?("-- latexmath")
 
