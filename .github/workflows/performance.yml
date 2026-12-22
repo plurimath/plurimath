@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "4.0.1"
+          ruby-version: "4.1"
           bundler-cache: true
       - name: Measure require "plurimath" against the baseline
         run: |
@@ -77,7 +77,7 @@ jobs:
           submodules: recursive
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "4.0.1"
+          ruby-version: "4.1"
           bundler-cache: true
       - name: Run the full suite under the timing wrapper
         run: |
