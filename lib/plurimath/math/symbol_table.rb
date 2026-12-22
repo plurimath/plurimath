@@ -11,9 +11,15 @@ module Plurimath
     # Hash or Enumerable method resolves every entry first, so the table then
     # behaves exactly like the eager Hash it replaces.
     class SymbolTable < ::Hash
-      HASH_STORE = ::Hash.instance_method(:store)
-      HASH_FETCH = ::Hash.instance_method(:fetch)
-      HASH_EACH_PAIR = ::Hash.instance_method(:each_pair)
+      def self.hash_method(name)
+        unbound = ::Hash.instance_method(name)
+        defined?(Ractor) ? Ractor.make_shareable(unbound) : unbound
+      end
+      private_class_method :hash_method
+
+      HASH_STORE = hash_method(:store)
+      HASH_FETCH = hash_method(:fetch)
+      HASH_EACH_PAIR = hash_method(:each_pair)
 
       KEY_ONLY_METHODS = %i[
         keys key? has_key? include? member? each_key size length empty?
@@ -69,10 +75,11 @@ module Plurimath
         %i[== eql? hash inspect to_s]
       (wrapped - KEY_ONLY_METHODS - LOOKUP_METHODS - %i[raw_pairs resolve_all!])
         .uniq.each do |name|
-          define_method(name) do |*args, **kwargs, &block|
+          body = proc do |*args, **kwargs, &block|
             resolve_all!
             super(*args, **kwargs, &block)
           end
+          define_method(name, &Plurimath.shareable(body))
         end
 
       private

@@ -100,7 +100,7 @@ module Plurimath
         xh: { decimal: ".", group: " " },
         zh: { decimal: ".", group: "," },
         zu: { decimal: ".", group: "," },
-      }.freeze
+      }.transform_values(&:freeze).freeze
 
       class << self
         def decimal_for(locale, default:)

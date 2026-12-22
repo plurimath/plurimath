@@ -286,6 +286,15 @@ options:)
         end
 
         def self.input(lang)
+          if defined?(Ractor) && Ractor.current != Ractor.main
+            prefix = "Plurimath::Math::Symbols::"
+            if name&.start_with?(prefix)
+              key = name.delete_prefix(prefix)
+              indexed = Math::SymbolIndex::INPUTS[lang.to_sym]
+              return indexed[key] if indexed&.key?(key)
+            end
+          end
+
           self::INPUT[lang]
         end
 

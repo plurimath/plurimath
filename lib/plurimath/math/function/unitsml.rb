@@ -28,11 +28,10 @@ module Plurimath
           # Parslet::ParseFailed before 0.6.10, Parsanol::ParseFailed in
           # 0.6.10 and 0.6.11, and its own Errors::ParseError after that.
           def unreadable_errors
-            @unreadable_errors ||=
-              [(::Parslet::ParseFailed if defined?(::Parslet::ParseFailed)),
-               (::Parsanol::ParseFailed if defined?(::Parsanol::ParseFailed)),
-               (::Unitsml::Errors::ParseError if defined?(::Unitsml::Errors::ParseError))]
-                .compact
+            [(::Parslet::ParseFailed if defined?(::Parslet::ParseFailed)),
+             (::Parsanol::ParseFailed if defined?(::Parsanol::ParseFailed)),
+             (::Unitsml::Errors::ParseError if defined?(::Unitsml::Errors::ParseError))]
+              .compact
           end
         end
 

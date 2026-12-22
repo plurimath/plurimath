@@ -15,6 +15,9 @@ module Plurimath
         autoload name.to_sym, File.join(__dir__, "symbols", "#{file}.rb")
       end
 
+      INDEXED_NAMES = (SymbolIndex::SYMBOLS + SymbolIndex::PARENS)
+        .to_h { |indexed| [indexed, true] }.freeze
+
       module_function
 
       # The indexed classes of +list+ (:symbols or :parens) in definition
@@ -76,9 +79,7 @@ module Plurimath
       end
 
       def indexed_name?(name)
-        @indexed_names ||= (SymbolIndex::SYMBOLS + SymbolIndex::PARENS)
-          .to_h { |indexed| [indexed, true] }.freeze
-        @indexed_names.key?(name)
+        INDEXED_NAMES.key?(name)
       end
 
       private_class_method :list_and_base, :base_loaded?, :unindexed_descendants,

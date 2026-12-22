@@ -1,0 +1,140 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+
+RSpec.describe "Ractor safety" do
+  def ractor_value(ractor)
+    ractor.respond_to?(:value) ? ractor.value : ractor.take
+  end
+
+  def writers(formula)
+    [
+      formula.to_mathml,
+      formula.to_latex,
+      formula.to_asciimath,
+      formula.to_unicodemath,
+      formula.to_omml,
+      formula.to_html,
+      formula.to_openmath,
+      formula.to_content_mathml,
+    ]
+  rescue StandardError => e
+    [:error, e.class.name, e.message]
+  end
+
+  let(:notations) do
+    {
+      asciimath: ["x^2 + sqrt(y)", :asciimath],
+      latex: ['\frac{a}{b} + \alpha', :latex],
+      unicode: ["x^2+1", :unicode],
+      mathml: [
+        '<math xmlns="http://www.w3.org/1998/Math/MathML"><mfrac><mi>a</mi><mi>b</mi></mfrac></math>',
+        :mathml,
+      ],
+      omml: [
+        '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>',
+        :omml,
+      ],
+      html: ["&#x3b1;", :html],
+      unitsml: ["m*s^-2", :unitsml],
+      openmath: [
+        '<OMOBJ xmlns="http://www.openmath.org/OpenMath" version="2.0"><OMA><OMS cd="arith1" name="plus"/><OMI>1</OMI><OMI>2</OMI></OMA></OMOBJ>',
+        :openmath,
+      ],
+      content_mathml: [
+        '<math xmlns="http://www.w3.org/1998/Math/MathML"><apply><plus/><cn>1</cn><cn>2</cn></apply></math>',
+        :content_mathml,
+      ],
+      pma: ["ustd(1.230, 0.004)", :pma],
+    }
+  end
+
+  before do
+    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+  end
+
+  it "parses and renders every notation in a worker Ractor" do
+    cases = notations
+    expected = cases.to_h do |name, (text, type)|
+      [name, writers(Plurimath::Math.parse(text, type))]
+    end
+
+    actual = ractor_value(Ractor.new(cases) do |input|
+      input.to_h do |name, (text, type)|
+        [name, begin
+          formula = Plurimath::Math.parse(text, type)
+          [
+            formula.to_mathml,
+            formula.to_latex,
+            formula.to_asciimath,
+            formula.to_unicodemath,
+            formula.to_omml,
+            formula.to_html,
+            formula.to_openmath,
+            formula.to_content_mathml,
+          ]
+        rescue StandardError => e
+          [:error, e.class.name, e.message]
+        end]
+      end
+    end)
+
+    expect(actual).to eq(expected)
+  end
+
+  it "runs independent workers concurrently" do
+    cases = notations.slice(:asciimath, :latex, :unicode, :pma)
+    ractors = cases.map do |_name, (text, type)|
+      Ractor.new(text, type) do |input, notation|
+        formula = Plurimath::Math.parse(input, notation)
+        [formula.to_mathml, formula.to_latex, formula.to_asciimath]
+      end
+    end
+    expected = cases.values.map do |text, type|
+      formula = Plurimath::Math.parse(text, type)
+      [formula.to_mathml, formula.to_latex, formula.to_asciimath]
+    end
+
+    expect(ractors.map { |ractor| ractor_value(ractor) }).to eq(expected)
+  end
+
+  it "isolates configuration between the main Ractor and workers" do
+    previous_locale = Plurimath.configuration.locale
+    Plurimath.configuration.locale = nil
+    expected_french = Plurimath::Math.parse("1,2", :asciimath, locale: :fr).to_mathml
+
+    result = ractor_value(Ractor.new do
+      option = Plurimath::Math.parse("1,2", :asciimath, locale: :fr).to_mathml
+      Plurimath.configure { |config| config.locale = :fr }
+      configured = Plurimath::Math.parse("1,2", :asciimath).to_mathml
+      Plurimath.configuration.locale = nil
+      [option, configured, Plurimath.configuration.locale]
+    end)
+
+    expect(result[0]).to eq(expected_french)
+    expect(result[1]).to eq(expected_french)
+    expect(result[2]).to be_nil
+    expect(Plurimath.configuration.locale).to be_nil
+  ensure
+    Plurimath.configuration.locale = previous_locale
+  end
+
+  it "formats numbers and applies formatters in a worker Ractor" do
+    number = "1234567.891"
+    expected_number = Plurimath::NumberFormatter.new(:de).localized_number(number)
+    expected_formatted = Plurimath::Math.parse(number, :asciimath).to_asciimath(
+      formatter: Plurimath::Formatter::Standard.new(locale: :de),
+    )
+
+    actual = ractor_value(Ractor.new(number) do |value|
+      [
+        Plurimath::NumberFormatter.new(:de).localized_number(value),
+        Plurimath::Math.parse(value, :asciimath).to_asciimath(
+          formatter: Plurimath::Formatter::Standard.new(locale: :de),
+        ),
+      ]
+    end)
+
+    expect(actual).to eq([expected_number, expected_formatted])
+  end
+end

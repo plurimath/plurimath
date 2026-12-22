@@ -139,9 +139,8 @@ module Plurimath
 
         def value=(text)
           text = text.join if text.is_a?(Array)
-          entities = HTMLEntities.new
           symbols  = Mathml::Constants::UNICODE_SYMBOLS.transform_keys(&:to_s)
-          text     = entities.encode(entities.decode(text), :hexadecimal)
+          text     = Utility.string_to_html_entity(Utility.html_entity_to_unicode(text))
           symbols.each do |code, string|
             text = text.gsub(code.downcase, "unicode[:#{string}]")
           end
@@ -170,10 +169,8 @@ module Plurimath
 
         def first_value(lang)
           if lang == "omml"
-            entities = HTMLEntities.new
-            entities.encode(
-              entities.decode(parameter_one&.gsub(/ /, "&#xa0;")),
-              :hexadecimal,
+            Utility.string_to_html_entity(
+              Utility.html_entity_to_unicode(parameter_one&.gsub(/ /, "&#xa0;")),
             )
           else
             parameter_one

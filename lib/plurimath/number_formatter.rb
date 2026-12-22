@@ -196,6 +196,11 @@ module Plurimath
       ::Rhoella.number_symbols(sym.to_s)
     rescue LoadError, ::Rhoella::CldrError
       nil
+    rescue StandardError => e
+      raise unless defined?(Ractor::IsolationError) &&
+        e.is_a?(Ractor::IsolationError)
+
+      nil
     end
 
     def validated_format(format)

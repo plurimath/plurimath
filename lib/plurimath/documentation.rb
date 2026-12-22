@@ -21,10 +21,11 @@ module Plurimath
       catalog_name catalog_type catalog_kind catalog_arity description reference
       example_formula documented? catalog_entry
     ].each do |method|
-      define_method(method) do
+      body = proc do
         Documentation.include(CatalogMethods) unless Documentation < CatalogMethods
         super()
       end
+      define_method(method, &Plurimath.shareable(body))
     end
   end
 end

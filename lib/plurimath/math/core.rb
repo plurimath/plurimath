@@ -38,6 +38,15 @@ module Plurimath
         false
       end
 
+      # Defines a method whose defining Proc is shareable so the method can
+      # be called from non-main Ractors.
+      def self.define_shareable_method(name, &block)
+        shareable = defined?(Ractor) ? Ractor.make_shareable(block) : block
+        define_method(name, &shareable)
+      rescue StandardError
+        define_method(name, &block)
+      end
+
       # Declares node-holding fields. Each field keeps its storage in the
       # existing instance variable. lutaml-model sees a Core-typed view of
       # it, plus a "<field>_text" key for String values and a
@@ -95,7 +104,7 @@ module Plurimath
         attr_accessor name
 
         ivar = :"@#{name}"
-        define_method(:"__#{name}_node") do
+        define_shareable_method(:"__#{name}_node") do
           value = instance_variable_get(ivar)
           if value.is_a?(::Array)
             value if collection && value.all?(Core)
@@ -103,19 +112,19 @@ module Plurimath
             value
           end
         end
-        define_method(:"__#{name}_node=") do |value|
+        define_shareable_method(:"__#{name}_node=") do |value|
           instance_variable_set(ivar, value) unless value.nil?
         end
-        define_method(:"#{name}_text_to_kv") do |model, doc|
+        define_shareable_method(:"#{name}_text_to_kv") do |model, doc|
           value = model.instance_variable_get(ivar)
           doc["#{name}_text"] = value if value.is_a?(String)
         end
-        define_method(:"#{name}_text_from_kv") do |model, value|
+        define_shareable_method(:"#{name}_text_from_kv") do |model, value|
           model.instance_variable_set(ivar, value)
         end
         # Some node fields hold an attribute Hash (Td's parameter_two) or an
         # empty array, which neither node view keeps.
-        define_method(:"#{name}_value_to_kv") do |model, doc|
+        define_shareable_method(:"#{name}_value_to_kv") do |model, doc|
           value = model.instance_variable_get(ivar)
           if value.is_a?(::Hash)
             doc["#{name}_value"] = Core.dump_keys(value)
@@ -123,7 +132,7 @@ module Plurimath
             doc["#{name}_value"] = []
           end
         end
-        define_method(:"#{name}_value_from_kv") do |model, value|
+        define_shareable_method(:"#{name}_value_from_kv") do |model, value|
           model.instance_variable_set(ivar, Core.load_keys(value))
         end
         declare_mixed_list(name)
@@ -135,11 +144,11 @@ module Plurimath
       # "node" => hash }. Writers never read these keys.
       def self.declare_mixed_list(name)
         ivar = :"@#{name}"
-        define_method(:"#{name}_mixed_to_kv") do |model, doc|
+        define_shareable_method(:"#{name}_mixed_to_kv") do |model, doc|
           value = model.instance_variable_get(ivar)
           doc["#{name}_mixed"] = Core.dump_mixed(value) if Core.mixed?(value)
         end
-        define_method(:"#{name}_mixed_from_kv") do |model, value|
+        define_shareable_method(:"#{name}_mixed_from_kv") do |model, value|
           model.instance_variable_set(ivar, Core.load_mixed(value)) if value.is_a?(::Array)
         end
       end
@@ -174,11 +183,11 @@ module Plurimath
       def self.declare_node_list(name)
         attribute :"__#{name}_nodes", Core, polymorphic: true, collection: true
         ivar = :"@#{name}"
-        define_method(:"__#{name}_nodes") do
+        define_shareable_method(:"__#{name}_nodes") do
           value = instance_variable_get(ivar)
           value if value.is_a?(::Array) && !value.empty? && value.all?(Core)
         end
-        define_method(:"__#{name}_nodes=") do |value|
+        define_shareable_method(:"__#{name}_nodes=") do |value|
           instance_variable_set(ivar, value) if value.is_a?(::Array) && !value.empty?
         end
       end
@@ -188,11 +197,11 @@ module Plurimath
       def self.hide_node_list(name)
         return unless method_defined?(:"__#{name}_nodes")
 
-        define_method(:"__#{name}_nodes") { nil }
-        define_method(:"__#{name}_nodes=") { |_value| nil }
+        define_shareable_method(:"__#{name}_nodes") { nil }
+        define_shareable_method(:"__#{name}_nodes=") { |_value| nil }
       end
 
-      PLAIN_DUMP = {
+      PLAIN_DUMP = Plurimath.shareable({
         hash: ->(value) { Core.dump_keys(value) if value.is_a?(::Hash) },
         symbol: lambda { |value|
           case value
@@ -201,15 +210,15 @@ module Plurimath
           end
         },
         value: ->(value) { value },
-      }.freeze
+      }.freeze)
 
-      PLAIN_LOAD = {
+      PLAIN_LOAD = Plurimath.shareable({
         hash: ->(value) { Core.load_keys(value) },
         symbol: lambda { |value|
           value.is_a?(::Hash) ? value.transform_keys(&:to_s)["string"] : value&.to_sym
         },
         value: ->(value) { value },
-      }.freeze
+      }.freeze)
 
       def self.declare_plain_field(name, kind)
         attr_accessor name
@@ -217,11 +226,11 @@ module Plurimath
         ivar = :"@#{name}"
         dump = PLAIN_DUMP.fetch(kind)
         load = PLAIN_LOAD.fetch(kind)
-        define_method(:"#{name}_to_kv") do |model, doc|
+        define_shareable_method(:"#{name}_to_kv") do |model, doc|
           value = dump.call(model.instance_variable_get(ivar))
           doc[name.to_s] = value unless value.nil?
         end
-        define_method(:"#{name}_from_kv") do |model, value|
+        define_shareable_method(:"#{name}_from_kv") do |model, value|
           model.instance_variable_set(ivar, load.call(value))
         end
       end
@@ -276,13 +285,18 @@ module Plurimath
       end
 
       def self.inherited(subclass)
-        @descendants ||= []
-        @descendants << subclass
+        @descendants = ((@descendants || []) + [subclass]).freeze
         super
       end
 
       def self.descendants
-        @descendants
+        @descendants || []
+      end
+
+      def self.remove_descendant(subclass)
+        return unless @descendants
+
+        @descendants = (@descendants - [subclass]).freeze
       end
 
       def class_name

@@ -1250,11 +1250,11 @@ module Plurimath
           }.freeze
 
           FIELDS = {
-            standard: %i[value magnitude concise_digits unit distribution],
+            standard: %i[value magnitude concise_digits unit distribution].freeze,
             expanded: %i[value magnitude coverage_factor coverage_probability
-                         unit],
+                         unit].freeze,
             coverage_interval: %i[value lower upper coverage_probability
-                                  interval_kind unit],
+                                  interval_kind unit].freeze,
           }.freeze
 
           NUMBER_FIELDS = %i[magnitude coverage_factor coverage_probability
@@ -1397,4 +1397,8 @@ module Plurimath
       end
     end
   end
+end
+
+if defined?(Ractor)
+  Ractor.make_shareable(Plurimath::Asciimath::Mapper::Rules.rules)
 end
