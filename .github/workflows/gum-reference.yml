@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "4.0.1"
+          ruby-version: "4.1"
           bundler-cache: true
       - name: Check both actual H.1 PDF conventions with adaptive MCM
         run: >-

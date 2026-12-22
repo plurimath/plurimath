@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "4.0.1"
+          ruby-version: "4.1"
           bundler-cache: true
       - name: Replay the approximate and strict evaluation rows
         run: bundle exec rspec spec/plurimath/evaluation_modes_corpus_spec.rb
