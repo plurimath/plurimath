@@ -11,16 +11,6 @@ module Plurimath
     # Hash or Enumerable method resolves every entry first, so the table then
     # behaves exactly like the eager Hash it replaces.
     class SymbolTable < ::Hash
-      def self.hash_method(name)
-        unbound = ::Hash.instance_method(name)
-        defined?(Ractor) ? Ractor.make_shareable(unbound) : unbound
-      end
-      private_class_method :hash_method
-
-      HASH_STORE = hash_method(:store)
-      HASH_FETCH = hash_method(:fetch)
-      HASH_EACH_PAIR = hash_method(:each_pair)
-
       KEY_ONLY_METHODS = %i[
         keys key? has_key? include? member? each_key size length empty?
         compare_by_identity? default default_proc
@@ -30,7 +20,7 @@ module Plurimath
       # +pairs+ is an ordered list of [input, constant path or class].
       def initialize(pairs = nil)
         super()
-        pairs&.each { |key, value| HASH_STORE.bind_call(self, key, value) }
+        pairs&.each { |key, value| raw_store(key, value) }
       end
 
       def [](key)
@@ -61,7 +51,9 @@ module Plurimath
       # The stored [key, value] pairs, without resolving anything.
       def raw_pairs
         pairs = []
-        HASH_EACH_PAIR.bind_call(self) { |key, value| pairs << [key, value] }
+        ::Hash.instance_method(:each_pair).bind_call(self) do |key, value|
+          pairs << [key, value]
+        end
         pairs
       end
 
@@ -84,11 +76,15 @@ module Plurimath
 
       private
 
+      def raw_store(key, value)
+        ::Hash.instance_method(:store).bind_call(self, key, value)
+      end
+
       def resolve(key, value)
         return value unless value.is_a?(::String)
 
         klass = Symbols.const_get(value)
-        HASH_STORE.bind_call(self, key, klass)
+        raw_store(key, klass)
         klass
       end
     end

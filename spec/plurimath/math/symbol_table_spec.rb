@@ -23,4 +23,15 @@ RSpec.describe Plurimath::Math::SymbolTable do
     expect(table.keys).to eq(["+", "("])
     expect(table.raw_pairs).to eq([["+", "Plus"], ["(", "Paren::Lround"]])
   end
+
+  it "constructs and resolves in a worker Ractor" do
+    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+
+    ractor = Ractor.new do
+      worker = Plurimath::Math::SymbolTable.new([["+", "Plus"]])
+      [worker["+"].name, worker.keys]
+    end
+    value = ractor.respond_to?(:value) ? ractor.value : ractor.take
+    expect(value).to eq(["Plurimath::Math::Symbols::Plus", ["+"]])
+  end
 end
