@@ -18,7 +18,7 @@ jobs:
         run: git submodule update --init submodules/plurimath-testsuite
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "4.0.1"
+          ruby-version: "4.1"
           bundler-cache: true
       - name: Check the generated regions of the format pages
         run: bundle exec ruby scripts/docs/format_specs.rb --check
