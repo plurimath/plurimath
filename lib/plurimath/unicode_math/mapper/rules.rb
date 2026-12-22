@@ -29,9 +29,12 @@ module Plurimath
           # (nil for a node that is not a Hash), in precedence order.
           def candidate_rules(keys)
             rules = class_rules
-            index = @candidate_rules
-            index = @candidate_rules = {} if index.nil? || @indexed_rules_size != rules.size
-            @indexed_rules_size = rules.size
+            cache = Thread.current[:plurimath_unicode_math_rule_candidates] ||= {}
+            index = cache[:candidate_rules]
+            if index.nil? || cache[:indexed_rules_size] != rules.size
+              index = cache[:candidate_rules] = {}
+              cache[:indexed_rules_size] = rules.size
+            end
             index[keys] ||= rules.select do |pattern, _|
               expected = pattern_keys[pattern]
               expected.nil? || (!keys.nil? && expected.size == keys.size && expected.all? { |key| keys.include?(key) })
@@ -4131,4 +4134,9 @@ module Plurimath
       end
     end
   end
+end
+
+if defined?(Ractor)
+  Ractor.make_shareable(Plurimath::UnicodeMath::Mapper::Rules.class_rules)
+  Ractor.make_shareable(Plurimath::UnicodeMath::Mapper::Rules.pattern_keys)
 end

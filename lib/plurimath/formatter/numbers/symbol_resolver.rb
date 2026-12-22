@@ -56,6 +56,11 @@ module Plurimath
             .merge(grouping_config(config))
         rescue LoadError, ::Rhoella::CldrError
           nil
+        rescue StandardError => e
+          raise unless defined?(Ractor::IsolationError) &&
+            e.is_a?(Ractor::IsolationError)
+
+          nil
         end
 
         def grouping_config(config)

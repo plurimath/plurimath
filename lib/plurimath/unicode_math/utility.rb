@@ -262,7 +262,7 @@ module Plurimath
         end
 
         def slashed_values(value)
-          decoded = HTMLEntities.new.decode(value)
+          decoded = Utility.html_entity_to_unicode(value.to_s)
           if decoded.to_s.match?(/^\w+/)
             Math::Function::Text.new("\\#{decoded}")
           else
@@ -272,7 +272,7 @@ module Plurimath
 
         def sequence_slashed_values(values, lang:)
           values.each.with_index do |value, index|
-            decoded = HTMLEntities.new.decode(value.value)
+            decoded = Utility.html_entity_to_unicode(value.value)
             slashed = if index.zero?
                         slashed_values(value.value)
                       elsif decoded.match?(/[0-9]/)

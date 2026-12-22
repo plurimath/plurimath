@@ -344,7 +344,7 @@ RSpec.describe Plurimath::Utility do
       # Memo plumbing: force a fresh :latex build so the skipables branch is
       # exercised deterministically, then restore the prior memo entry.
       described_class.parens_hash(:asciimath)
-      memo = described_class.class_variable_get(:@@parens)
+      memo = described_class.symbol_cache[:parens]
       original = memo.delete(:latex)
       begin
         built = described_class.parens_hash(:latex, skipables: ["lcurly"])
@@ -363,7 +363,7 @@ RSpec.describe Plurimath::Utility do
 
     it "includes every paren class when built without skipables" do
       described_class.parens_hash(:asciimath)
-      memo = described_class.class_variable_get(:@@parens)
+      memo = described_class.symbol_cache[:parens]
       original = memo.delete(:latex)
       begin
         built = described_class.parens_hash(:latex)

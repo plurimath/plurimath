@@ -27,12 +27,18 @@ module Plurimath
       end
     end
 
+    # The Moxml context, document and node-name map are mutable per-Ractor
+    # state: a non-main Ractor cannot touch the main Ractor's objects.
+    def state
+      Ractor.current[:plurimath_xml_state] ||= {}
+    end
+
     def context
-      @context ||= Moxml.new
+      state[:context] ||= Moxml.new
     end
 
     def document
-      @document ||= context.create_document
+      state[:document] ||= context.create_document
     end
 
     # A tree is built detached and declares its prefixes on the root, so a
@@ -40,7 +46,7 @@ module Plurimath
     # is assembled. Moxml reads only the local name in that state; remember
     # the name the serializer built instead.
     def qualified_names
-      @qualified_names ||= ObjectSpace::WeakMap.new
+      state[:qualified_names] ||= ObjectSpace::WeakMap.new
     end
 
     def remember_name(node, name)

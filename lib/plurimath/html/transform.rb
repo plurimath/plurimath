@@ -524,3 +524,7 @@ module Plurimath
     end
   end
 end
+
+if defined?(Ractor)
+  Ractor.make_shareable(Plurimath::Html::Transform.class_rules)
+end

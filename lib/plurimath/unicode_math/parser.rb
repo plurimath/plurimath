@@ -24,7 +24,7 @@ module Plurimath
       def initialize(text)
         @input = text
         text = pre_processing(text)
-        @text = ::HTMLEntities.new.encode(text, :hexadecimal)
+        @text = Utility.string_to_html_entity(text)
         @text = @text.gsub("&#x26;", "&")
         @text = @text.gsub("&#x22;", "\"")
         @text = @text.gsub(/&#x2af7;.*&#x2af8;/, "")

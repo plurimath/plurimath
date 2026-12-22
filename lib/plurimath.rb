@@ -44,6 +44,7 @@ module Plurimath
   autoload :Configuration, "plurimath/configuration"
   autoload :Deprecation, "plurimath/deprecation"
   autoload :Documentation, "plurimath/documentation"
+  autoload :Entities, "plurimath/entities"
   autoload :SymbolDocumentation, "plurimath/symbol_documentation"
   autoload :Error, "plurimath/errors/error"
   autoload :ConfigurationError, "plurimath/errors/configuration_error"
@@ -67,6 +68,11 @@ module Plurimath
   autoload :XmlNode, "plurimath/xml_node"
   autoload :Version, "plurimath/version"
 
+  # Deep-freezes +value+ so that it can be read from non-main Ractors.
+  def self.shareable(value)
+    defined?(Ractor) ? Ractor.make_shareable(value) : value
+  end
+
   def mml_adapter(adapter)
     require "lutaml/model"
     require "mml"
@@ -76,10 +82,18 @@ module Plurimath
   # Loads mml. Called by the stages that parse or write XML through
   # lutaml-model (MathML, OMML, UnitsML).
   def load_mml
-    return if @mml_loaded
+    if Ractor.current == Ractor.main
+      return if @mml_loaded
 
-    mml_adapter(nil)
-    @mml_loaded = true
+      mml_adapter(nil)
+      @mml_loaded = true
+    else
+      loaded = Ractor.current[:plurimath_mml_loaded]
+      return if loaded
+
+      mml_adapter(nil)
+      Ractor.current[:plurimath_mml_loaded] = true
+    end
   end
 
   # Loads a stage gem's generated LutaML model once. lutaml 0.12.26-0.12.28
@@ -88,16 +102,27 @@ module Plurimath
   # classes exist; clear the resolver cache once the model file is complete
   # (lutaml PR #1761).
   def load_typed_model(gem_name)
-    @typed_models_loaded ||= {}
-    return if @typed_models_loaded[gem_name]
+    loaded =
+      if Ractor.current == Ractor.main
+        @typed_models_loaded ||= {}
+      else
+        Ractor.current[:plurimath_typed_models_loaded] ||= {}
+      end
+    return if loaded[gem_name]
 
     require "#{gem_name}/model"
-    Lutaml::Model::GlobalContext.resolver.clear_all_caches
-    @typed_models_loaded[gem_name] = true
+    if Ractor.current == Ractor.main
+      Lutaml::Model::GlobalContext.resolver.clear_all_caches
+    end
+    loaded[gem_name] = true
   end
 
   def configuration
-    @configuration ||= Configuration.new
+    if Ractor.current == Ractor.main
+      @configuration ||= Configuration.new
+    else
+      Ractor.current[:plurimath_configuration] ||= Configuration.new
+    end
   end
 
   def configure
@@ -105,12 +130,20 @@ module Plurimath
   end
 
   def with_configuration
-    # Swap the global config to an isolated copy so block mutations are scoped.
+    # Swap the config to an isolated copy so block mutations are scoped.
     previous_configuration = configuration
-    @configuration = previous_configuration.dup
+    if Ractor.current == Ractor.main
+      @configuration = previous_configuration.dup
+    else
+      Ractor.current[:plurimath_configuration] = previous_configuration.dup
+    end
     yield(configuration)
   ensure
-    @configuration = previous_configuration
+    if Ractor.current == Ractor.main
+      @configuration = previous_configuration
+    else
+      Ractor.current[:plurimath_configuration] = previous_configuration
+    end
   end
 
   module_function :mml_adapter, :load_mml, :load_typed_model,

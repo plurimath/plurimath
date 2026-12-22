@@ -12,7 +12,6 @@ module Plurimath
       LATEXMATH_GEMFILE_LINE = 'gem "latexmath"'
 
       def initialize(text)
-        @enti = ::HTMLEntities.new
         @input = text
         @text = pre_processing(text)
       end
@@ -70,7 +69,7 @@ module Plurimath
 
       def pre_processing(text)
         text_functions = text.scan(TEXT_REGEX)
-        text = @enti.encode(@enti.decode(text), :hexadecimal)
+        text = Utility.string_to_html_entity(Utility.html_entity_to_unicode(text))
         text = gsub_space_and_unicodes(text)
         text.gsub(TEXT_REGEX) { |_str| text_functions.shift }
       end

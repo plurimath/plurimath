@@ -64,7 +64,7 @@ module Plurimath
 
       # The arrow accents read as an overset/underset of the arrow symbol
       # over/under the body; Plurimath builds the symbol itself.
-      SET_ACCENTS = {
+      SET_ACCENTS = Plurimath.shareable({
         "overrightarrow" => %w[Overset rightarrow],
         "overleftarrow" => %w[Overset gets],
         "overleftrightarrow" => %w[Overset leftrightarrow],
@@ -78,7 +78,7 @@ module Plurimath
         "overrightharpoon" => %w[Overset ⇀],
         "underleftharpoon" => %w[Underset ↿],
         "underrightharpoon" => %w[Underset ⇃],
-      }.freeze
+      }.freeze)
 
       # \blue{a} and kin: the colour is the command name and the body the
       # only argument, so the colour shorthand capture builds Color directly.
@@ -104,7 +104,7 @@ module Plurimath
       # that value. Text captures arrive as Parsanol::Slice text.
       symbol = ->(v) { Utility.symbols_class(v, lang: :latex) }
       same = ->(v) { v }
-      SINGLE = {
+      SINGLE = Plurimath.shareable({
         number: ->(v) { Math::Number.new(Utility.html_entity_to_unicode(v.to_s)) },
         unary: ->(v) { Utility.get_class(v).new },
         ternary: ->(v) { Utility.get_class(v).new },
@@ -125,7 +125,7 @@ module Plurimath
         environment: same, unary_functions: same, ternary_class: same,
         left_right: same, under_over: same, power_base: same,
         table_data: same, intermediate_exp: same
-      }.freeze
+      }.freeze)
 
       # A node whose only set attribute is one of these, holding a flat list
       # (SHAPES[:sequence]), stands for a Formula of the list.
@@ -134,11 +134,11 @@ module Plurimath
       # The value a builder needs from a child: :simple is one value (not a
       # Hash or Array), :sequence a list of such values, :subtree anything,
       # as Parsanol::Transform's simple, sequence and subtree match them.
-      SHAPES = {
+      SHAPES = Plurimath.shareable({
         simple: ->(v) { !v.is_a?(Hash) && !v.is_a?(Array) },
         sequence: ->(v) { v.is_a?(Array) && v.none? { |e| e.is_a?(Hash) || e.is_a?(Array) } },
         subtree: ->(_) { true },
-      }.freeze
+      }.freeze)
 
       # Builders shared by the typed rules below.
       module Build
@@ -224,7 +224,7 @@ module Plurimath
       s = :simple
       q = :sequence
       t = :subtree
-      TYPED = [
+      TYPED = Plurimath.shareable([
         [{ substack: s, expression: q }, ->(_, v) { Math::Function::Substack.new(Utility.organize_table(v)) }],
         [{ environment: s, expression: q }, ->(e, x) { Build.table(e, x.compact, {}) }],
         [{ environment: s, expression: s }, ->(e, x) { Build.table(e, x.nil? ? [] : [x], {}) }],
@@ -390,8 +390,10 @@ module Plurimath
          ->(_, l, x, _, r) { Build.fenced(l, Math::Formula.new(x), Build.right(r)) }],
         [{ left_right: s, supscript: s }, ->(x, p) { Math::Function::Power.new(x, p) }],
         [{ left_right: s, subscript: s }, ->(x, b) { Math::Function::Base.new(x, b) }],
-      ].freeze
-      TYPED_BY_KEYS = TYPED.group_by { |shapes, _| shapes.keys.sort }.freeze
+      ].freeze)
+      TYPED_BY_KEYS = Plurimath.shareable(
+        TYPED.group_by { |shapes, _| shapes.keys.sort }.freeze,
+      )
 
       def call(document)
         expression = document.expression

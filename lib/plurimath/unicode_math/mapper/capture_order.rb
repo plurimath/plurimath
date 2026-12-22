@@ -25,13 +25,20 @@ module Plurimath
         NONE = Set.new.freeze
         BLANK = Set[[].freeze].freeze
 
-        @cache = {}.compare_by_identity
-        @lock = Mutex.new
-
         # The CaptureOrder for the grammar of the artifact entry +entry+
         # (a Hash with "atoms" and "root"), one per grammar.
         def self.for(grammar)
-          @lock.synchronize { @cache[grammar] ||= new(grammar) }
+          store = state
+          store[:lock].synchronize { store[:cache][grammar] ||= new(grammar) }
+        end
+
+        def self.state
+          if !defined?(Ractor) || Ractor.current == Ractor.main
+            @state ||= { cache: {}.compare_by_identity, lock: Mutex.new }
+          else
+            Ractor.current[:plurimath_capture_order_state] ||=
+              { cache: {}.compare_by_identity, lock: Mutex.new }
+          end
         end
 
         attr_reader :root_capture

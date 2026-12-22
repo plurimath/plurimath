@@ -15,10 +15,11 @@ module Plurimath
     # unloaded. Include on the shared module so existing classes, descendants and
     # overrides calling super all see the same method lookup chain.
     %i[catalog_name catalog_type catalog_kind catalog_arity example_formula documented? catalog_entry].each do |method|
-      define_method(method) do
+      body = proc do
         SymbolDocumentation.include(CatalogMethods) unless SymbolDocumentation < CatalogMethods
         super()
       end
+      define_method(method, &Plurimath.shareable(body))
     end
   end
 end
