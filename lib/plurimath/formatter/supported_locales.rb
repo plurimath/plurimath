@@ -33,10 +33,7 @@ module Plurimath
         "es-US": { decimal: ".", group: "," },
         fil: { decimal: ".", group: "," },
         af: { decimal: ",", group: " " },
-        # The frozen parser fixtures (latex-parser-119, ...) parse 1٫2 as one
-        # Number under locale :ar: the Arabic decimal separator is the
-        # contract, whatever the CLDR default numbering system reports.
-        ar: { decimal: "٫", group: "٬" },
+        ar: { decimal: ".", group: "," },
         az: { decimal: ",", group: "." },
         be: { decimal: ",", group: " ", minimum_grouping_digits: 2 },
         bg: { decimal: ",", group: " ", minimum_grouping_digits: 2 },
@@ -105,9 +102,22 @@ module Plurimath
         zu: { decimal: ".", group: "," },
       }.transform_values(&:freeze).freeze
 
+      # Decimal separators the parsers accept in addition to the formatting
+      # table: the frozen parser fixtures (latex-parser-119, ...) parse Arabic
+      # decimals such as 1٫2 as one Number under locale :ar, whose CLDR
+      # default numbering system reports "." instead.
+      PARSING_DECIMALS = {
+        ar: "٫",
+      }.freeze
+
       class << self
         def decimal_for(locale, default:)
           symbols_for(locale).fetch(:decimal, default)
+        end
+
+        # The decimal separator recognized in input under +locale+.
+        def parsing_decimal_for(locale, default:)
+          PARSING_DECIMALS.fetch(key_for(locale), decimal_for(locale, default: default))
         end
 
         def symbols_for(locale)
