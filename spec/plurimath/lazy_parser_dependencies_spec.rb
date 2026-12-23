@@ -56,9 +56,11 @@ RSpec.describe "Lazy parser dependencies" do
       require "json"
       require "plurimath"
       formula = Plurimath::Math.parse("x^2 + 3.14", :asciimath)
-      puts JSON.generate([formula.to_latex, Object.autoload?(:Parslet), Object.autoload?(:Parsanol), Object.autoload?(:HTMLEntities)])
+      converted = [formula.to_latex, Object.autoload?(:Parslet), Object.autoload?(:Parsanol), Object.autoload?(:HTMLEntities)]
+      Plurimath::Utility.string_to_html_entity("α")
+      puts JSON.generate(converted + [Object.autoload?(:HTMLEntities)])
     RUBY
-    expect(result).to eq(["x^{2} + 3.14", nil, nil, nil])
+    expect(result).to eq(["x^{2} + 3.14", nil, nil, "htmlentities", nil])
   end
 
   it "keeps the Parslet rejection type on the first invalid parse" do

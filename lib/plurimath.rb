@@ -83,10 +83,12 @@ module Plurimath
   # preloaded dependencies via Plurimath.warm_for_ractors!.
   WORKERS_CAN_REQUIRE = Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.4")
 
+  def can_require?
+    main_ractor? || WORKERS_CAN_REQUIRE
+  end
+
   def require_dependency(path)
-    if main_ractor? || WORKERS_CAN_REQUIRE
-      require path
-    end
+    require path if can_require?
     nil
   end
 
@@ -172,6 +174,6 @@ module Plurimath
 
   module_function :mml_adapter, :load_mml, :load_typed_model,
                   :configuration, :configure, :with_configuration,
-                  :main_ractor?, :require_dependency, :warm_for_ractors!,
-                  :publish_configuration_snapshot!
+                  :main_ractor?, :can_require?, :require_dependency,
+                  :warm_for_ractors!, :publish_configuration_snapshot!
 end
