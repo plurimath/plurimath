@@ -149,36 +149,48 @@ module Plurimath
     loaded[gem_name] = true
   end
 
+  CONFIGURATION_OVERRIDE_KEY = :plurimath_configuration_override
+
+  def publish_configuration_snapshot!
+    return nil unless Ractor.current == Ractor.main
+
+    config = @configuration
+    return nil unless config
+
+    @configuration_snapshot = config.snapshot
+    nil
+  end
+
   def configuration
+    override = Thread.current[CONFIGURATION_OVERRIDE_KEY]
+    return override if override
+
     if Ractor.current == Ractor.main
       @configuration ||= Configuration.new
     else
-      Ractor.current[:plurimath_configuration] ||= Configuration.new
+      Ractor.current[:plurimath_configuration] ||=
+        Configuration.from_snapshot(@configuration_snapshot)
     end
   end
 
   def configure
     yield(configuration)
+    publish_configuration_snapshot!
   end
 
   def with_configuration
-    # Swap the config to an isolated copy so block mutations are scoped.
-    previous_configuration = configuration
-    if Ractor.current == Ractor.main
-      @configuration = previous_configuration.dup
-    else
-      Ractor.current[:plurimath_configuration] = previous_configuration.dup
-    end
-    yield(configuration)
+    # Thread-local override: concurrent threads scope independently and never
+    # swap the process-wide configuration.
+    previous_override = Thread.current[CONFIGURATION_OVERRIDE_KEY]
+    base = previous_override || configuration
+    Thread.current[CONFIGURATION_OVERRIDE_KEY] = base.dup
+    yield(Thread.current[CONFIGURATION_OVERRIDE_KEY])
   ensure
-    if Ractor.current == Ractor.main
-      @configuration = previous_configuration
-    else
-      Ractor.current[:plurimath_configuration] = previous_configuration
-    end
+    Thread.current[CONFIGURATION_OVERRIDE_KEY] = previous_override
   end
 
   module_function :mml_adapter, :load_mml, :load_typed_model,
                   :configuration, :configure, :with_configuration,
-                  :main_ractor?, :require_dependency, :warm_for_ractors!
+                  :main_ractor?, :require_dependency, :warm_for_ractors!,
+                  :publish_configuration_snapshot!
 end
