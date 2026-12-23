@@ -75,6 +75,23 @@ RSpec.describe Plurimath::Configuration do
     ensure
       Plurimath.instance_variable_set(:@configuration, previous_configuration)
     end
+
+    it "keeps concurrent thread scopes isolated" do
+      previous_limit = Plurimath.configuration.evaluation_max_iterations
+      results = Array.new(2) do |i|
+        Thread.new do
+          Plurimath.with_configuration do |config|
+            config.evaluation_max_iterations = 1000 + i
+            sleep 0.05
+            config.evaluation_max_iterations
+          end
+        end
+      end.map(&:value)
+
+      expect(results.sort).to eq([1000, 1001])
+      expect(Plurimath.configuration.evaluation_max_iterations)
+        .to eq(previous_limit)
+    end
   end
 
   describe "#deprecation" do

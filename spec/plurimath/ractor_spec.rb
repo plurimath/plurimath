@@ -161,4 +161,15 @@ RSpec.describe "Ractor safety" do
     end)
     expect(result).to include("<msup>")
   end
+
+  it "inherits main configuration in worker Ractors" do
+    previous_locale = Plurimath.configuration.locale
+    Plurimath.configuration.locale = :fr
+
+    actual = ractor_value(Ractor.new { Plurimath.configuration.locale })
+
+    expect(actual).to be(:fr)
+  ensure
+    Plurimath.configuration.locale = previous_locale
+  end
 end
