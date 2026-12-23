@@ -51,6 +51,10 @@ link:docs/catalog.adoc[the Ruby catalog contract] for the entry schema and expor
 An opt-in identifier presentation profile is proposed in
 link:docs/presentation-profile.adoc[the presentation profile design].
 
+For Ractor and thread-safety rules (per-Ractor configuration, caches, and the
+Ruby 3.2/3.3 warm-up requirement), see
+link:docs/ractor-safety.adoc[Ractor and thread safety].
+
 
 == Installation
 

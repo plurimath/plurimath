@@ -1,0 +1,55 @@
+= Ractor and thread safety
+
+Plurimath parses and renders formulas inside non-main Ractors on Ruby 3.2+,
+with the following contract.
+
+== Ruby version requirements
+
+Ruby 3.4+ allows `require` and autoload from non-main Ractors. On Ruby 3.2 and
+3.3 a non-main Ractor cannot load files (RubyGems' activation monitor and the
+autoload machinery are not Ractor-safe). For older Rubies, preload the parser
+and model stack on the main Ractor before spawning workers:
+
+[source,ruby]
+----
+require "plurimath"
+
+Plurimath.warm_for_ractors!
+worker = Ractor.new('<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math>') do |xml|
+  Plurimath::Math.parse(xml, :mathml).to_latex
+end
+puts worker.value
+----
+
+`Plurimath.warm_for_ractors!` loads mml/lutaml, the amath/latexmath/umath
+typed models, and the openmath/omml/unitsml dependencies on the main Ractor.
+Workers on Ruby 3.2/3.3 reuse those loaded constants and skip worker-side
+`require` calls.
+
+== Configuration
+
+Each Ractor has its own `Plurimath::Configuration`. The main Ractor's settings
+(locale, `evaluation_max_iterations`, and a shareable `number_formatter`) are
+published as a shareable snapshot and seeded into newly created workers.
+Changes inside a worker never affect the main Ractor or other workers.
+
+`Plurimath.with_configuration` uses a thread-local override rather than
+replacing the process-wide configuration, so concurrent threads can scope
+settings independently.
+
+== State and caches
+
+- Symbol/entity tables, grammar rules and output helpers are frozen constants
+  or deep-frozen structures shared across Ractors.
+- Lazy per-Ractor caches (artifact caches, parser state, validation schemas,
+  mml/lutaml model caches) are stored per Ractor or per thread and do not
+  share mutable objects.
+- `Plurimath.warm_for_ractors!` is main-Ractor only; calling it in a worker is
+  a no-op returning `Plurimath`.
+
+== Errors
+
+Parse/render errors raised inside a worker surface on
+`Ractor#value`/`#take` as `Ractor::RemoteError` wrapping the original
+Plurimath error. On Ruby 3.2/3.3, if a worker reaches an unloaded dependency,
+prefer warming on the main Ractor first rather than requiring in the worker.
