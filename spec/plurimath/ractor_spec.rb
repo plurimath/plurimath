@@ -137,4 +137,20 @@ RSpec.describe "Ractor safety" do
 
     expect(actual).to eq([expected_number, expected_formatted])
   end
+
+  it "matches main-Ractor formatting for every supported locale" do
+    number = "1234567.891"
+    locales = Plurimath::Formatter::SupportedLocales::LOCALES.keys
+    expected = locales.to_h do |locale|
+      [locale, Plurimath::NumberFormatter.new(locale).localized_number(number)]
+    end
+
+    actual = ractor_value(Ractor.new(number, locales) do |value, keys|
+      keys.to_h do |locale|
+        [locale, Plurimath::NumberFormatter.new(locale).localized_number(value)]
+      end
+    end)
+
+    expect(actual).to eq(expected)
+  end
 end
