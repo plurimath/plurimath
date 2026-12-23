@@ -62,7 +62,7 @@ module Plurimath
     def decimal
       return DEFAULT_DECIMAL if locale.nil?
 
-      Formatter::SupportedLocales.decimal_for(locale, default: DEFAULT_DECIMAL)
+      Formatter::SupportedLocales.parsing_decimal_for(locale, default: DEFAULT_DECIMAL)
     end
 
     private

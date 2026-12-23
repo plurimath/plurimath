@@ -49,4 +49,15 @@ RSpec.describe Plurimath::Formatter::SupportedLocales do
       expect(described_class.decimal_for(:unknown, default: ".")).to eq(".")
     end
   end
+
+  describe ".parsing_decimal_for" do
+    it "keeps the Arabic decimal separator for parsing" do
+      expect(described_class.parsing_decimal_for(:ar, default: ".")).to eq("٫")
+    end
+
+    it "falls back to the formatting decimal" do
+      expect(described_class.parsing_decimal_for(:fr, default: ".")).to eq(",")
+      expect(described_class.parsing_decimal_for(:unknown, default: ".")).to eq(".")
+    end
+  end
 end
