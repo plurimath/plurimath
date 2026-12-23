@@ -2,7 +2,7 @@
 
 module Plurimath
   module Math
-    class InvalidTypeError < TypeError
+    class InvalidTypeError < Plurimath::Error
       def initialize(type = nil)
         super(type ? formula_message(type) : parse_message)
       end

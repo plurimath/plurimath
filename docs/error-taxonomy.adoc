@@ -1,0 +1,40 @@
+= Error taxonomy
+
+All Plurimath Ruby exceptions inherit from `Plurimath::Error` (which inherits
+`StandardError`). Both top-level aliases (`Plurimath::ParseError`,
+`Plurimath::InvalidTypeError`, ...) and nested `Plurimath::Errors::*` classes
+are part of the public surface.
+
+== Ruby classes
+
+| Class | Base | Meaning |
+| --- | --- | --- |
+| `Plurimath::Math::ParseError` / `Plurimath::ParseError` | `Plurimath::Error` | Input cannot be parsed in the requested notation |
+| `Plurimath::Math::InvalidTypeError` / `Plurimath::InvalidTypeError` | `Plurimath::Error` | Unknown input/output notation (`type`) |
+| `Plurimath::ParseOptionError` | `Plurimath::Error` | Unsupported/malformed parse options |
+| `Plurimath::ConfigurationError` | `Plurimath::Error` | Invalid configuration or formatter options |
+| `Plurimath::Errors::UnsupportedLocale` | `Plurimath::Error` | Locale not in the supported table |
+| `Plurimath::Errors::InvalidNumber` | `Plurimath::Error` | Number formatting failure |
+| `Plurimath::Errors::UnitsmlParseError` | `Plurimath::Math::ParseError` | UnitsML-specific parse refusal |
+| `Plurimath::Errors::MissingDependencyError` | `Plurimath::Math::ParseError` | Optional stage gem missing |
+| `Plurimath::Errors::UnsupportedRenderFormat` | `Plurimath::Error` | Writer/format pair not supported |
+| `Plurimath::Errors::RenderingUnavailable` | `Plurimath::Error` | Optional rendering backend unavailable |
+| `Plurimath::Errors::RenderingFailed` | `Plurimath::Error` | Renderer failed to produce an image |
+| `Plurimath::Errors::UnsupportedSerialization` | `Plurimath::Error` | Node cannot be serialized in this form |
+
+== TypeScript codes
+
+TypeScript errors extend `PlurimathError` and expose a stable `code`:
+
+| Class | Code |
+| --- | --- |
+| `ParseError` | `PARSE_ERROR` |
+| `ParseOptionError` | `PARSE_OPTION_ERROR` |
+| `RenderError` | `RENDER_ERROR` |
+| `InvalidTypeError` | `INVALID_TYPE` |
+| `UnsupportedFormatError` | `UNSUPPORTED_FORMAT` |
+| `UnsupportedFeatureError` | `UNSUPPORTED_FEATURE` |
+| `MissingSymbolDataError` | `MISSING_SYMBOL_DATA` |
+
+The numeric evaluation codes (`EVAL_*`) are defined in
+`plurimath-ts/src/core/errors.ts`.
