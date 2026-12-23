@@ -33,7 +33,10 @@ module Plurimath
         "es-US": { decimal: ".", group: "," },
         fil: { decimal: ".", group: "," },
         af: { decimal: ",", group: " " },
-        ar: { decimal: ".", group: "," },
+        # The frozen parser fixtures (latex-parser-119, ...) parse 1٫2 as one
+        # Number under locale :ar: the Arabic decimal separator is the
+        # contract, whatever the CLDR default numbering system reports.
+        ar: { decimal: "٫", group: "٬" },
         az: { decimal: ",", group: "." },
         be: { decimal: ",", group: " ", minimum_grouping_digits: 2 },
         bg: { decimal: ",", group: " ", minimum_grouping_digits: 2 },
