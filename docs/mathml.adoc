@@ -250,29 +250,35 @@ spaces.
 === Number formatter options
 
 // BEGIN GENERATED formatter-options
-`Plurimath::Formatter::Standard::DEFAULT_OPTIONS` in `lib/plurimath/formatter/standard.rb` is the number formatter's option vocabulary, which every Plurimath engine mirrors:
+`Plurimath::Formatter::OptionSchema::OPTIONS` in `lib/plurimath/formatter/option_schema.rb` is the number formatter's option schema (`Plurimath::Formatter::Standard::DEFAULT_OPTIONS` and the validation derive from it), which every Plurimath engine mirrors:
 
-[cols="1,1"]
+[cols="1,1,3"]
 |===
-|Option |Default
+|Option |Default |What it does
 
-|`fraction_group_digits:` |`3`
-|`exponent_sign:` |`nil`
-|`fraction_group:` |`"'"`
-|`number_sign:` |`nil`
-|`notation:` |`:basic`
-|`padding:` |`"0"`
-|`group_digits:` |`3`
-|`secondary_group_digits:` |`0`
-|`minimum_grouping_digits:` |`1`
-|`hanging:` |`:isolate`
-|`significant:` |`0`
-|`digit_count:` |`0`
-|`precision:` |`0`
-|`decimal:` |`"."`
-|`group:` |`","`
-|`times:` |`"x"`
-|`e:` |`"e"`
+|`fraction_group_digits:` |`3` |Digits per fraction group
+|`exponent_sign:` |`nil` |:plus marks positive exponents
+|`fraction_group:` |`"'"` |Fraction grouping delimiter
+|`number_sign:` |`nil` |:plus adds a leading + to positive numbers
+|`notation:` |`:basic` |:basic, :e, :scientific, or :engineering; the last three switch the notation renderer, anything else renders the localized number
+|`padding:` |`"0"` |Pad the integer part (the first character of the string is used)
+|`group_digits:` |`3` |Digits per integer group
+|`secondary_group_digits:` |`0` |Width of every group above the least significant (CLDR 3-2-2, e.g. en-IN)
+|`minimum_grouping_digits:` |`1` |Leave shorter numbers ungrouped (CLDR)
+|`hanging:` |`:isolate` |Keep a lone leading group (1 234) or fold it (1234, BIPM SI Brochure)
+|`significant:` |`0` |Significant digits to show; rounded
+|`digit_count:` |`0` |Total digits (integer and fraction)
+|`precision:` |`nil` |Decimal places kept; truncated, not rounded
+|`decimal:` |`"."` |Decimal point symbol
+|`group:` |`","` |Integer grouping delimiter
+|`times:` |`"x"` |Multiplication symbol for scientific and engineering notation
+|`e:` |`"e"` |Exponent symbol for :e notation
+|`base:` |`10` |Numeric base: 2, 8, 10, or 16
+|`base_prefix:` |`nil` |Prefix for non-decimal bases (0b, 0o, 0x by default)
+|`base_postfix:` |`nil` |Postfix for non-decimal bases
+|`padding_digits:` |`0` |Pad the integer part to this many digits
+|`padding_group_digits:` |`0` |Pad the integer part to this many grouped digits (cannot be combined with padding_digits)
+|`hex_capital:` |`nil` |Uppercase hexadecimal digits (true, :numbers_only)
 |===
 
 Two reserved keys travel beside them: `authority:` selects a number authority (`metanorma`, `iso-80000-1`, `iso-2533`, `itu`, `si-brochure`, `plain`) and a String `format:` names one of its formats; both are accepted by the formatter's initializer and by every writer.

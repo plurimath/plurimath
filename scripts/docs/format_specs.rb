@@ -331,18 +331,25 @@ module FormatSpecs
   # The number formatter's option vocabulary: Formatter::Standard's
   # defaults, the table every engine mirrors, and the two reserved keys
   # that select a number authority and one of its named formats.
+  # The option schema (Plurimath::Formatter::OptionSchema) is the one
+  # definition of the option vocabulary: the names, types, defaults and
+  # what each option does that Formatter::Standard::DEFAULT_OPTIONS and
+  # FormatOptions' validation derive from.
   def formatter_options
-    rows = Plurimath::Formatter::Standard::DEFAULT_OPTIONS.map do |key, value|
-      "|`#{key}:` |`#{value.inspect}`"
+    rows = Plurimath::Formatter::OptionSchema::OPTIONS.map do |key, spec|
+      default = spec[:defaults_layer] ? spec[:default] : spec[:fallback]
+      "|`#{key}:` |`#{default.inspect}` |#{spec[:description]}"
     end
     authorities = Plurimath::Formatter::Numbers::Authorities.ids.map { |id| "`#{id}`" }.join(", ")
     [
-      "`Plurimath::Formatter::Standard::DEFAULT_OPTIONS` in `lib/plurimath/formatter/standard.rb` " \
-      "is the number formatter's option vocabulary, which every Plurimath engine mirrors:",
+      "`Plurimath::Formatter::OptionSchema::OPTIONS` in " \
+      "`lib/plurimath/formatter/option_schema.rb` is the number formatter's option schema " \
+      "(`Plurimath::Formatter::Standard::DEFAULT_OPTIONS` and the validation derive from it), " \
+      "which every Plurimath engine mirrors:",
       "",
-      "[cols=\"1,1\"]",
+      "[cols=\"1,1,3\"]",
       "|===",
-      "|Option |Default",
+      "|Option |Default |What it does",
       "",
       *rows,
       "|===",
