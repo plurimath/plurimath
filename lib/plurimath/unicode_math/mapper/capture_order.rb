@@ -26,19 +26,10 @@ module Plurimath
         BLANK = Set[[].freeze].freeze
 
         # The CaptureOrder for the grammar of the artifact entry +entry+
-        # (a Hash with "atoms" and "root"), one per grammar.
+        # (a Hash with "atoms" and "root"), one per grammar. The instance
+        # belongs to the calling Ractor's Context and is never shared.
         def self.for(grammar)
-          store = state
-          store[:lock].synchronize { store[:cache][grammar] ||= new(grammar) }
-        end
-
-        def self.state
-          if !defined?(Ractor) || Ractor.current == Ractor.main
-            @state ||= { cache: {}.compare_by_identity, lock: Mutex.new }
-          else
-            Ractor.current[:plurimath_capture_order_state] ||=
-              { cache: {}.compare_by_identity, lock: Mutex.new }
-          end
+          Context.current.runtime.derived(grammar) { new(grammar) }
         end
 
         attr_reader :root_capture

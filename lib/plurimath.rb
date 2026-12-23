@@ -42,6 +42,7 @@ module Plurimath
   autoload :Catalog, "plurimath/catalog"
   autoload :Cli, "plurimath/cli"
   autoload :Configuration, "plurimath/configuration"
+  autoload :Context, "plurimath/context"
   autoload :Deprecation, "plurimath/deprecation"
   autoload :Documentation, "plurimath/documentation"
   autoload :Entities, "plurimath/entities"
@@ -80,15 +81,18 @@ module Plurimath
   # Ruby < 3.4 cannot require from a non-main Ractor (RubyGems' activation
   # monitor is not shareable); workers then rely on the main Ractor having
   # preloaded dependencies via Plurimath.warm_for_ractors!.
+  WORKERS_CAN_REQUIRE = Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.4")
+
   def require_dependency(path)
-    if main_ractor? || RUBY_VERSION.split(".").map(&:to_i) >= [3, 4]
+    if main_ractor? || WORKERS_CAN_REQUIRE
       require path
     end
     nil
   end
 
   # Preloads the parser/model stack on the main Ractor so non-main Ractors
-  # on Ruby 3.2/3.3 can parse without calling require themselves.
+  # on Ruby 3.2/3.3 can parse without calling require themselves, and
+  # freezes the tables they would otherwise resolve lazily themselves.
   def warm_for_ractors!
     return self unless main_ractor?
 
@@ -102,6 +106,9 @@ module Plurimath
       Asciimath, Latex, UnicodeMath, Html, Omml, Mathml, Unitsml, Pma,
       Openmath, ContentMathml, Math
     ]
+    %i[asciimath latex unicodemath].each { |lang| Utility.publish_symbol_tables!(lang) }
+    UnicodeMath::Mapper::Rules.candidate_rules(nil)
+    Math::Function::Nary.new.intent_names
     self
   end
 
@@ -114,18 +121,11 @@ module Plurimath
   # Loads mml. Called by the stages that parse or write XML through
   # lutaml-model (MathML, OMML, UnitsML).
   def load_mml
-    if Ractor.current == Ractor.main
-      return if @mml_loaded
+    runtime = Context.current.runtime
+    return if runtime.loaded?(:mml)
 
-      mml_adapter(nil)
-      @mml_loaded = true
-    else
-      loaded = Ractor.current[:plurimath_mml_loaded]
-      return if loaded
-
-      mml_adapter(nil)
-      Ractor.current[:plurimath_mml_loaded] = true
-    end
+    mml_adapter(nil)
+    runtime.loaded!(:mml)
   end
 
   # Loads a stage gem's generated LutaML model once. lutaml 0.12.26-0.12.28
@@ -134,59 +134,40 @@ module Plurimath
   # classes exist; clear the resolver cache once the model file is complete
   # (lutaml PR #1761).
   def load_typed_model(gem_name)
-    loaded =
-      if Ractor.current == Ractor.main
-        @typed_models_loaded ||= {}
-      else
-        Ractor.current[:plurimath_typed_models_loaded] ||= {}
-      end
-    return if loaded[gem_name]
+    runtime = Context.current.runtime
+    name = :"model_#{gem_name}"
+    return if runtime.loaded?(name)
 
     require_dependency "#{gem_name}/model"
-    if Ractor.current == Ractor.main
+    if main_ractor?
       Lutaml::Model::GlobalContext.resolver.clear_all_caches
     end
-    loaded[gem_name] = true
+    runtime.loaded!(name)
   end
 
-  CONFIGURATION_OVERRIDE_KEY = :plurimath_configuration_override
-
-  def publish_configuration_snapshot!
-    return nil unless Ractor.current == Ractor.main
-
-    config = @configuration
-    return nil unless config
-
-    @configuration_snapshot = config.snapshot
-    nil
-  end
-
+  # The configuration in effect: the calling scope's (see
+  # with_configuration), else the Ractor's default.
   def configuration
-    override = Thread.current[CONFIGURATION_OVERRIDE_KEY]
-    return override if override
-
-    if Ractor.current == Ractor.main
-      @configuration ||= Configuration.new
-    else
-      Ractor.current[:plurimath_configuration] ||=
-        Configuration.from_snapshot(@configuration_snapshot)
-    end
+    Context.current.configuration
   end
 
   def configure
-    yield(configuration)
-    publish_configuration_snapshot!
+    result = yield(configuration)
+    Context.publish_snapshot!
+    result
   end
 
+  # Runs the block under a copy of the configuration in effect. Concurrent
+  # threads and fibers scope independently; the copy shares the Ractor's
+  # reference tables and XML state.
   def with_configuration
-    # Thread-local override: concurrent threads scope independently and never
-    # swap the process-wide configuration.
-    previous_override = Thread.current[CONFIGURATION_OVERRIDE_KEY]
-    base = previous_override || configuration
-    Thread.current[CONFIGURATION_OVERRIDE_KEY] = base.dup
-    yield(Thread.current[CONFIGURATION_OVERRIDE_KEY])
-  ensure
-    Thread.current[CONFIGURATION_OVERRIDE_KEY] = previous_override
+    Context.with(Context.current.with_configuration(configuration.dup)) do |context|
+      yield(context.configuration)
+    end
+  end
+
+  def publish_configuration_snapshot!
+    Context.publish_snapshot!
   end
 
   module_function :mml_adapter, :load_mml, :load_typed_model,

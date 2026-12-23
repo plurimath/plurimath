@@ -27,10 +27,11 @@ module Plurimath
       end
     end
 
-    # The Moxml context, document and node-name map are mutable per-Ractor
-    # state: a non-main Ractor cannot touch the main Ractor's objects.
+    # The Moxml context, document and node-name map belong to the calling
+    # Ractor's Context Runtime: a non-main Ractor cannot touch the main
+    # Ractor's objects.
     def state
-      Ractor.current[:plurimath_xml_state] ||= {}
+      Context.current.runtime.xml_state
     end
 
     def context

@@ -8,11 +8,11 @@ RSpec.describe "Ractor-safe nary intent names" do # rubocop:disable RSpec/Descri
   end
 
   it "builds nary intent names in a worker Ractor" do
-    nary = Plurimath::Math::Function::Nary
-    expected = nary.intent_names
-    ractor = Ractor.new { Plurimath::Math::Function::Nary.intent_names }
+    expected = Plurimath::Math::Function::Nary.new.intent_names
+    ractor = Ractor.new { Plurimath::Math::Function::Nary.new.intent_names }
     actual = ractor.respond_to?(:value) ? ractor.value : ractor.take
 
     expect(actual).to eq(expected)
+    expect(actual).to be_frozen
   end
 end
