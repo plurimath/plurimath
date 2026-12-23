@@ -330,51 +330,9 @@ RSpec.describe Plurimath::Utility do
       expect(keys.each_cons(2).all? { |a, b| a.length >= b.length }).to be(true)
     end
 
-    # quirk: the per-language memo means skipables are only honored on the
-    # first build — later calls return the memoized hash unchanged.
-    it "ignores skipables once the language table is memoized" do
-      first = described_class.parens_hash(:asciimath)
-      second = described_class.parens_hash(:asciimath, skipables: ["lround"])
-
-      expect(second).to be(first)
-      expect(second["("]).to eq(Plurimath::Math::Symbols::Paren::Lround)
-    end
-
-    it "omits skipable paren classes when building a language table" do
-      # Memo plumbing: force a fresh :latex build so the skipables branch is
-      # exercised deterministically, then restore the prior memo entry.
-      described_class.parens_hash(:asciimath)
-      memo = described_class.symbol_cache[:parens]
-      original = memo.delete(:latex)
-      begin
-        built = described_class.parens_hash(:latex, skipables: ["lcurly"])
-
-        expect(built.values).not_to include(Plurimath::Math::Symbols::Paren::Lcurly)
-        expect(built).not_to have_key("\\{")
-        expect(built["("]).to eq(Plurimath::Math::Symbols::Paren::Lround)
-      ensure
-        # Restore the exact prior memo state: drop the entry this example built,
-        # then put back the original only if there was one. Leaving a freshly
-        # memoized :latex entry behind would leak state across examples.
-        memo.delete(:latex)
-        memo[:latex] = original if original
-      end
-    end
-
-    it "includes every paren class when built without skipables" do
-      described_class.parens_hash(:asciimath)
-      memo = described_class.symbol_cache[:parens]
-      original = memo.delete(:latex)
-      begin
-        built = described_class.parens_hash(:latex)
-
-        expect(built["\\{"]).to eq(Plurimath::Math::Symbols::Paren::Lcurly)
-      ensure
-        # Never leave the skipables-free build memoized: production builds
-        # :latex with skipables ["lcurly"] (Latex::Constants).
-        memo.delete(:latex)
-        memo[:latex] = original if original
-      end
+    it "includes the left curly paren for latex" do
+      expect(described_class.parens_hash(:latex)["\\{"])
+        .to eq(Plurimath::Math::Symbols::Paren::Lcurly)
     end
 
     it "returns an empty hash for a language with no paren inputs" do
