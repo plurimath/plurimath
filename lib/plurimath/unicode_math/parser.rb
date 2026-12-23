@@ -56,7 +56,7 @@ module Plurimath
         # errors, so those clauses are never evaluated while Umath is
         # undefined.
         def load_umath
-          require "umath"
+          Plurimath.require_dependency "umath"
           Plurimath.load_typed_model("umath")
         rescue LoadError => e
           raise unless e.path == "umath" || e.message.end_with?("-- umath")

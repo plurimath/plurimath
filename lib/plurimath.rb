@@ -73,9 +73,41 @@ module Plurimath
     defined?(Ractor) ? Ractor.make_shareable(value) : value
   end
 
+  def main_ractor?
+    !defined?(Ractor) || Ractor.current == Ractor.main
+  end
+
+  # Ruby < 3.4 cannot require from a non-main Ractor (RubyGems' activation
+  # monitor is not shareable); workers then rely on the main Ractor having
+  # preloaded dependencies via Plurimath.warm_for_ractors!.
+  def require_dependency(path)
+    if main_ractor? || RUBY_VERSION.split(".").map(&:to_i) >= [3, 4]
+      require path
+    end
+    nil
+  end
+
+  # Preloads the parser/model stack on the main Ractor so non-main Ractors
+  # on Ruby 3.2/3.3 can parse without calling require themselves.
+  def warm_for_ractors!
+    return self unless main_ractor?
+
+    require_dependency "lutaml/model"
+    load_mml
+    %w[amath latexmath umath openmath omml unitsml].each do |name|
+      require_dependency name
+    end
+    %w[amath latexmath umath].each { |gem_name| load_typed_model(gem_name) }
+    [
+      Asciimath, Latex, UnicodeMath, Html, Omml, Mathml, Unitsml, Pma,
+      Openmath, ContentMathml, Math
+    ]
+    self
+  end
+
   def mml_adapter(adapter)
-    require "lutaml/model"
-    require "mml"
+    require_dependency "lutaml/model"
+    require_dependency "mml"
     Mml::V4::Configuration.adapter = adapter unless Mml::V4::Configuration.adapter
   end
 
@@ -110,7 +142,7 @@ module Plurimath
       end
     return if loaded[gem_name]
 
-    require "#{gem_name}/model"
+    require_dependency "#{gem_name}/model"
     if Ractor.current == Ractor.main
       Lutaml::Model::GlobalContext.resolver.clear_all_caches
     end
@@ -147,5 +179,6 @@ module Plurimath
   end
 
   module_function :mml_adapter, :load_mml, :load_typed_model,
-                  :configuration, :configure, :with_configuration
+                  :configuration, :configure, :with_configuration,
+                  :main_ractor?, :require_dependency, :warm_for_ractors!
 end

@@ -153,4 +153,12 @@ RSpec.describe "Ractor safety" do
 
     expect(actual).to eq(expected)
   end
+
+  it "warms the parser stack for workers" do
+    expect(Plurimath.warm_for_ractors!).to be(Plurimath)
+    result = ractor_value(Ractor.new do
+      Plurimath::Math.parse("x^2+1", :latex).to_mathml
+    end)
+    expect(result).to include("<msup>")
+  end
 end

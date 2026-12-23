@@ -30,7 +30,7 @@ module Plurimath
         # errors, so those clauses are never evaluated while Latexmath is
         # undefined.
         def load_latexmath
-          require "latexmath"
+          Plurimath.require_dependency "latexmath"
           Plurimath.load_typed_model("latexmath")
         rescue LoadError => e
           raise unless e.path == "latexmath" || e.message.end_with?("-- latexmath")
