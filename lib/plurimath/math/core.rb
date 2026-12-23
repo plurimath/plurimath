@@ -43,7 +43,9 @@ module Plurimath
       def self.define_shareable_method(name, &block)
         shareable = defined?(Ractor) ? Ractor.make_shareable(block) : block
         define_method(name, &shareable)
-      rescue StandardError
+      rescue StandardError => e
+        warn "[Plurimath] #{self}.#{name} cannot share its defining Proc " \
+             "(#{e.class}: #{e.message}); using a main-Ractor method"
         define_method(name, &block)
       end
 

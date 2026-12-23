@@ -148,7 +148,8 @@ module Plurimath
         end
 
         def intent_names
-          @@names ||= nary_symbol_classes.map.with_object({}) do |symbol, hash|
+          cache = Thread.current[:plurimath_nary_intent_names] ||= {}
+          cache[:names] ||= nary_symbol_classes.map.with_object({}) do |symbol, hash|
             sym_instance = symbol.new
             next unless sym_instance.is_nary_symbol?
 
