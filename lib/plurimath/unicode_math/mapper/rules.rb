@@ -26,19 +26,32 @@ module Plurimath
           end
 
           # The class rules that can match a node with the keys +keys+
-          # (nil for a node that is not a Hash), in precedence order.
+          # (nil for a node that is not a Hash), in precedence order. The
+          # index over the table's declared key lists is global read-only
+          # content: computed once, frozen, shared across Ractors.
           def candidate_rules(keys)
-            rules = class_rules
-            cache = Thread.current[:plurimath_unicode_math_rule_candidates] ||= {}
-            index = cache[:candidate_rules]
-            if index.nil? || cache[:indexed_rules_size] != rules.size
-              index = cache[:candidate_rules] = {}
-              cache[:indexed_rules_size] = rules.size
+            index = Context.current.runtime.reference(
+              [:unicodemath_rule_candidates, self, class_rules.size],
+            ) { build_candidate_index }
+            keys.nil? ? index.fetch(nil) : (index[keys.sort] || index.fetch(nil))
+          end
+
+          private
+
+          def build_candidate_index
+            plain = class_rules.reject { |pattern, _| pattern_keys.key?(pattern) }.freeze
+            index = { nil => plain }
+            pattern_keys.each_value do |expected|
+              sorted = expected.sort
+              next if index.key?(sorted)
+
+              index[sorted] = class_rules.select do |pattern, _|
+                declared = pattern_keys[pattern]
+                declared.nil? || (declared.size == expected.size &&
+                  declared.all? { |key| expected.include?(key) })
+              end.freeze
             end
-            index[keys] ||= rules.select do |pattern, _|
-              expected = pattern_keys[pattern]
-              expected.nil? || (!keys.nil? && expected.size == keys.size && expected.all? { |key| keys.include?(key) })
-            end.freeze
+            index
           end
         end
         extend KeyIndex

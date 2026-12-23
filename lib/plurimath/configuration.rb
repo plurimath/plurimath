@@ -68,10 +68,7 @@ module Plurimath
     private
 
     def notify_change
-      return unless defined?(Plurimath) &&
-        Plurimath.respond_to?(:publish_configuration_snapshot!)
-
-      Plurimath.publish_configuration_snapshot!
+      Plurimath::Context.publish_snapshot!
     end
   end
 end

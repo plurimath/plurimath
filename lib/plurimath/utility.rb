@@ -160,61 +160,35 @@ module Plurimath
 
       # The tables below are built from Math::SymbolIndex in the order the
       # classes are defined, and load a class only when its entry is read.
+      # A table belongs to the calling Ractor's Context and resolves lazily
+      # there, unless Plurimath.warm_for_ractors! resolved and froze it on
+      # the main Ractor (publish_symbol_tables!); then every Ractor reads
+      # that one frozen table.
       def symbols_hash(lang)
-        symbols = symbol_cache[:symbols]
-        lang_symbols = symbols[lang]
-        return lang_symbols if lang_symbols && !lang_symbols.empty?
-
-        lang_symbols = {}
-        Math::Symbols.indexed_inputs(:symbols, lang).each do |class_ref, inputs|
-          inputs.each do |symbol|
-            next if lang_symbols.key?(symbol)
-
-            lang_symbols[symbol] = class_ref
-          end
-        end
-        symbols[lang] = Math::SymbolTable.new(lang_symbols.sort_by { |v, _| -v.length })
+        Context.current.runtime.table([:symbols, lang]) { build_symbol_table(:symbols, lang) }
       end
 
-      def parens_hash(lang, skipables: nil)
-        parens = symbol_cache[:parens]
-        lang_parens = parens[lang]
-        return lang_parens if lang_parens && !lang_parens.empty?
-
-        lang_parens = {}
-        Math::Symbols.indexed_inputs(:parens, lang).each do |class_ref, inputs|
-          next if skipables&.include?(symbol_class_name(class_ref))
-
-          inputs.each do |symbol|
-            next if lang_parens.key?(symbol)
-
-            lang_parens[symbol] = class_ref
-          end
-        end
-        parens[lang] = Math::SymbolTable.new(lang_parens.sort_by { |v, _| -v.length })
+      def parens_hash(lang)
+        Context.current.runtime.table([:parens, lang]) { build_symbol_table(:parens, lang) }
       end
 
-      # The merged table is cached for as long as both source tables are.
       def all_symbols_classes(lang)
-        symbols = symbols_hash(lang)
-        parens = parens_hash(lang)
-        all_symbols = symbol_cache[:all_symbols]
-        cached = all_symbols[lang]
-        return cached[2] if cached && cached[0].equal?(symbols) && cached[1].equal?(parens)
-
-        merged = Math::SymbolTable.new(symbols.raw_pairs + parens.raw_pairs)
-        all_symbols[lang] = [symbols, parens, merged]
-        merged
+        Context.current.runtime.table([:all_symbols, lang]) do
+          Math::SymbolTable.new(symbols_hash(lang).raw_pairs + parens_hash(lang).raw_pairs)
+        end
       end
 
-      # Per-thread tables: SymbolTable resolves lazily and mutates itself, so
-      # the caches cannot be shared across Ractors.
-      def symbol_cache
-        Thread.current[:plurimath_utility_symbol_cache] ||= {
-          symbols: {},
-          parens: {},
-          all_symbols: {},
-        }
+      # Resolves the notation's three tables and freezes them for sharing
+      # with worker Ractors (Plurimath.warm_for_ractors!).
+      def publish_symbol_tables!(lang)
+        runtime = Context.current.runtime
+        symbols = build_symbol_table(:symbols, lang)
+        parens = build_symbol_table(:parens, lang)
+        merged = Math::SymbolTable.new(symbols.raw_pairs + parens.raw_pairs)
+        runtime.publish([:symbols, lang], symbols.resolve_all!)
+        runtime.publish([:parens, lang], parens.resolve_all!)
+        runtime.publish([:all_symbols, lang], merged.resolve_all!)
+        nil
       end
 
       # Core#class_name without loading an indexed class: the last segment of
@@ -356,6 +330,22 @@ module Plurimath
         when "}" then Math::Symbols::Paren::Rcurly.new
         else symbols_class(string, lang: :latex)
         end
+      end
+
+      private
+
+      # The class's indexed inputs mapped to its constant paths, longest
+      # input first.
+      def build_symbol_table(list, lang)
+        table = {}
+        Math::Symbols.indexed_inputs(list, lang).each do |class_ref, inputs|
+          inputs.each do |symbol|
+            next if table.key?(symbol)
+
+            table[symbol] = class_ref
+          end
+        end
+        Math::SymbolTable.new(table.sort_by { |v, _| -v.length })
       end
     end
   end
