@@ -49,8 +49,12 @@ per Ractor.
 
 `Plurimath::Context.with` binds a context for the duration of a block
 (fiber-local), and `Plurimath.with_configuration` uses it to run a block
-under a copy of the configuration. This is the only dynamic scope in the
-gem: no other `Thread.current` or `Ractor.current` slot holds library state.
+under a copy of the configuration. `Plurimath.context` returns the context in
+effect, and the entry points accept an explicit context:
+`Plurimath::Math.parse(text, type, context: context)` and
+`Plurimath::Math.render(text, type, context: context)` run inside the given
+`Plurimath::Context`. This is the only dynamic scope in the gem: no other
+`Thread.current` or `Ractor.current` slot holds library state.
 `Plurimath.warm_for_ractors!` also resolves and freezes the lazily resolving
 symbol tables on the main Ractor, so warmed workers read the shared frozen
 tables without loading anything.
@@ -77,6 +81,55 @@ while sharing the Ractor's reference tables and XML state.
   `Context::Runtime` and are never shared.
 - `Plurimath.warm_for_ractors!` is main-Ractor only; calling it in a worker
   is a no-op returning `Plurimath`.
+
+== Dependency audit
+
+Every runtime dependency is either Context-enclosed or confined to the main
+Ractor, with workers reading frozen fallbacks. `warm_for_ractors!` loads the
+parser stack on the main Ractor for Ruby 3.2/3.3 workers.
+
+[cols="1,3"]
+|===
+|Dependency |Contract
+
+|amath, latexmath, umath
+|Parser engines, loaded on the main Ractor (warm); workers read the loaded
+constants. Engine state is Context-enclosed in each gem.
+
+|mml, omml, unitsml, lutaml
+|Typed-model stack. Model classes are defined on the main Ractor (warm);
+workers read the defined models. lutaml's global registries are seeded from
+the main Ractor's shareable snapshot.
+
+|openmath
+|OpenMath stage, worker-safe after warm; its validation schemas are
+per-Ractor.
+
+|moxml
+|XML layer. The adapter is Moxml's process configuration; the Moxml context,
+document and node-name map live per Ractor in `Context::Runtime#xml_state`.
+
+|parsanol, parslet
+|Grammar engines. Rule tables are frozen shareable structures; parser
+instances are per call.
+
+|rhoella
+|CLDR number symbols, resolved on the main Ractor; workers fall back to the
+frozen `Formatter::SupportedLocales` table (parity pinned by
+`spec/plurimath/ractor_spec.rb`), treating a `Ractor::IsolationError` from the
+CLDR data as "not available".
+
+|htmlentities
+|Entity coding on the main Ractor only; workers use the frozen
+`Plurimath::Entities` tables.
+
+|bigdecimal, ostruct
+|Per-call values. BigDecimal's limit and rounding mode are saved and restored
+around explicit computations (`Evaluation::Accuracy`).
+
+|thor
+|CLI only, main Ractor.
+|===
 
 == Errors
 

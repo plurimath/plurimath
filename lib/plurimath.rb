@@ -153,6 +153,16 @@ module Plurimath
     Context.current.configuration
   end
 
+  # The Context in effect for the calling scope (see Plurimath::Context).
+  def context
+    Context.current
+  end
+
+  # Runs the block with +context+ bound as the current Context.
+  def with_context(context)
+    Context.with(context) { yield(context) }
+  end
+
   def configure
     result = yield(configuration)
     Context.publish_snapshot!
@@ -174,6 +184,7 @@ module Plurimath
 
   module_function :mml_adapter, :load_mml, :load_typed_model,
                   :configuration, :configure, :with_configuration,
+                  :context, :with_context,
                   :main_ractor?, :can_require?, :require_dependency,
                   :warm_for_ractors!, :publish_configuration_snapshot!
 end
