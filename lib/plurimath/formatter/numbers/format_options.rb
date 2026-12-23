@@ -5,13 +5,13 @@ module Plurimath
     module Numbers
       # Per-render view of merged formatter symbols and resolved precision.
       class FormatOptions
-        DEFAULT_EXPONENT_SEPARATOR = :e
-        DEFAULT_DECIMAL = "."
+        DEFAULT_EXPONENT_SEPARATOR = OptionSchema.fallback(:e)
+        DEFAULT_DECIMAL = OptionSchema.fallback(:decimal)
         DEFAULT_FRACTION_PRECISION = 3
-        DEFAULT_GROUP = ","
-        DEFAULT_GROUP_DIGITS = 3
-        DEFAULT_PADDING = "0"
-        DEFAULT_TIMES = "\u{d7}"
+        DEFAULT_GROUP = OptionSchema.fallback(:group)
+        DEFAULT_GROUP_DIGITS = OptionSchema.fallback(:group_digits)
+        DEFAULT_PADDING = OptionSchema.fallback(:padding)
+        DEFAULT_TIMES = OptionSchema.fallback(:times)
 
         attr_reader :exponent_separator, :exponent_sign, :notation, :symbols,
                     :precision, :times
@@ -19,11 +19,8 @@ module Plurimath
         # The options that decide which digits a number renders with: the
         # digit budgets, the padding, the base and the notation. An exact
         # rendering (NumberFormatter#exact_number) applies none of them,
-        # whichever layer they come from.
-        DIGIT_AFFECTING_KEYS = %i[
-          base base_prefix base_postfix digit_count hex_capital notation
-          padding padding_digits padding_group_digits precision significant
-        ].freeze
+        # whichever layer they come from. Derived from the option schema.
+        DIGIT_AFFECTING_KEYS = OptionSchema.digit_affecting_keys.freeze
 
         def initialize(
           source = nil,
@@ -41,6 +38,7 @@ module Plurimath
         end
 
         def base
+          assert_type!(:base, :base)
           value = symbols[:base]
           return Base::DEFAULT_BASE if value.nil?
 
@@ -96,16 +94,10 @@ module Plurimath
 
         # The hanging-digit rule: :isolate keeps a lone leading digit on its
         # own (1 234, the default); :fold merges it into the next group (1234,
-        # BIPM SI Brochure §5.4.4).
+        # BIPM SI Brochure §5.4.4). The accepted values and the default come
+        # from the option schema.
         def hanging
-          value = symbol_option(:hanging)
-          return :isolate if value.nil?
-
-          unless Integer::HANGING_MODES.include?(value)
-            invalid_option!(:hanging, value, expected: "one of isolate, fold")
-          end
-
-          value
+          symbol_option(:hanging) || OptionSchema.fallback(:hanging)
         end
 
         # CLDR secondaryGroupingSize: the size of every group above the
@@ -122,6 +114,7 @@ module Plurimath
         end
 
         def hex_capital
+          assert_type!(:hex_capital, :hex_capital)
           value = symbols[:hex_capital]
           return if value.nil?
 
@@ -190,6 +183,7 @@ module Plurimath
         private
 
         def resolve_precision(source, precision, precision_resolver)
+          assert_type!(:precision, :integer)
           # A nil check (not ||) so that explicit false reaches validation.
           effective_precision = precision.nil? ? symbols[:precision] : precision
           unless effective_precision.nil?
@@ -218,6 +212,7 @@ module Plurimath
         # Counts must be non-negative Integers; numeric String/Symbol forms are
         # normalized because attribute-parsing callers deliver those.
         def integer_option(key, default: nil)
+          assert_type!(key, :integer)
           value = symbols[key]
           return default if value.nil?
 
@@ -246,6 +241,7 @@ module Plurimath
         # Separators are free-form strings; explicit nil disables the
         # separator, and Booleans are always a caller bug.
         def separator_option(key, default: nil)
+          assert_type!(key, :separator)
           value = symbols.fetch(key, default)
           invalid_option!(key, value) if [true, false].include?(value)
 
@@ -253,6 +249,7 @@ module Plurimath
         end
 
         def symbol_option(key)
+          assert_type!(key, :symbol, :enum)
           value = symbols[key]
           return if value.nil?
 
@@ -263,7 +260,32 @@ module Plurimath
                             value)
           end
 
-          value.to_sym
+          symbol = value.to_sym
+          validate_enum!(key, symbol)
+          symbol
+        end
+
+        # An `:enum` option is restricted to the schema's `values`; a
+        # `:symbol` option accepts any String/Symbol (its `recognized` values
+        # only select behaviour).
+        def validate_enum!(key, value)
+          return unless OptionSchema.type(key) == :enum
+
+          values = OptionSchema.values(key)
+          return if values.include?(value)
+
+          invalid_option!(key, value, expected: "one of #{values.join(', ')}")
+        end
+
+        # The reader for an option must match its schema type: calling the
+        # integer reader for a separator (or any other mix-up) is a bug in
+        # this file, not a caller error.
+        def assert_type!(key, *types)
+          type = OptionSchema.type(key)
+          return if types.include?(type)
+
+          raise ArgumentError,
+                "formatter option #{key.inspect} is a #{type}, not #{types.join('/')}"
         end
 
         def invalid_option!(key, value, expected: nil)

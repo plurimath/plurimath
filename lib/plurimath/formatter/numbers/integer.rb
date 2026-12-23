@@ -5,8 +5,6 @@ module Plurimath
     module Numbers
       # Converts integer digits to the target base and applies integer grouping.
       class Integer < Base
-        HANGING_MODES = %i[isolate fold].freeze
-
         attr_reader :separator, :groups, :secondary_groups,
                     :minimum_grouping_digits, :hanging, :padding, :padding_digits,
                     :padding_group_digits
