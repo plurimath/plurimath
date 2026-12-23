@@ -42,7 +42,11 @@ module Plurimath
 
     module_function
 
-    def parse(text, type, **options)
+    # Parses +text+ of +type+ into a Formula. With +context:+ the call runs
+    # inside that Plurimath::Context (else the current/default one).
+    def parse(text, type, context: nil, **options)
+      return Context.with(context) { parse(text, type, **options) } if context
+
       raise InvalidTypeError.new unless valid_type?(type)
 
       type = type.to_sym
@@ -78,7 +82,9 @@ module Plurimath
     # when the engine is unavailable, the format is unsupported, or
     # rendering fails, and Plurimath::Math::ParseError when +text+ cannot
     # be parsed (raised during parsing, before rendering).
-    def render(text, type, format: :svg, **options)
+    def render(text, type, format: :svg, context: nil, **options)
+      return Context.with(context) { render(text, type, format: format, **options) } if context
+
       parse_options = options.slice(*SUPPORTED_PARSE_OPTIONS)
       render_options = options.except(*SUPPORTED_PARSE_OPTIONS)
       parse(text, type, **parse_options).render(format: format, **render_options)

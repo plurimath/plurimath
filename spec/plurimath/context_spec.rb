@@ -126,6 +126,27 @@ RSpec.describe Plurimath::Context do
     end
   end
 
+  describe "explicit context" do
+    it "exposes the context in effect and binds one with with_context" do
+      context = described_class.new(Plurimath::Configuration.new(locale: "de-DE"))
+
+      Plurimath.with_context(context) do
+        expect(Plurimath.context).to be(context)
+        expect(Plurimath.configuration.locale).to eq("de-DE")
+      end
+      expect(Plurimath.context).to be(described_class.default)
+    end
+
+    it "runs Math.parse inside the given context" do
+      context = described_class.new(Plurimath::Configuration.new(locale: :ar))
+
+      formula = Plurimath::Math.parse("1٫2", :asciimath, context: context)
+
+      expect(formula.to_asciimath).to eq("1٫2")
+      expect(Plurimath.context).to be(described_class.default)
+    end
+  end
+
   it "keeps thread-local state to the single context scope" do
     Plurimath.with_configuration do |config|
       config.locale = "fr-FR"
