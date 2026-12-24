@@ -30,7 +30,7 @@ remove_in: nil)
       end
 
       def behavior
-        Plurimath.configuration.deprecation_behavior
+        Plurimath.configuration.deprecation_behavior || DEFAULT_BEHAVIOR
       end
 
       def behavior=(behavior)

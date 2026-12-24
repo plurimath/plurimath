@@ -8,14 +8,14 @@ module Plurimath
     # evaluation path against runaway loops. Set to nil to disable the cap.
     DEFAULT_MAX_ITERATIONS = 100_000
 
-    DEFAULT_DEPRECATION_BEHAVIOR = Deprecation::DEFAULT_BEHAVIOR
-
+    # deprecation_behavior: nil keeps Deprecation's own default, so loading
+    # the configuration does not load Deprecation.
     attr_reader :number_formatter, :locale, :evaluation_max_iterations,
                 :deprecation_behavior
 
     def initialize(locale: nil, number_formatter: nil,
                    evaluation_max_iterations: DEFAULT_MAX_ITERATIONS,
-                   deprecation_behavior: DEFAULT_DEPRECATION_BEHAVIOR)
+                   deprecation_behavior: nil)
       @locale = locale
       @number_formatter = number_formatter
       @evaluation_max_iterations = evaluation_max_iterations
@@ -30,9 +30,7 @@ module Plurimath
         evaluation_max_iterations: snapshot.fetch(
           :evaluation_max_iterations, DEFAULT_MAX_ITERATIONS
         ),
-        deprecation_behavior: snapshot.fetch(
-          :deprecation_behavior, DEFAULT_DEPRECATION_BEHAVIOR
-        ),
+        deprecation_behavior: snapshot[:deprecation_behavior],
       )
     end
 
