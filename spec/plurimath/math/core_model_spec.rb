@@ -2,11 +2,11 @@
 
 require "spec_helper"
 
-# Core is the lutaml-model root of the node tree. Number and the symbol
+# Core is the lutaml root of the node tree. Number and the symbol
 # classes declare their fields. None of them hold other nodes, so their
 # hash round trip is safe to run here.
 RSpec.describe Plurimath::Math::Core do
-  it "is a lutaml-model class" do
+  it "is a lutaml class" do
     expect(described_class.ancestors).to include(Lutaml::Model::Serializable)
   end
 

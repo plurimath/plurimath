@@ -71,7 +71,7 @@ module Plurimath
       element = node.is_a?(Plurimath::XmlNode) ? node.node : node
       width = indent || 2
       if mixed_content?(element)
-        ox_indented_xml(element, width)
+        mixed_content_xml(element, width)
       else
         "#{element.to_xml(indent: width, expand_empty: false)}\n"
       end
@@ -93,14 +93,14 @@ module Plurimath
       text && element_child
     end
 
-    # Ox indented element children even inside a mixed-content element;
-    # Moxml leaves such a subtree inline. Add the whitespace Ox wrote
-    # around element children temporarily, serialize, and restore.
+    # Moxml leaves a mixed-content subtree inline. Add whitespace around
+    # element children temporarily, serialize, and restore, so the output
+    # indents element children inside a mixed-content element.
     # A trailing empty text child (a suppressed table divider) also
-    # suppresses Ox's newline before the closing tag; a sentinel keeps
+    # suppresses the newline before the closing tag; a sentinel keeps
     # Moxml in inline mode for that element.
 
-    def ox_indented_xml(element, width)
+    def mixed_content_xml(element, width)
       inserted = []
       insert_indent(element, 0, width, inserted)
       xml = element.to_xml(indent: width, expand_empty: false)

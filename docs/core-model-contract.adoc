@@ -3,7 +3,7 @@
 
 This document scopes
 https://github.com/plurimath/plurimath/issues/337[#337], the migration of
-the Plurimath formula tree to lutaml-model. It lists what is left to
+the Plurimath formula tree to lutaml. It lists what is left to
 migrate, the order the migration follows, how each step proves it changed
 nothing, and the risks and dependencies. Its roadmap position and definition
 of done are in https://github.com/plurimath/plurimath/issues/541[#541].
@@ -12,7 +12,7 @@ The inventory below was taken on `main` at `7c81e9d4`, after
 https://github.com/plurimath/plurimath/issues/531[#531] replaced the in-tree
 LaTeX and UnicodeMath parsers with the `latexmath` and `unicodemath` gems.
 The shared corpus figures come from `plurimath-testsuite` at `337262ed`, the
-revision the submodule pins, and the lutaml-model figures from 0.8.164, the
+revision the submodule pins, and the lutaml figures from 0.8.164, the
 version in `Gemfile.lock`.
 
 == Scope
@@ -21,19 +21,19 @@ After the stage gems are extracted, only the shared core is left to migrate:
 `Plurimath::Math::Formula`, the `Plurimath::Math::Function` classes, `Core`,
 `Number`, the symbol classes and the uncertainty and UnitsML nodes. The stage
 gems (`amath`, `latexmath`, `unicodemath`) define their own models in
-lutaml-model from the start, so none of their classes appear here.
+lutaml from the start, so none of their classes appear here.
 
 The migration follows three rules from the #541 definition of done and from
-https://github.com/lutaml/lutaml-model/issues/1033[lutaml-model#1033]:
+https://github.com/lutaml/lutaml/issues/1033[lutaml#1033]:
 
-* The core tree is defined with lutaml-model. Hand-written field
+* The core tree is defined with lutaml. Hand-written field
   declarations (`attr_accessor` and the constructors that fill them) are
-  generated or replaced by lutaml-model attributes.
-* lutaml-model carries the data and the per-format writers stay in Ruby.
+  generated or replaced by lutaml attributes.
+* lutaml carries the data and the per-format writers stay in Ruby.
   The writer methods (`to_asciimath`, `to_latex`,
   `to_mathml_without_math_tag`, `to_omml_without_math_tag`,
   `to_unicodemath`, `to_html`) and everything they call are not moved into
-  lutaml-model mappings.
+  lutaml mappings.
 * The public API does not change, and the bytes every writer produces over
   the corpora do not change.
 
@@ -600,10 +600,10 @@ starts only after the previous one is merged with full CI at its exact head.
 
 [cols="1,3,3",options="header"]
 |===
-| Step | Declares in lutaml-model | Why here
+| Step | Declares in lutaml | Why here
 
 | F2
-| `Core` becomes the lutaml-model root of the tree. `Number`,
+| `Core` becomes the lutaml root of the tree. `Number`,
   `Symbols::Symbol` and `Symbols::Paren` declare their fields.
 | These hold only strings, booleans and option hashes, never other nodes, so
   nothing in them is recursive. One base covers all symbol classes.
@@ -628,14 +628,14 @@ starts only after the previous one is merged with full CI at its exact head.
 
 | F3
 | Nothing new. It checks that every stays-core class in the regenerated
-  inventory has its fields declared in lutaml-model, directly or through a
+  inventory has its fields declared in lutaml, directly or through a
   base, and that the API and byte baselines still match.
 | Closes the #337 definition of done.
 |===
 
 === What each step declares and what stays Ruby
 
-Each step declares, in lutaml-model, the fields of the classes it migrates:
+Each step declares, in lutaml, the fields of the classes it migrates:
 name, type, whether it is a collection, and the default. The field names do
 not change.
 
@@ -646,7 +646,7 @@ The following stay hand-written Ruby:
 * The constructors. Their positional and keyword parameters and defaults are
   public API (see the bases table), so each migrated class keeps an
   `initialize` that accepts the same arguments and fills the declared
-  attributes. lutaml-model#1033 already plans to export such classes with a
+  attributes. lutaml#1033 already plans to export such classes with a
   custom-initialize marker rather than reject them.
 * `==` on every class, and the per-class normalisation in setters such as
   `Symbol#value=`.
@@ -655,7 +655,7 @@ The following stay hand-written Ruby:
   names a node shares with `Lutaml::Model::Serializable` on 0.8.164. The
   Plurimath definitions keep precedence.
 
-lutaml-model also adds its own public methods (85 on 0.8.164, such as
+lutaml also adds its own public methods (85 on 0.8.164, such as
 `to_hash` and `to_yaml`) to every node. This adds to the API and changes no
 existing method, and each step's API check records it.
 
@@ -673,12 +673,12 @@ recorded. Every later step compares against them at its exact head.
   The shared conformance suite checks the bytes on every pull request, and so
   does the full suite in GHA.
 * *Field types:* over the same parses, the class of every value each field
-  holds. Each step picks its lutaml-model attribute types from this list,
+  holds. Each step picks its lutaml attribute types from this list,
   not from reading the code.
 * *API:* the generated tables in this document, meaning constructor
   signatures and defaults, fields and own public methods. Each step
   regenerates them and the diff may only show the migrated declarations
-  moving into lutaml-model and the methods lutaml-model adds.
+  moving into lutaml and the methods lutaml adds.
 
 The full suite and the shared conformance suite run in GHA on every step.
 They are not run locally.
@@ -688,13 +688,13 @@ They are not run locally.
 A step stops and reports, rather than working around the problem, when a
 class does not fit:
 
-* a field holds more than one kind of value that lutaml-model cannot declare
+* a field holds more than one kind of value that lutaml cannot declare
   without a union type (`Lml.export` rejects unions on 0.8.x), such as a
   field that holds either a node or a plain string;
 * a constructor or default cannot be kept byte-for-byte and API-for-API;
 * any baseline digest changes;
-* a class needs a change in lutaml-model itself. That work belongs to the
-  lutaml-model maintainers and is out of scope here.
+* a class needs a change in lutaml itself. That work belongs to the
+  lutaml maintainers and is out of scope here.
 
 The report names the class, the field and the failing check, and the class
 stays hand-written until a separate card settles it. The migration does not
@@ -704,9 +704,9 @@ fit.
 [[risks]]
 == Risks and dependencies
 
-=== lutaml-model serialization of recursive models
+=== lutaml serialization of recursive models
 
-On lutaml-model 0.8.162, `to_hash` and `to_yaml` never finished on the
+On lutaml 0.8.162, `to_hash` and `to_yaml` never finished on the
 recursive stage-gem models. The amath and UnicodeMath model work found this.
 Building the models and exporting their declarations worked. The cost
 appears to come from the key-value transformation being rebuilt for every
@@ -731,12 +731,12 @@ For this migration that means:
   are typed by one hub, the abstract `Core`. No other class may appear as an
   attribute type of another node class. F2a adds the same no-cycle check as
   `unicodemath`.
-* Whether lutaml-model serializes a subclass instance held in a hub-typed
+* Whether lutaml serializes a subclass instance held in a hub-typed
   field with all of that subclass's fields must be shown in F2a. If it
   cannot without a union or polymorphic declaration, the stop rule applies.
 * Plurimath does not call `to_hash` or `to_yaml` on the tree today, so the
   bug blocks no existing path. It blocks any new serialization of the core
-  tree until it is fixed in lutaml-model or the hub layout avoids it.
+  tree until it is fixed in lutaml or the hub layout avoids it.
 
 === Symbol catalog size
 
@@ -761,5 +761,5 @@ its exact head, so the steps are bounded by GHA time, not by local runs.
   output, such as the UnicodeMath writer fix for multi-letter units, so that
   it records the bytes the migration must keep.
 * F2 also waits for the model-ownership decision the plan records as O2.
-* lutaml-model#1033 (the declaration exporter) is a dependency for
+* lutaml#1033 (the declaration exporter) is a dependency for
   exporting and checking the migrated declarations, not for declaring them.

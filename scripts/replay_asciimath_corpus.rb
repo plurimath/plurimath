@@ -61,8 +61,8 @@ module AsciimathCorpusReplay
     "351209c1964a74f4d5e3b7d58c14492625b02a2a97c251da1ee2c87a5098f87b"
   ORACLE_COMMIT = "2967dcc47a9f37d5b9a2dd13d94a2ad35d4cc256"
   ORACLE_VERSION = "0.11.17"
-  # The engine recorded in the frozen corpus provenance. It was generated with
-  # Ox before plurimath moved to Moxml; the pin checks those provenance bytes,
+  # The engine recorded in the frozen corpus provenance. It was generated
+  # before plurimath moved to Moxml; the pin checks those provenance bytes,
   # not the running process.
   XML_ENGINE = "Plurimath::XmlEngine::OxEngine"
 

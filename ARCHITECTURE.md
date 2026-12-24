@@ -63,9 +63,9 @@ Each Formula node knows how to render itself to different formats:
 
 ---
 
-## LutaML-Model 0.8.0 Update Impact
+## LutaML 0.8.0 Update Impact
 
-The upgrade to `lutaml-model 0.8.0` changed the mml gem models, which affected:
+The upgrade to `lutaml 0.8.0` changed the mml gem models, which affected:
 
 1. **Attribute access** - Model attributes changed or moved
 2. **Element handling** - Some elements now behave differently

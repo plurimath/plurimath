@@ -12,7 +12,7 @@ jobs:
   rake:
     uses: metanorma/ci/.github/workflows/generic-rake.yml@main
     with:
-      # This is to fix Ruby 3.4 on Windows, as per lutaml/lutaml-model#447
+      # This is to fix Ruby 3.4 on Windows, as per lutaml/lutaml#447
       before-setup-ruby: |
         mkdir -p .bundle
         touch .bundle/config

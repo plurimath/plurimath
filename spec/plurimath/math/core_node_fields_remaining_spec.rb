@@ -101,7 +101,7 @@ RSpec.describe Plurimath::Math::Core, ".node_fields" do
   end
 
   # F3: a node field may be typed only by the Core hub. A concrete node type
-  # would make the class graph cyclic, which lutaml-model resolves slowly.
+  # would make the class graph cyclic, which lutaml resolves slowly.
   it "types every node field of every node class as Core" do
     Plurimath::Catalog.classes # loads the whole function and symbol trees
     holders = [math::Core, *descendants(math::Core)]

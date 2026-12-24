@@ -1,6 +1,6 @@
 {
   "schema": "plurimath-perf/require-baseline/2",
-  "source": "counts, allocated objects and RSS growth: measure_require.rb on the Moxml-only XML layer (Ox, Oga and Nokogiri removed), Ruby 4.0.7, moxml 0.6.57, leptris 1.10.5.0; wall times are local measurements and are only an upper bound here — the gate re-measures on ubuntu-22.04 with Ruby 4.0.1",
+  "source": "counts, allocated objects and RSS growth: measure_require.rb on the Moxml-only XML layer (other XML engines removed), Ruby 4.0.7, moxml 0.6.57, leptris 1.10.5.0; wall times are local measurements and are only an upper bound here — the gate re-measures on ubuntu-22.04 with Ruby 4.0.1",
   "autoload": {
     "pending_after_require": 32
   },

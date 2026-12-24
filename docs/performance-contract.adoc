@@ -93,10 +93,10 @@ on first use. A host that loaded a dependency first keeps the same module
 or class.
 
 A focused before/after probe at `b0a695cb` (Ruby 4.0.1, Parsanol 1.5.9 and
-Leptris 1.9.429.0) reduced cold loaded features to 23 while the XML layer was
-Ox. Since plurimath moved to Moxml as its single XML layer, `require
-"plurimath"` loads one file of its own and no dependency. Five representative
-inputs (AsciiMath, LaTeX, UnicodeMath, MathML and HTML), each written in all
+Leptris 1.9.429.0) reduced cold loaded features to 23. Since plurimath moved
+to Moxml as its single XML layer, `require "plurimath"` loads one file of its
+own and no dependency. Five representative inputs (AsciiMath, LaTeX,
+UnicodeMath, MathML and HTML), each written in all
 six formats, retained identical bytes. These are focused local checks; GHA
 runs the full suite and conformance corpora with the current dependencies.
 
@@ -185,37 +185,34 @@ Runner: GitHub `ubuntu-22.04` image 20261026.341.1, 4 processors, Ruby 4.0.1.
 
 Medians of 5 cold processes.
 
-[cols="2,1,1",options="header"]
+[cols="2,1",options="header"]
 |===
-| Figure | Ox engine | Oga engine
+| Figure | Oga engine
 
-| `require "plurimath"` wall time | 1958 ms | 2065 ms
-| Allocated objects | 2,377,235 | 2,395,676
-| RSS growth | 74,264 KB | 78,112 KB
-| Loaded features | 670 | 714
-| of which plurimath's own `lib/` files | 4 | 4
-| First use (`x^2` AsciiMath to MathML) wall time | 1302 ms | 1336 ms
-| First use: plurimath `lib/` files loaded | 1515 | 1517
-| First use: allocated objects | 1,823,144 | 1,823,992
-| First use: RSS growth | 49,496 KB | 49,168 KB
+| `require "plurimath"` wall time | 2065 ms
+| Allocated objects | 2,395,676
+| RSS growth | 78,112 KB
+| Loaded features | 714
+| of which plurimath's own `lib/` files | 4
+| First use (`x^2` AsciiMath to MathML) wall time | 1336 ms
+| First use: plurimath `lib/` files loaded | 1517
+| First use: allocated objects | 1,823,992
+| First use: RSS growth | 49,168 KB
 |===
 
-With Ox, the 670 features loaded by the require are mostly dependencies:
-lutaml-model 171, mml 164, concurrent-ruby 109, moxml 34, parslet 34, ffi 27,
-leptris 27, ox 15, htmlentities 8, parsanol 5 and 68 standard-library files.
 Plurimath itself loads 4 files and defers the rest. The first conversion then
-loads 1515 of the 1734 Ruby files under `lib/`. The deferral therefore moves
+loads 1517 of the 1734 Ruby files under `lib/`. The deferral therefore moves
 the cost to the first call rather than removing it.
 
 === Autoload surface
 
-[cols="2,1,1",options="header"]
+[cols="2,1",options="header"]
 |===
-| Figure | Ox | Oga
+| Figure | Oga
 
-| `autoload` statements in `lib/` | 270 (in 24 files) | 270
-| Pending after `require` | 28 | 31
-| Pending after first use | 168 | 169
+| `autoload` statements in `lib/` | 270
+| Pending after `require` | 31
+| Pending after first use | 169
 |===
 
 `lib/plurimath/math/function.rb` alone declares 107 autoloads.
@@ -231,8 +228,8 @@ the cost to the first call rather than removing it.
 | RSpec's own duration | 1259 s
 |===
 
-At that time every example ran twice, once per XML engine (Ox and Oga), through
-the `around` hook in `spec/spec_helper.rb`; shared-corpus examples ran once.
+At that time every example ran twice, once per XML engine, through the
+`around` hook in `spec/spec_helper.rb`; shared-corpus examples ran once.
 The suite now runs once on the single Moxml layer. The
 summed example time by spec area shows where the suite spends its time. RSpec
 reports examples from shared example groups under the support file that

@@ -28,8 +28,8 @@ module Plurimath
       end
 
       # The model adapter keeps every whitespace text node of an element's
-      # mixed content; Ox dropped them except a trailing one in an element
-      # with no child elements. Rebuild the text the way Ox left it.
+      # mixed content; keep only a trailing one in an element with no child
+      # elements, matching the legacy text output.
       def mixed_text(node)
         order = node.respond_to?(:element_order) ? node.element_order : nil
         return text_value(node.value) unless order
