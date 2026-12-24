@@ -18,12 +18,12 @@ module Plurimath
     module UncertaintyMarker
       UNIT_REFERENCE = "$unit"
 
-      ARGUMENT_FIELDS = {
+      ARGUMENT_FIELDS = Plurimath.shareable({
         standard: [%i[magnitude]],
         expanded: [%i[magnitude coverage_factor],
                    %i[magnitude coverage_factor coverage_probability]],
         coverage_interval: [%i[lower upper coverage_probability]],
-      }.freeze
+      })
 
       module_function
 

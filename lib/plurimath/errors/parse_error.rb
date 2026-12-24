@@ -36,4 +36,6 @@ module Plurimath
       end
     end
   end
+
+  ParseError = Math::ParseError
 end

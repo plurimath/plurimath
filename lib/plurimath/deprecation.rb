@@ -30,11 +30,11 @@ remove_in: nil)
       end
 
       def behavior
-        @behavior ||= DEFAULT_BEHAVIOR
+        Plurimath.configuration.deprecation_behavior
       end
 
       def behavior=(behavior)
-        @behavior = validate_behavior(behavior)
+        Plurimath.configuration.deprecation_behavior = validate_behavior(behavior)
       end
 
       def notices
@@ -42,7 +42,7 @@ remove_in: nil)
       end
 
       def clear!
-        @emitted_features = {}
+        emitted_features.clear
       end
 
       private
@@ -57,8 +57,9 @@ remove_in: nil)
         )
       end
 
+      # Per-Ractor state: notices collected on this Ractor's Context runtime.
       def emitted_features
-        @emitted_features ||= {}
+        Plurimath::Context.current.runtime.derived(self) { {} }
       end
 
       def validate_behavior(behavior)

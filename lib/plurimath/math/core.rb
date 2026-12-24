@@ -21,14 +21,41 @@ module Plurimath
       # class name and never stored, so writers and == do not see it.
       attribute :__class, :string, polymorphic_class: true
 
-      # Resolves a "__class" value to a node class. The map is built from
-      # the class tree on demand instead of listing every node class.
-      NODE_CLASS_MAP = Hash.new do |map, name|
-        klass = name.is_a?(String) && name.start_with?("Plurimath::Math::") &&
-          Object.const_get(name)
-        map[name] = name if klass.is_a?(Class) && klass <= Core
-      rescue NameError
-        nil
+      # Resolves a "__class" value to a node class. The map is filled on
+      # demand from the class tree instead of listing every node class.
+      class NodeClassMap
+        DYNAMIC = Plurimath.shareable(->(map, name) { map[name] })
+
+        def [](name)
+          map = Plurimath::Context.current.runtime.derived(self) { {} }
+          return map[name] if map.key?(name)
+
+          klass = begin
+            name.is_a?(String) && name.start_with?("Plurimath::Math::") &&
+              Object.const_get(name)
+          rescue NameError
+            nil
+          end
+          map[name] = klass.is_a?(Class) && klass <= Core ? name : nil
+        end
+
+        def default_proc
+          DYNAMIC
+        end
+      end
+
+      NODE_CLASS_MAP = NodeClassMap.new.freeze
+
+      # Node classes declare their catalog and input tables inline. Deep-freeze
+      # each one as it is declared so worker Ractors can read it.
+      SHAREABLE_DECLARATIONS = %i[INPUT EXAMPLE CATALOG_FORMAT_LIMITATIONS].freeze
+
+      def self.const_added(name)
+        super
+        return unless SHAREABLE_DECLARATIONS.include?(name)
+        return if autoload?(name)
+
+        Plurimath.shareable(const_get(name, false))
       end
 
       # from_hash must not call the hand-written constructors, because some

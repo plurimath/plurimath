@@ -16,4 +16,6 @@ module Plurimath
       end
     end
   end
+
+  InvalidTypeError = Math::InvalidTypeError
 end

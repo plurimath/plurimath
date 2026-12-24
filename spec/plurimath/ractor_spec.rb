@@ -172,4 +172,93 @@ RSpec.describe "Ractor safety" do
   ensure
     Plurimath.configuration.locale = previous_locale
   end
+
+  it "reads the formatter and notation tables in a worker Ractor" do
+    number = "1234567.891"
+    expected = [
+      Plurimath::NumberFormatter.new(:en, authority: "itu").localized_number(number),
+      Plurimath::Math.parse("⅓", :unicode).to_mathml,
+      Plurimath::Math::Core::NODE_CLASS_MAP["Plurimath::Math::Function::Sin"],
+    ]
+    tables = [
+      Plurimath::Formatter::Numbers::Authorities::DATA,
+      Plurimath::Formatter::Numbers::Base::DIGIT_VALUE,
+      Plurimath::UnicodeMath::Constants::UNICODE_FRACTIONS,
+      Plurimath::Mathml::UncertaintyMarker::ARGUMENT_FIELDS,
+      Plurimath::Utility::IntentEncoding::INTENT_TEXT_NODES,
+      Plurimath::Utility::IntentEncoding::SUB_TAGS,
+      Plurimath::Utility::IntentEncoding::SUP_TAGS,
+    ]
+
+    actual = ractor_value(Ractor.new(number) do |value|
+      [
+        Plurimath::NumberFormatter.new(:en, authority: "itu").localized_number(value),
+        Plurimath::Math.parse("⅓", :unicode).to_mathml,
+        Plurimath::Math::Core::NODE_CLASS_MAP["Plurimath::Math::Function::Sin"],
+        [
+          Plurimath::Formatter::Numbers::Authorities::DATA,
+          Plurimath::Formatter::Numbers::Base::DIGIT_VALUE,
+          Plurimath::UnicodeMath::Constants::UNICODE_FRACTIONS,
+          Plurimath::Mathml::UncertaintyMarker::ARGUMENT_FIELDS,
+          Plurimath::Utility::IntentEncoding::INTENT_TEXT_NODES,
+          Plurimath::Utility::IntentEncoding::SUB_TAGS,
+          Plurimath::Utility::IntentEncoding::SUP_TAGS,
+        ].map { |table| Ractor.shareable?(table) },
+      ]
+    end)
+
+    expect(actual).to eq([*expected, Array.new(tables.size, true)])
+  end
+
+  it "reads the node metadata tables in a worker Ractor" do
+    skip "Module#const_added is required" unless Module.private_method_defined?(:const_added)
+
+    Plurimath::Math::Symbols::Ltcc
+    Plurimath::Math::Function::Color
+    Plurimath::Catalog.classes
+    expected = [
+      Plurimath::Math::Symbols::Ltcc::INPUT[:latex],
+      Plurimath::Math::Function::Sin.example_formula.to_latex,
+      Plurimath::Math::Function::Color::CATALOG_FORMAT_LIMITATIONS,
+      Plurimath::Catalog.classes.size,
+    ]
+
+    actual = ractor_value(Ractor.new do
+      [
+        Plurimath::Math::Symbols::Ltcc::INPUT[:latex],
+        Plurimath::Math::Function::Sin.example_formula.to_latex,
+        Plurimath::Math::Function::Color::CATALOG_FORMAT_LIMITATIONS,
+        Plurimath::Catalog.classes.size,
+      ]
+    end)
+
+    expect(actual).to eq(expected)
+  end
+
+  it "keeps deprecation state on the worker Context" do
+    Plurimath::Deprecation.clear!
+
+    actual = ractor_value(Ractor.new do
+      Plurimath::Deprecation.warn(feature: "ractor.worker")
+      [Plurimath::Deprecation.behavior, Plurimath::Deprecation.notices.map(&:feature)]
+    end)
+
+    expect(actual).to eq([:collect, ["ractor.worker"]])
+    expect(Plurimath::Deprecation.notices).to be_empty
+  end
+
+  it "publishes the deprecation behavior to worker Ractors" do
+    previous = Plurimath::Deprecation.behavior
+    Plurimath::Deprecation.behavior = :raise
+
+    actual = ractor_value(Ractor.new do
+      Plurimath::Deprecation.warn(feature: "ractor.raise")
+    rescue Plurimath::DeprecationError => e
+      [Plurimath::Deprecation.behavior, e.feature]
+    end)
+
+    expect(actual).to eq([:raise, "ractor.raise"])
+  ensure
+    Plurimath::Deprecation.behavior = previous
+  end
 end
