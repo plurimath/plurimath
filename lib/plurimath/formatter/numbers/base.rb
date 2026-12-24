@@ -9,7 +9,7 @@ module Plurimath
         HEX_DIGITS = "abcdef"
         HEX_ALPHANUMERIC = %w[0 1 2 3 4 5 6 7 8 9 a b c d e f].freeze
         DEFAULT_BASE = 10
-        DIGIT_VALUE = HEX_ALPHANUMERIC.each_with_index.to_h
+        DIGIT_VALUE = Plurimath.shareable(HEX_ALPHANUMERIC.each_with_index.to_h)
 
         attr_accessor :base, :options
 

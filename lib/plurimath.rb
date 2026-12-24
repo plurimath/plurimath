@@ -54,9 +54,9 @@ module Plurimath
   autoload :Formatter, "plurimath/formatter"
   autoload :Html, "plurimath/html"
   autoload :Latex, "plurimath/latex"
-  autoload :ParseError, "plurimath/math"
+  autoload :ParseError, "plurimath/errors/parse_error"
   autoload :PresentationProfile, "plurimath/presentation_profile"
-  autoload :InvalidTypeError, "plurimath/math"
+  autoload :InvalidTypeError, "plurimath/errors/invalid_type_error"
   autoload :Math, "plurimath/math"
   autoload :Mathml, "plurimath/mathml"
   autoload :NumberFormatter, "plurimath/number_formatter"
@@ -67,7 +67,6 @@ module Plurimath
   autoload :Xml, "plurimath/xml"
   autoload :XmlHelper, "plurimath/xml_helper"
   autoload :XmlNode, "plurimath/xml_node"
-  autoload :Version, "plurimath/version"
 
   # Deep-freezes +value+ so that it can be read from non-main Ractors.
   def self.shareable(value)

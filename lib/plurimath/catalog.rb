@@ -61,11 +61,13 @@ module Plurimath
       ]
     end
 
-    # descendants only sees loaded classes, so require the source files of every
+    # descendants only sees loaded classes, so load the source files of every
     # documentable base before enumerating — the function tree and the symbol
-    # tree. Memoized so repeated catalog calls don't re-glob.
+    # tree. The loaded flag lives on the Ractor's Context runtime so repeated
+    # catalog calls don't re-glob, and a worker never writes a module ivar.
     def ensure_documentable_classes_loaded
-      return if @documentable_classes_loaded
+      runtime = Context.current.runtime
+      return if runtime.loaded?(:catalog_documentable_classes)
 
       # Symbol classes load lazily; eager_load! loads the whole symbol tree
       # in definition order (bases before subclasses). The function tree
@@ -74,7 +76,7 @@ module Plurimath
       Dir.glob(File.join(__dir__, "math", "function", "**", "*.rb")).each do |file|
         require file
       end
-      @documentable_classes_loaded = true
+      runtime.loaded!(:catalog_documentable_classes)
     end
 
     # descendants lists only direct subclasses, so walk the whole subtree —

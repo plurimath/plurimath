@@ -10,7 +10,7 @@ module Plurimath
   module Formatter
     module Numbers
       module Authorities
-        DATA = {
+        DATA = Plurimath.shareable({
           "metanorma" => {
             authority: "METANORMA",
             sources: [
@@ -62,7 +62,7 @@ module Plurimath
             authority: "METANORMA",
             options: { group: "" },
           },
-        }.freeze
+        })
 
         class << self
           def ids

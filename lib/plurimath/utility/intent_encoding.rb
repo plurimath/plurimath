@@ -1,9 +1,9 @@
 module Plurimath
   class Utility
     class IntentEncoding < Utility
-      SUP_TAGS = %w[msup mover].freeze
-      SUB_TAGS = %w[msub munder].freeze
-      INTENT_TEXT_NODES = %w[mi mo mn].freeze
+      SUP_TAGS = Plurimath.shareable(%w[msup mover])
+      SUB_TAGS = Plurimath.shareable(%w[msub munder])
+      INTENT_TEXT_NODES = Plurimath.shareable(%w[mi mo mn])
 
       class << self
         # Intent common code begin

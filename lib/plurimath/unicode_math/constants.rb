@@ -40,7 +40,7 @@ module Plurimath
         overbar: "&#xaf;",
       }.freeze
 
-      PHANTOM_SYMBOLS = {
+      PHANTOM_SYMBOLS = Plurimath.shareable({
         hphantom: { mpadded: { depth: "0", height: "0" }, phantom: true },
         vphantom: { mpadded: { width: "0" }, phantom: true },
         phantom: { phantom: true },
@@ -48,7 +48,7 @@ module Plurimath
         asmash: { mpadded: { height: "0" }, phantom: false },
         dsmash: { mpadded: { depth: "0" }, phantom: false },
         smash: { mpadded: { height: "0", depth: "0" }, phantom: false }
-      }.freeze
+      })
 
       BINARY_SYMBOLS = {
         ast: "&#x2217;",
@@ -674,23 +674,23 @@ module Plurimath
         "=": "&#x207c;",
       }.freeze
 
-      SUB_PARENTHESIS = {
+      SUB_PARENTHESIS = Plurimath.shareable({
         open: {
           "(": "&#x208d;",
         },
         close: {
           ")": "&#x208e;",
         },
-      }.freeze
+      })
 
-      SUP_PARENTHESIS = {
+      SUP_PARENTHESIS = Plurimath.shareable({
         open: {
           "⁽": "&#x207d;",
         },
         close: {
           "⁾": "&#x207e;",
         },
-      }.freeze
+      })
 
       MATRIXS = {
         pmatrix: "&#x24a8;",
@@ -709,7 +709,7 @@ module Plurimath
         "+-": "&#xb1;",
       }.freeze
 
-      UNICODE_FRACTIONS = {
+      UNICODE_FRACTIONS = Plurimath.shareable({
         "&#x2153;": [1, 3],
         "&#x2154;": [2, 3],
         "&#x2155;": [1, 5],
@@ -728,9 +728,9 @@ module Plurimath
         "&#xbd;": [1, 2],
         "&#xbc;": [1, 4],
         "&#xbe;": [3, 4],
-      }.freeze
+      })
 
-      UNICODED_FONTS = {
+      UNICODED_FONTS = Plurimath.shareable({
         script: {
           "H": "&#x210b;"
         },
@@ -747,7 +747,7 @@ module Plurimath
           i: "&#x2148;",
           j: "&#x2149;",
         },
-      }.freeze
+      })
 
       PREFIXED_PRIMES = {
         pppprime: "&#x2057;",

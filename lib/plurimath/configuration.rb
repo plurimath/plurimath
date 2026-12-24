@@ -8,13 +8,18 @@ module Plurimath
     # evaluation path against runaway loops. Set to nil to disable the cap.
     DEFAULT_MAX_ITERATIONS = 100_000
 
-    attr_reader :number_formatter, :locale, :evaluation_max_iterations
+    DEFAULT_DEPRECATION_BEHAVIOR = Deprecation::DEFAULT_BEHAVIOR
+
+    attr_reader :number_formatter, :locale, :evaluation_max_iterations,
+                :deprecation_behavior
 
     def initialize(locale: nil, number_formatter: nil,
-                   evaluation_max_iterations: DEFAULT_MAX_ITERATIONS)
+                   evaluation_max_iterations: DEFAULT_MAX_ITERATIONS,
+                   deprecation_behavior: DEFAULT_DEPRECATION_BEHAVIOR)
       @locale = locale
       @number_formatter = number_formatter
       @evaluation_max_iterations = evaluation_max_iterations
+      @deprecation_behavior = deprecation_behavior
     end
 
     def self.from_snapshot(snapshot)
@@ -24,6 +29,9 @@ module Plurimath
         number_formatter: snapshot[:number_formatter],
         evaluation_max_iterations: snapshot.fetch(
           :evaluation_max_iterations, DEFAULT_MAX_ITERATIONS
+        ),
+        deprecation_behavior: snapshot.fetch(
+          :deprecation_behavior, DEFAULT_DEPRECATION_BEHAVIOR
         ),
       )
     end
@@ -43,10 +51,16 @@ module Plurimath
       notify_change
     end
 
+    def deprecation_behavior=(value)
+      @deprecation_behavior = value
+      notify_change
+    end
+
     def snapshot
       data = {
         locale: @locale,
         evaluation_max_iterations: @evaluation_max_iterations,
+        deprecation_behavior: @deprecation_behavior,
       }
       if defined?(Ractor) && Ractor.shareable?(@number_formatter)
         data[:number_formatter] = @number_formatter
