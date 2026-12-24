@@ -25,7 +25,7 @@ module Plurimath
         # --- end catalog documentation ---
 
         # One annotation of parameter_two, which holds them as
-        # { tag => [nodes] } hashes. It exists only so that lutaml-model can
+        # { tag => [nodes] } hashes. It exists only so that lutaml can
         # map the annotations; writers keep reading the hashes.
         class Annotation < Core
           node_fields :content, collections: %i[content], symbols: %i[tag]

@@ -56,7 +56,7 @@ module Plurimath
                     symbols: %i[category interval_kind notation distribution]
 
         # The keyword list is the documented model (docs/uncertainty.adoc).
-        # lutaml-model builds a blank node with no arguments as the receiver
+        # lutaml builds a blank node with no arguments as the receiver
         # of its mapping methods, so a node with neither a value nor a
         # category skips validation.
         def initialize( # rubocop:disable Metrics/ParameterLists

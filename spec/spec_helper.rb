@@ -16,7 +16,7 @@ require "rspec/core"
 require "canon/rspec_matchers"
 require "json"
 
-# lutaml-model's entry registers the autoload table: without it, a
+# lutaml's entry registers the autoload table: without it, a
 # transitive partial load of the Lutaml::Model namespace (deep
 # requires from the omml/canon chain) leaves Config unresolved.
 require "lutaml/model"

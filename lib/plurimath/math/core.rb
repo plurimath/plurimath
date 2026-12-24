@@ -32,7 +32,7 @@ module Plurimath
       end
 
       # from_hash must not call the hand-written constructors, because some
-      # of them take required arguments. lutaml-model then allocates the
+      # of them take required arguments. lutaml then allocates the
       # node and sets the mapped fields only.
       def self.constructs_through_initialize?
         false
@@ -50,7 +50,7 @@ module Plurimath
       end
 
       # Declares node-holding fields. Each field keeps its storage in the
-      # existing instance variable. lutaml-model sees a Core-typed view of
+      # existing instance variable. lutaml sees a Core-typed view of
       # it, plus a "<field>_text" key for String values and a
       # "<field>_value" key for an attribute Hash or an empty array. A field
       # that is not a collection also gets a "<field>_list" key, for the
@@ -280,7 +280,7 @@ module Plurimath
 
       def __class=(_value); end
 
-      # Hand-written constructors set fields directly, so lutaml-model never
+      # Hand-written constructors set fields directly, so lutaml never
       # learns which fields were given. Treat every field as given.
       def using_default?(_attribute_name)
         false

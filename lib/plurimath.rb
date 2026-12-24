@@ -1,10 +1,10 @@
-# mml (and lutaml-model, moxml, leptris under it) is loaded on first
+# mml (and lutaml, moxml, leptris under it) is loaded on first
 # MathML, OMML or UnitsML use; see Plurimath.load_mml.
 autoload :Mml, "mml"
-# Bundler evaluates a path or git lutaml-model gemspec, which requires
+# Bundler evaluates a path or git lutaml gemspec, which requires
 # lutaml/model/version and so defines Lutaml before this file runs. An
 # autoload cannot replace a constant that already exists, and the rest of
-# lutaml-model would then never load, so require it in that case.
+# lutaml would then never load, so require it in that case.
 if Object.const_defined?(:Lutaml)
   require "lutaml/model"
 else
@@ -121,7 +121,7 @@ module Plurimath
   end
 
   # Loads mml. Called by the stages that parse or write XML through
-  # lutaml-model (MathML, OMML, UnitsML).
+  # lutaml (MathML, OMML, UnitsML).
   def load_mml
     runtime = Context.current.runtime
     return if runtime.loaded?(:mml)

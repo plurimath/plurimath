@@ -6,8 +6,8 @@ Plurimath reads AsciiMath, LaTeX and UnicodeMath through three stage gems:
 path owns what. It records the boundary set by
 https://github.com/parsanol/parsanol-ruby/issues/432[parsanol-ruby#432]
 (bindings carry AST construction only) and by
-https://github.com/lutaml/lutaml-model/issues/1033[lutaml-model#1033]
-(lutaml-model carries data, writers stay in each target), as seen from
+https://github.com/lutaml/lutaml/issues/1033[lutaml#1033]
+(lutaml carries data, writers stay in each target), as seen from
 Plurimath, which consumes both. Its roadmap position is in
 https://github.com/plurimath/plurimath/issues/541[#541].
 
@@ -28,7 +28,7 @@ at the end.
 . The gem applies its declared Ruby binding artifact to that tree, for
   example `artifacts/asciimath.bindings.ruby.json`. The result is a plain
   attribute hash.
-. lutaml-model builds the gem's typed model from that hash:
+. lutaml builds the gem's typed model from that hash:
   `Amath::Model::Document`, `Latexmath::Model::Document` or
   `Umath::Model::Document`.
 . Plurimath's mapper for the format (`Plurimath::Asciimath::Mapper`,
@@ -64,8 +64,8 @@ target builds the same tree from the same parse.
 The meaning of a construct is decided in two places.
 
 The first is the stage gem's typed model. Its classes and their attributes,
-declared with lutaml-model, are what a parse result is: which kinds of node
-exist and which fields each one has. This is the part that lutaml-model#1033
+declared with lutaml, are what a parse result is: which kinds of node
+exist and which fields each one has. This is the part that lutaml#1033
 will let the gems export to other targets.
 
 The second is Plurimath's mapper and its rule tables. They decide which
@@ -81,7 +81,7 @@ at once, because all of them are emitted from the same grammar.
 
 == Data and writers
 
-lutaml-model declares data. It does not carry writer behaviour, and no
+lutaml declares data. It does not carry writer behaviour, and no
 writer is generated from it.
 
 In the stage gems this means the typed models are data only. None of the
@@ -89,7 +89,7 @@ three gems writes math back out; Plurimath does not call any of them to
 produce output.
 
 In Plurimath this means the per-format writers stay as Ruby code on the
-formula tree. When the core tree moves to lutaml-model under
+formula tree. When the core tree moves to lutaml under
 https://github.com/plurimath/plurimath/issues/337[#337], the writer methods
 and everything they call stay where they are. The core model contract
 describes that migration in detail.

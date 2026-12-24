@@ -3,7 +3,7 @@
 require "spec_helper"
 
 # The common Function holders declare their node fields through
-# lutaml-model. Each field is a polymorphic Core view of the existing
+# lutaml. Each field is a polymorphic Core view of the existing
 # instance variable, so writers keep reading the same storage.
 RSpec.describe Plurimath::Math::Core, ".node_fields" do
   let(:math) { Plurimath::Math }
@@ -67,7 +67,7 @@ RSpec.describe Plurimath::Math::Core, ".node_fields" do
   end
 
   # Concrete node types on attributes would make the class graph cyclic
-  # (a Frac holding a Frac), which lutaml-model resolves very slowly.
+  # (a Frac holding a Frac), which lutaml resolves very slowly.
   it "types every node field as Core, so the class graph has no cycle" do
     holders = [function::UnaryFunction, function::BinaryFunction,
                function::TernaryFunction, function::Nary, function::Table,
