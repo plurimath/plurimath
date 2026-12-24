@@ -27,7 +27,7 @@ Gem::Specification.new do |spec|
   spec.bindir        = "exe"
   spec.executables   = spec.files.grep(%r{^exe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
-  spec.add_dependency "amath", ">= 0.2.2", "< 0.3"
+  spec.add_dependency "amath", ">= 0.2.18", "< 0.3"
   spec.add_dependency "bigdecimal"
   # the locale-symbol authority (rhoella-cldr 0.2.1's sealed 96-locale bake;
   # plurimath#649 — Plurimath MUST USE RHOELLA)
@@ -36,9 +36,9 @@ Gem::Specification.new do |spec|
   spec.add_dependency "latexmath", "~> 1.0"
   spec.add_dependency "umath", "~> 0.1"
   spec.add_dependency "lutaml", "~> 0.12.0"
-  spec.add_dependency "mml", "~> 2.4.2"
-  spec.add_dependency "omml", "~> 0.2.5"
-  spec.add_dependency "openmath", "~> 0.2.1"
+  spec.add_dependency "mml", "~> 2.4.20"
+  spec.add_dependency "omml", "~> 0.2.17"
+  spec.add_dependency "openmath", "~> 0.2.8"
   spec.add_dependency "ostruct"
   spec.add_dependency "moxml", "~> 0.6.55"
   spec.add_dependency "parsanol", "~> 1.7"
