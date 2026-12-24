@@ -1,7 +1,7 @@
 = OpenMath and Content MathML
 
 `Plurimath::Math.parse(xml, :openmath, version: 2)` validates and parses
-OpenMath XML through published `openmath` 0.2.1 or later in the 0.2 series.
+OpenMath XML through published `openmath` 0.2.8 or later in the 0.2 series.
 Version 2 is the default; `version: 3` selects the V3 models.
 `formula.to_openmath(version: 2)` writes the shared Formula tree.
 
