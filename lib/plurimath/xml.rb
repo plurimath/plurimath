@@ -9,12 +9,17 @@ module Plurimath
   module Xml
     XML_ENTITIES = %w[amp lt gt quot apos].freeze
     INDENT_SENTINEL = "\uE000"
+    # An & that does not start a character or entity reference.
+    BARE_AMPERSAND = /&(?![A-Za-z][A-Za-z0-9]*;|#\d+;|#x[0-9A-Fa-f]+;)/
 
     module_function
 
     # Moxml expands only the XML built-in entities; MathML, OMML and the
     # embedded UnitsML XML also use named HTML entities (&nbsp;, &micro;).
-    # Rewrite those as numeric character references before parsing.
+    # Rewrite those as numeric character references before parsing. A bare
+    # & in text (authored documents carry it) is escaped rather than left
+    # to the engine, whose strict and recover lanes now drop or refuse it;
+    # escaped, the character survives the parse as text.
     def expand_entities(xml)
       xml.gsub(/&([A-Za-z][A-Za-z0-9]+);/) do |reference|
         name = Regexp.last_match(1)
@@ -24,7 +29,7 @@ module Plurimath
         next reference if decoded == reference
 
         decoded.codepoints.map { |code| "&#x#{code.to_s(16)};" }.join
-      end
+      end.gsub(BARE_AMPERSAND, "&amp;")
     end
 
     # The Moxml context, document and node-name map belong to the calling
