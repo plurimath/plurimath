@@ -235,6 +235,18 @@ RSpec.describe "Ractor safety" do
     expect(actual).to eq(expected)
   end
 
+  it "round-trips a formula through a hash in a worker Ractor" do
+    formula = Plurimath::Math.parse("\\frac{a}{b} + \\alpha", :latex)
+    expected = Plurimath::Math::Formula.from_hash(formula.to_hash).to_latex
+
+    actual = ractor_value(Ractor.new do
+      hash = Plurimath::Math.parse("\\frac{a}{b} + \\alpha", :latex).to_hash
+      Plurimath::Math::Formula.from_hash(hash).to_latex
+    end)
+
+    expect(actual).to eq(expected)
+  end
+
   it "keeps deprecation state on the worker Context" do
     Plurimath::Deprecation.clear!
 
