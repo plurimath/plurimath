@@ -36,7 +36,10 @@ Gem::Specification.new do |spec|
   spec.add_dependency "latexmath", "~> 1.0"
   spec.add_dependency "umath", "~> 0.1"
   spec.add_dependency "lutaml", "~> 0.12.48"
-  spec.add_dependency "mml", "~> 2.4.20"
+  # mml 2.4.23 keeps its XML adapter choice on the Mml::Context (mml#92):
+  # older mml wrote the process-wide Lutaml::Model::Config.xml_adapter_type
+  # when Plurimath.mml_adapter ran (plurimath#781).
+  spec.add_dependency "mml", "~> 2.4.23"
   spec.add_dependency "omml", "~> 0.2.17"
   spec.add_dependency "openmath", "~> 0.2.8"
   spec.add_dependency "ostruct"
