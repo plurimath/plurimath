@@ -25,6 +25,17 @@ RSpec.describe Plurimath::XmlHelper do
       expect(dumped(element)).to eq("<m:mo/>")
     end
 
+    # The remembered name sits in an ObjectSpace::WeakMap, whose values are
+    # weak too; a name that nothing else references is collected by GC and
+    # the lookup would fall back to Moxml's local name.
+    it "keeps a remembered name that is only known to the map" do
+      element = described_class.xml_element("mo", namespace: "m")
+      Plurimath::Xml.remember_name(element.node, +"m:mo")
+      3.times { GC.start }
+      expect(Plurimath::Xml.remembered_name(element.node)).to eq("m:mo")
+      expect(element.name).to eq("m:mo")
+    end
+
     it "sets plain attributes readable via #attributes and #[]" do
       element = described_class.xml_element(
         "mstyle", attributes: { mathvariant: "bold", displaystyle: "true" }

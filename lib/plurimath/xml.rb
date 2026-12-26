@@ -55,13 +55,23 @@ module Plurimath
       state[:qualified_names] ||= ObjectSpace::WeakMap.new
     end
 
+    # WeakMap holds its values weakly as well as its keys, and the name is
+    # usually a freshly interpolated string held by nothing else: a GC run
+    # would collect it and the lookup would fall back to Moxml's local
+    # name. The per-Ractor intern table keeps the one reference to every
+    # name built in this Ractor.
     def remember_name(node, name)
-      qualified_names[node] = name
+      qualified_names[node] = intern_name(name)
       node
     end
 
     def remembered_name(node)
       qualified_names[node]
+    end
+
+    def intern_name(name)
+      names = state[:names] ||= {}
+      names[name] ||= -name
     end
 
     # Serializes an element (or an array of elements) as the serializers
