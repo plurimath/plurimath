@@ -40,6 +40,13 @@ RSpec.describe Plurimath, ".load_mml" do
     expect(lines).to eq(["true", ":moxml"])
   end
 
+  it "leaves the process-wide lutaml XML adapter to the host" do
+    lines = run_ruby("Plurimath.mml_adapter(:moxml); #{parse}; " \
+                     "p Mml::V4::Configuration.adapter; " \
+                     "p Lutaml::Model::Config.xml_adapter_type")
+    expect(lines).to eq([":moxml", "nil"])
+  end
+
   it "does not load mml on a non-MathML parse" do
     lines = run_ruby('f = Plurimath::Math.parse("x", :asciimath); ' \
                      "p #{mml_loaded}; p f.to_asciimath")

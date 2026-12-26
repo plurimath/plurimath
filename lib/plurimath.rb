@@ -113,6 +113,12 @@ module Plurimath
     self
   end
 
+  # Chooses the XML adapter for the MathML work Plurimath does through mml.
+  # The choice is mml's own (Mml::V4::Configuration.adapter=, applied through
+  # Lutaml::Model::AdapterScope around mml's parsing and serialization); the
+  # process-wide Lutaml::Model::Config.xml_adapter_type belongs to the host
+  # application and is left as the host set it. An adapter the host already
+  # chose for mml, or process-wide, is respected.
   def mml_adapter(adapter)
     require_dependency "lutaml/model"
     require_dependency "mml"
