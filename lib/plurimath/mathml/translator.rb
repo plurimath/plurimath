@@ -7,6 +7,60 @@ module Plurimath
     class Translator
       include Mathml::FormulaTransformation
 
+      # Element name (the class name inside the version module) → the
+      # translator method for it, or :skip for elements that contribute
+      # nothing to the Plurimath model. Mml::V2, Mml::V3 and Mml::V4 carry
+      # the same element names, so a model from any version — the tree this
+      # translator's parser builds, or a host's own MathML model —
+      # translates through the same table.
+      TRANSLATIONS = {
+        "Math" => :math_to_formula,
+        "Mrow" => :mrow_to_mrow,
+        "Mover" => :mover_to_overset,
+        "Munder" => :munder_to_underset,
+        "Munderover" => :munderover_to_underover,
+        "Msup" => :msup_to_power,
+        "Msub" => :msub_to_base,
+        "Msubsup" => :msubsup_to_powerbase,
+        "Mfrac" => :mfrac_to_frac,
+        "Mfraction" => :mfrac_to_frac,
+        "Msqrt" => :msqrt_to_sqrt,
+        "Mroot" => :mroot_to_root,
+        "Mi" => :mi_to_symbol,
+        "Mo" => :mo_to_symbol,
+        "Mn" => :mn_to_number,
+        "Mtext" => :mtext_to_text,
+        "Mstyle" => :mstyle_to_mstyle,
+        "Mtable" => :mtable_to_table,
+        "Mtr" => :mtr_to_tr,
+        "Mtd" => :mtd_to_td,
+        "Mfenced" => :mfenced_to_fenced,
+        "Mphantom" => :mphantom_to_phantom,
+        "Menclose" => :menclose_to_menclose,
+        "Merror" => :merror_to_merror,
+        "Mlongdiv" => :mlongdiv_to_longdiv,
+        "Mstack" => :mstack_to_stackrel,
+        "Msrow" => :msrow_to_formula,
+        "Msgroup" => :msgroup_to_msgroup,
+        "Msline" => :msline_to_msline,
+        "Mpadded" => :mpadded_to_mpadded,
+        "Mglyph" => :mglyph_to_mglyph,
+        "Mmultiscripts" => :mmultiscripts_to_multiscript,
+        "Mlabeledtr" => :mlabeledtr_to_mlabeledtr,
+        "Semantics" => :semantics_to_semantics,
+        "Maction" => :maction_to_selected_child,
+        "None" => :none_to_none,
+        "Ms" => :ms_to_ms,
+        "Mscarries" => :mscarries_to_scarries,
+        "Mscarry" => :mscarry_to_mscarry,
+        "Annotation" => :skip,
+        "AnnotationXml" => :skip,
+        "Malignmark" => :skip,
+        "Maligngroup" => :skip,
+        "Mspace" => :mspace_to_space,
+        "Mprescripts" => :mprescripts_to_prescripts,
+      }.freeze
+
       def initialize
         @memoized = {}
       end
@@ -14,59 +68,27 @@ module Plurimath
       # Main entry point: Mml model → Plurimath model
       def mml_to_plurimath(mml_node)
         return nil if mml_node.nil?
+        return text_node_to_plurimath(mml_node) if mml_node.is_a?(String)
 
-        case mml_node
-        when String then text_node_to_plurimath(mml_node)
-        when Mml::V4::Math then math_to_formula(mml_node)
-        when Mml::V4::Mrow then mrow_to_mrow(mml_node)
-        when Mml::V4::Mover then mover_to_overset(mml_node)
-        when Mml::V4::Munder then munder_to_underset(mml_node)
-        when Mml::V4::Munderover then munderover_to_underover(mml_node)
-        when Mml::V4::Msup then msup_to_power(mml_node)
-        when Mml::V4::Msub then msub_to_base(mml_node)
-        when Mml::V4::Msubsup then msubsup_to_powerbase(mml_node)
-        when Mml::V4::Mfrac then mfrac_to_frac(mml_node)
-        when Mml::V4::Mfraction then mfrac_to_frac(mml_node)
-        when Mml::V4::Msqrt then msqrt_to_sqrt(mml_node)
-        when Mml::V4::Mroot then mroot_to_root(mml_node)
-        when Mml::V4::Mi then mi_to_symbol(mml_node)
-        when Mml::V4::Mo then mo_to_symbol(mml_node)
-        when Mml::V4::Mn then mn_to_number(mml_node)
-        when Mml::V4::Mtext then mtext_to_text(mml_node)
-        when Mml::V4::Mstyle then mstyle_to_mstyle(mml_node)
-        when Mml::V4::Mtable then mtable_to_table(mml_node)
-        when Mml::V4::Mtr then mtr_to_tr(mml_node)
-        when Mml::V4::Mtd then mtd_to_td(mml_node)
-        when Mml::V4::Mfenced then mfenced_to_fenced(mml_node)
-        when Mml::V4::Mphantom then mphantom_to_phantom(mml_node)
-        when Mml::V4::Menclose then menclose_to_menclose(mml_node)
-        when Mml::V4::Merror then merror_to_merror(mml_node)
-        when Mml::V4::Mlongdiv then mlongdiv_to_longdiv(mml_node)
-        when Mml::V4::Mstack then mstack_to_stackrel(mml_node)
-        when Mml::V4::Msrow then msrow_to_formula(mml_node)
-        when Mml::V4::Msgroup then msgroup_to_msgroup(mml_node)
-        when Mml::V4::Msline then msline_to_msline(mml_node)
-        when Mml::V4::Mpadded then mpadded_to_mpadded(mml_node)
-        when Mml::V4::Mglyph then mglyph_to_mglyph(mml_node)
-        when Mml::V4::Mmultiscripts then mmultiscripts_to_multiscript(mml_node)
-        when Mml::V4::Mlabeledtr then mlabeledtr_to_mlabeledtr(mml_node)
-        when Mml::V4::Semantics then semantics_to_semantics(mml_node)
-        when Mml::V4::Maction then maction_to_selected_child(mml_node)
-        when Mml::V4::None then none_to_none
-        when Mml::V4::Ms then ms_to_ms(mml_node)
-        when Mml::V4::Mscarries then mscarries_to_scarries(mml_node)
-        when Mml::V4::Mscarry then mscarry_to_mscarry(mml_node)
-        when Mml::V4::Annotation, Mml::V4::AnnotationXml then nil
-        when Mml::V4::Malignmark then nil
-        when Mml::V4::Maligngroup then nil
-        when Mml::V4::Mspace then mspace_to_space(mml_node)
-        when Mml::V4::Mprescripts then mprescripts_to_prescripts(mml_node)
-        else
-          raise "Unknown mml node type: #{mml_node.class}"
-        end
+        translation = translation_for(mml_node)
+        raise "Unknown mml node type: #{mml_node.class}" unless translation
+        return if translation == :skip
+
+        send(translation, mml_node)
       end
 
       private
+
+      # The translator for a node: the nearest ancestor (the node's own
+      # class first, so a substituted subclass still translates as its
+      # element) whose element name the table knows.
+      def translation_for(mml_node)
+        mml_node.class.ancestors.each do |klass|
+          translation = TRANSLATIONS[klass.name&.split("::")&.last]
+          return translation if translation
+        end
+        nil
+      end
 
       # MathML element: <math>
       def math_to_formula(math)
@@ -354,7 +376,7 @@ module Plurimath
       end
 
       # MathML element: <none>
-      def none_to_none
+      def none_to_none(_node)
         nil
       end
 
