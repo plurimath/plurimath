@@ -582,6 +582,9 @@ module Plurimath
         options[:height] = padded.height if padded.height
         options[:depth] = padded.depth if padded.depth
         options[:width] = padded.width if padded.width
+        options[:lspace] = padded.lspace if padded.lspace
+        options[:rspace] = padded.rspace if padded.rspace
+        options[:voffset] = padded.voffset if padded.voffset
         Plurimath::Math::Function::Mpadded.new(wrap_children(content), options)
       end
 
