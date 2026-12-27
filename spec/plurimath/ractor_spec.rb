@@ -20,6 +20,34 @@ module WorkerRactorWait
   end
 end
 
+# The notations the worker-Ractor examples parse and render.
+module RactorSpecNotations
+  NOTATIONS = {
+    asciimath: ["x^2 + sqrt(y)", :asciimath],
+    latex: ['\frac{a}{b} + \alpha', :latex],
+    unicode: ["x^2+1", :unicode],
+    mathml: [
+      '<math xmlns="http://www.w3.org/1998/Math/MathML"><mfrac><mi>a</mi><mi>b</mi></mfrac></math>',
+      :mathml,
+    ],
+    omml: [
+      '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>',
+      :omml,
+    ],
+    html: ["&#x3b1;", :html],
+    unitsml: ["m*s^-2", :unitsml],
+    openmath: [
+      '<OMOBJ xmlns="http://www.openmath.org/OpenMath" version="2.0"><OMA><OMS cd="arith1" name="plus"/><OMI>1</OMI><OMI>2</OMI></OMA></OMOBJ>',
+      :openmath,
+    ],
+    content_mathml: [
+      '<math xmlns="http://www.w3.org/1998/Math/MathML"><apply><plus/><cn>1</cn><cn>2</cn></apply></math>',
+      :content_mathml,
+    ],
+    pma: ["ustd(1.230, 0.004)", :pma],
+  }.freeze
+end
+
 RSpec.describe "Ractor safety" do # rubocop:disable RSpec/DescribeClass
   def ractor_value(ractor, label = nil)
     return ractor.take unless ractor.respond_to?(:value)
@@ -49,44 +77,33 @@ RSpec.describe "Ractor safety" do # rubocop:disable RSpec/DescribeClass
     [:error, e.class.name, e.message]
   end
 
-  let(:notations) do
-    {
-      asciimath: ["x^2 + sqrt(y)", :asciimath],
-      latex: ['\frac{a}{b} + \alpha', :latex],
-      unicode: ["x^2+1", :unicode],
-      mathml: [
-        '<math xmlns="http://www.w3.org/1998/Math/MathML"><mfrac><mi>a</mi><mi>b</mi></mfrac></math>',
-        :mathml,
-      ],
-      omml: [
-        '<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>',
-        :omml,
-      ],
-      html: ["&#x3b1;", :html],
-      unitsml: ["m*s^-2", :unitsml],
-      openmath: [
-        '<OMOBJ xmlns="http://www.openmath.org/OpenMath" version="2.0"><OMA><OMS cd="arith1" name="plus"/><OMI>1</OMI><OMI>2</OMI></OMA></OMOBJ>',
-        :openmath,
-      ],
-      content_mathml: [
-        '<math xmlns="http://www.w3.org/1998/Math/MathML"><apply><plus/><cn>1</cn><cn>2</cn></apply></math>',
-        :content_mathml,
-      ],
-      pma: ["ustd(1.230, 0.004)", :pma],
-    }
-  end
+  let(:notations) { RactorSpecNotations::NOTATIONS }
 
   before do
     skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
   end
 
-  it "parses and renders every notation in a worker Ractor" do
-    expected = notations.to_h do |name, (text, type)|
-      [name, writers(Plurimath::Math.parse(text, type))]
-    end
+  it "runs a worker Ractor" do
+    expect(ractor_value(Ractor.new { 1 + 1 }, :trivial)).to eq(2)
+  end
 
-    actual = notations.to_h do |name, (text, type)|
-      ractor = Ractor.new(text, type) do |input, notation|
+  it "requires an already loaded library in a worker Ractor" do
+    Plurimath::Math.parse("x", :asciimath)
+    actual = ractor_value(Ractor.new do
+      require "amath"
+      :ok
+    end, :require)
+    expect(actual).to eq(:ok)
+  end
+
+  # One example per notation: the main Ractor parses it and then a worker
+  # does the same. A worker that does not return fails its own example,
+  # naming the notation whose processing wedges worker Ractors.
+  RactorSpecNotations::NOTATIONS.each do |name, (text, type)|
+    it "renders #{name} like the main Ractor in a worker Ractor" do
+      expected = writers(Plurimath::Math.parse(text, type))
+
+      actual = ractor_value(Ractor.new(text, type) do |input, notation|
         formula = Plurimath::Math.parse(input, notation)
         [
           formula.to_mathml,
@@ -100,11 +117,10 @@ RSpec.describe "Ractor safety" do # rubocop:disable RSpec/DescribeClass
         ]
       rescue StandardError => e
         [:error, e.class.name, e.message]
-      end
-      [name, ractor_value(ractor, name)]
-    end
+      end, name)
 
-    expect(actual).to eq(expected)
+      expect(actual).to eq(expected)
+    end
   end
 
   it "runs independent workers concurrently" do
