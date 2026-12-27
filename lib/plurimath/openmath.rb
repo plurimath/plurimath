@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "openmath"
-
 module Plurimath
   # The OpenMath notation: OpenMath 2 and 3 XML parsed through the openmath
   # gem into a Formula (plurimath#585). The evaluated surface — the bound
