@@ -630,7 +630,7 @@ raises Plurimath::Math::ParseOptionError
 == Conformance
 
 // BEGIN GENERATED conformance
-Shared testsuite at `a795cb133a4e45f869fc4cae1180f09a6035d1a3` (the `submodules/plurimath-testsuite` commit):
+Shared testsuite at `d1cc2dcff20c017bb68ea057b107d5a8f2ecc7af` (the `submodules/plurimath-testsuite` commit):
 
 [cols="3,1,3"]
 |===
