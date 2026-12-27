@@ -48,8 +48,8 @@ accessible for screen readers and other assistive technologies.
 including each serializer's output and separate availability notes. See
 link:docs/catalog.adoc[the Ruby catalog contract] for the entry schema and export rules.
 
-An opt-in identifier presentation profile is proposed in
-link:docs/presentation-profile.adoc[the presentation profile design].
+An opt-in identifier presentation profile is specified in
+link:docs/presentation-profile.adoc[the presentation profile specification].
 
 For Ractor and thread-safety rules (per-Ractor configuration, caches, and the
 Ruby 3.2/3.3 warm-up requirement), see
