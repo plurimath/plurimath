@@ -237,6 +237,9 @@ RSpec.describe "Ractor safety" do # rubocop:disable RSpec/DescribeClass
       Plurimath::Utility::IntentEncoding::INTENT_TEXT_NODES,
       Plurimath::Utility::IntentEncoding::SUB_TAGS,
       Plurimath::Utility::IntentEncoding::SUP_TAGS,
+      Plurimath::Math::SymbolIndex::FILES,
+      Plurimath::Math::SymbolIndex::SYMBOLS,
+      Plurimath::Math::SymbolIndex::INPUTS,
     ]
 
     actual = ractor_value(Ractor.new(number) do |value|
@@ -252,6 +255,9 @@ RSpec.describe "Ractor safety" do # rubocop:disable RSpec/DescribeClass
           Plurimath::Utility::IntentEncoding::INTENT_TEXT_NODES,
           Plurimath::Utility::IntentEncoding::SUB_TAGS,
           Plurimath::Utility::IntentEncoding::SUP_TAGS,
+          Plurimath::Math::SymbolIndex::FILES,
+          Plurimath::Math::SymbolIndex::SYMBOLS,
+          Plurimath::Math::SymbolIndex::INPUTS,
         ].map { |table| Ractor.shareable?(table) },
       ]
     end)
