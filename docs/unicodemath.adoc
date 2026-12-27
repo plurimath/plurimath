@@ -421,7 +421,7 @@ as a `ParseError`.
 == Conformance
 
 // BEGIN GENERATED conformance
-Shared testsuite at `d1cc2dcff20c017bb68ea057b107d5a8f2ecc7af` (the `submodules/plurimath-testsuite` commit):
+Shared testsuite at `71624660fe2ebe1a9170a8e6bef0673298d965ee` (the `submodules/plurimath-testsuite` commit):
 
 [cols="3,1,3"]
 |===
