@@ -414,13 +414,14 @@ module FormatSpecs
     "raises #{e.class}"
   end
 
-  # One row per element class the reader dispatches on, from the `case` in
-  # the reader's dispatch method, with the element names the model maps to
-  # that class.
+  # One row per element class the reader dispatches on — the MathML
+  # translator's TRANSLATIONS table, or the `case` in the omml reader's
+  # dispatch method — with the element names the model maps to that class.
   def elements_read(page)
     file, method = DISPATCH.fetch(page)
     names = page == "mathml" ? method(:mathml_element_names) : omml_element_names
-    rows = dispatch_entries(file, method).flat_map do |classes, handler|
+    entries = page == "mathml" ? mathml_translation_entries : dispatch_entries(file, method)
+    rows = entries.flat_map do |classes, handler|
       classes.map { |klass| [names.call(klass), "`#{klass.split('::').last}`", handler] }
     end
     # Two classes read one element (`OMath` and `CTOMath` both read `m:oMath`),
@@ -452,6 +453,16 @@ module FormatSpecs
 
       klass.mappings_for(:xml).root_element
     end.uniq
+  end
+
+  # [[class names], handler] for each element of the MathML translator's
+  # TRANSLATIONS table: the element's class name inside Mml::V4 → the
+  # translator method for it, or :skip for elements that contribute
+  # nothing to the model.
+  def mathml_translation_entries
+    Plurimath::Mathml::Translator::TRANSLATIONS.map do |name, handler|
+      [["Mml::V4::#{name}"], handler == :skip ? "ignored, no node" : "`#{handler}`"]
+    end
   end
 
   # [[class names], handler] for each `when` of the `case` in +method+.
