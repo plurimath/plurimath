@@ -2,9 +2,36 @@
 
 require "spec_helper"
 
-RSpec.describe "Ractor safety" do
-  def ractor_value(ractor)
-    ractor.respond_to?(:value) ? ractor.value : ractor.take
+# A worker Ractor blocked in native work must fail the example, not
+# hang the job: a stuck worker held the Windows CI job to its 6-hour
+# limit (Windows, Ruby 3.4/4.0). A stuck Ractor can also keep the VM
+# alive at exit, so the process terminates hard once the report is out.
+module WorkerRactorWait
+  TIMEOUT = 30
+
+  class << self
+    attr_accessor :stuck
+  end
+
+  at_exit do
+    $stdout.flush
+    $stderr.flush
+    Process.exit!(1) if stuck
+  end
+end
+
+RSpec.describe "Ractor safety" do # rubocop:disable RSpec/DescribeClass
+  def ractor_value(ractor, label = nil)
+    return ractor.take unless ractor.respond_to?(:value)
+
+    waiter = Thread.new { ractor.value }
+    unless waiter.join(WorkerRactorWait::TIMEOUT)
+      WorkerRactorWait.stuck = true
+      where = label ? " (#{label})" : ""
+      raise "worker Ractor did not finish within " \
+            "#{WorkerRactorWait::TIMEOUT}s#{where}"
+    end
+    waiter.value
   end
 
   def writers(formula)
@@ -54,30 +81,28 @@ RSpec.describe "Ractor safety" do
   end
 
   it "parses and renders every notation in a worker Ractor" do
-    cases = notations
-    expected = cases.to_h do |name, (text, type)|
+    expected = notations.to_h do |name, (text, type)|
       [name, writers(Plurimath::Math.parse(text, type))]
     end
 
-    actual = ractor_value(Ractor.new(cases) do |input|
-      input.to_h do |name, (text, type)|
-        [name, begin
-          formula = Plurimath::Math.parse(text, type)
-          [
-            formula.to_mathml,
-            formula.to_latex,
-            formula.to_asciimath,
-            formula.to_unicodemath,
-            formula.to_omml,
-            formula.to_html,
-            formula.to_openmath,
-            formula.to_content_mathml,
-          ]
-        rescue StandardError => e
-          [:error, e.class.name, e.message]
-        end]
+    actual = notations.to_h do |name, (text, type)|
+      ractor = Ractor.new(text, type) do |input, notation|
+        formula = Plurimath::Math.parse(input, notation)
+        [
+          formula.to_mathml,
+          formula.to_latex,
+          formula.to_asciimath,
+          formula.to_unicodemath,
+          formula.to_omml,
+          formula.to_html,
+          formula.to_openmath,
+          formula.to_content_mathml,
+        ]
+      rescue StandardError => e
+        [:error, e.class.name, e.message]
       end
-    end)
+      [name, ractor_value(ractor, name)]
+    end
 
     expect(actual).to eq(expected)
   end
