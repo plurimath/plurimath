@@ -1485,9 +1485,11 @@ module Plurimath
 
       # INPUT[lang].flatten per class, for classes that define the lang,
       # from symbol_index_inputs.json (see generate_symbol_index.rb).
-      INPUTS = JSON.parse(
-        File.read(File.join(__dir__, "symbol_index_inputs.json")),
-      ).transform_keys(&:to_sym).freeze
+      INPUTS = Plurimath.shareable(
+        JSON.parse(
+          File.read(File.join(__dir__, "symbol_index_inputs.json")),
+        ).transform_keys(&:to_sym),
+      )
     end
   end
 end

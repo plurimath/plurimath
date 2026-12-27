@@ -92,9 +92,11 @@ def build
   out << "      NARY = #{literal(nary)}.freeze\n\n"
   out << "      # INPUT[lang].flatten per class, for classes that define the lang,\n"
   out << "      # from symbol_index_inputs.json (see generate_symbol_index.rb).\n"
-  out << "      INPUTS = JSON.parse(\n"
-  out << "        File.read(File.join(__dir__, \"symbol_index_inputs.json\")),\n"
-  out << "      ).transform_keys(&:to_sym).freeze\n"
+  out << "      INPUTS = Plurimath.shareable(\n"
+  out << "        JSON.parse(\n"
+  out << "          File.read(File.join(__dir__, \"symbol_index_inputs.json\")),\n"
+  out << "        ).transform_keys(&:to_sym),\n"
+  out << "      )\n"
   out << "    end\n  end\nend\n"
   inputs = langs.to_h do |lang|
     pairs = classes.filter_map do |name|
