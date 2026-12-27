@@ -37,6 +37,17 @@ RSpec.configure do |config|
   end
 end
 
+# A worker Ractor that triggers garbage collection hangs the process on
+# Windows Ruby before 4.1: the Win32 Ractor scheduler barrier deadlocks
+# (Ruby Bug #21537, fixed by the Ractor scheduler rewrite first shipped
+# in Ruby 4.1.0). Skip every spec that spawns worker Ractors there.
+def skip_without_ractor_workers
+  skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+  return unless Gem.win_platform? && Gem::Version.new(RUBY_VERSION) < Gem::Version.new("4.1")
+
+  skip "worker Ractor GC hangs on Windows before Ruby 4.1 (Ruby Bug #21537)"
+end
+
 def dump_xml_nodes(nodes)
   Plurimath::Math::Core.new.dump_xml_nodes(nodes)
 end
