@@ -87,11 +87,12 @@ module Plurimath
 
         def phant_pr
           attributes = { "m:val": "on" }
-          options&.map do |atr, value|
-            if attr_value_zero?(value)
-              xml_element(ZERO_TAGS[atr],
-                         attributes: attributes)
-            end
+          options&.filter_map do |atr, value|
+            next unless ZERO_TAGS.key?(atr)
+            next unless attr_value_zero?(value)
+
+            xml_element(ZERO_TAGS[atr],
+                       attributes: attributes)
           end
         end
 
