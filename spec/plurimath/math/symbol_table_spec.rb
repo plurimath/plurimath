@@ -25,7 +25,7 @@ RSpec.describe Plurimath::Math::SymbolTable do
   end
 
   it "constructs and resolves in a worker Ractor" do
-    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+    skip_without_ractor_workers
 
     ractor = Ractor.new do
       worker = Plurimath::Math::SymbolTable.new([["+", "Plus"]])

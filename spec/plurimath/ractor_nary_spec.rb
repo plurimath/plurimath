@@ -4,7 +4,7 @@ require "spec_helper"
 
 RSpec.describe "Ractor-safe nary intent names" do # rubocop:disable RSpec/DescribeClass
   before do
-    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+    skip_without_ractor_workers
   end
 
   it "builds nary intent names in a worker Ractor" do

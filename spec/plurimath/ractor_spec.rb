@@ -2,12 +2,15 @@
 
 require "spec_helper"
 
-# A worker Ractor blocked in native work must fail the example, not
-# hang the job: a stuck worker held the Windows CI job to its 6-hour
-# limit (Windows, Ruby 3.4/4.0). A stuck Ractor can also keep the VM
-# alive at exit, so the process terminates hard once the report is out.
+# A worker Ractor that never returns must fail the example, not hang the
+# job: one held the Windows CI job to its 6-hour limit (on Windows before
+# Ruby 4.1 a worker that triggers GC deadlocks the Ractor scheduler, Ruby
+# Bug #21537; those rubies skip the worker examples, see
+# skip_without_ractor_workers). The bound keeps any future hang to the
+# example, and a stuck Ractor can keep the VM alive at exit, so the
+# process terminates hard once the report is out.
 module WorkerRactorWait
-  TIMEOUT = 30
+  TIMEOUT = 60
 
   class << self
     attr_accessor :stuck
@@ -80,7 +83,12 @@ RSpec.describe "Ractor safety" do # rubocop:disable RSpec/DescribeClass
   let(:notations) { RactorSpecNotations::NOTATIONS }
 
   before do
-    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+    skip_without_ractor_workers
+    # A worker that timed out is still alive; the VM's Ractor scheduler
+    # barrier deadlocks when another Ractor starts beside it (seen on
+    # macOS: the next worker's module include waited in the barrier while
+    # the main thread waited in a blocking read). No more workers then.
+    skip "a previous worker Ractor timed out; not spawning more" if WorkerRactorWait.stuck
   end
 
   it "runs a worker Ractor" do
