@@ -1,12 +1,16 @@
-= Presentation profile proposal
+= Presentation profile
 
-This is a draft API for rendering options in
-https://github.com/plurimath/plurimath/issues/134[#134], with examples from
+`Plurimath::PresentationProfile` is the API for presentation choices that
+belong to a render rather than to the formula: which identifiers are upright
+constants, which are context-free functions, how fractions and limits are laid
+out, symbol spellings and spacing. This page is its specification, confirmed on
+https://github.com/plurimath/plurimath/issues/134[#134] (first released in 0.12.0),
+with the examples from
 https://github.com/plurimath/plurimath/issues/129[#129] and
-https://github.com/plurimath/plurimath/issues/142[#142]. It needs design-owner
-agreement before adoption. The proposed ISO 80000-2 preset implements Ronald's
-https://github.com/plurimath/plurimath/issues/142#issuecomment-1531518402[stated assumptions];
-it is not a complete implementation of ISO 80000-2.
+https://github.com/plurimath/plurimath/issues/142[#142]. The `:iso_80000_2` preset
+implements the
+https://github.com/plurimath/plurimath/issues/142#issuecomment-1531518402[stated ISO 80000-2 assumptions];
+it is not a complete implementation of ISO 80000-2 (see <<not-covered>>).
 
 == Select a profile for one render
 
@@ -27,7 +31,7 @@ The profile creates a temporary view; it sets no global configuration.
 
 == Declarations and precedence
 
-The proposed preset declares `pi`/`π`, `e`, the imaginary unit `i`, and the
+The `:iso_80000_2` preset declares `pi`/`π`, `e`, the imaginary unit `i`, and the
 quantifiers `∀` and `∃` as upright declarations. `i` is also a common running
 index; use `context: { i: :variable }` when it denotes one. Because the
 declaration is name-based, the same override applies to every `i` in the
@@ -48,8 +52,8 @@ multiplication markers, or across nested sequence boundaries.
 aliases for `π` and `Π`, respectively. Names are case sensitive. Context applies
 to every matching identifier in this render. Conflicting aliases and unknown
 roles are errors. When two occurrences of `e` have different meanings, they
-still require explicit source font markup; per-occurrence semantic encoding
-is a future part of #134.
+still require explicit source font markup; a role on one occurrence
+of a name is not supported (see <<not-covered>>).
 
 Precedence is:
 
@@ -82,7 +86,7 @@ formula.to_mathml(profile: profile)
 
 == Fallback and layout options
 
-All new options below are explicit choices on a custom profile. Selecting
+The options below are explicit choices on a custom profile. Selecting
 `:iso_80000_2` alone selects the variable italic fallback (all four single-letter
 classes), `function_spacing: :thin`, and the preset thin-space
 `binary_operator_spacing`; it does not select a fraction style or limit
@@ -166,7 +170,7 @@ This exports only the selected limit defaults as a namespaced `m:mathPr`
 fragment (`intLim`, then `naryLim`). The latter is Word's document-wide n-ary
 default. The caller owns insertion into document settings; `Formula#to_omml`
 continues to return equation XML and never embeds `mathPr` inside an equation.
-Other document-wide math properties are outside this proposal.
+Other document-wide math properties are outside this API.
 
 The XML mappings follow
 https://www.w3.org/TR/MathML3/chapter3.html[the MathML presentation specification],
@@ -174,19 +178,34 @@ https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.math.fractio
 and
 https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.math.mathproperties?view=openxml-3.0.1[Open XML math properties].
 
-== Remaining owner decisions
+[[not-covered]]
+== Not covered
 
-The owner must confirm the API, the preset name lists, precedence, and how to
-encode roles on individual source occurrences. In particular, assuming `e` is
-a constant requires an explicit variable override for elementary charge.
-The preset's function list is deliberately bounded to Ronald's named examples;
-an exhaustive ISO function list has not been established. The layout options
-are configurable mechanisms, not a claim of complete ISO 80000 conformance.
-Native Word and browser appearance still need target-environment qualification.
+The API above is the specification of what it declares. The following stay
+outside it and are tracked as follow-ups:
+
+* *A role on one occurrence of a name.* `context:` applies to every occurrence
+  in a render; two occurrences of `e` with different meanings need explicit
+  source font markup.
+* *An exhaustive ISO 80000-2 function list.* The preset's function list is
+  deliberately bounded to the named examples (`Pi`, `F`, `G`, `H`);
+  applications declare more through `context_free_functions` or `context:`.
+* *Native Word and browser appearance.* What this API specifies is the XML
+  written; how that XML looks in Word and in browsers is not qualified by
+  plurimath.
+* *The `\fint` mapping.* It currently maps to U+2A0F (integral average), not
+  the finite-part integral U+2A0D; changing it requires a shared-symbol
+  fixture supersession.
+* *Broader document properties and OMML per-symbol spacing* remain open
+  design questions.
+
+Assuming `e` is a constant requires an explicit variable override for
+elementary charge. The layout options are configurable mechanisms, not a claim
+of complete ISO 80000 conformance.
 
 Number localisation already has a separate `formatter:` API, including decimal
 and integer/fraction group settings; it remains composable with this profile.
-This proposal does not replace or bind that API to a profile. Numbers remain
+This API does not replace or bind that API to a profile. Numbers remain
 upright `<mn>` tokens; the ISO decimal-sign and grouping rules stay with the
 number authorities (`authority: "iso-80000-1"`), not this profile.
 
@@ -196,10 +215,3 @@ infer them from `dim`: the quantity symbol after `dim` (for example the italic
 are declared through `context:` (`{ L: :constant, T: :constant }`), which
 yields `mathvariant="normal"` on those symbols. The `dim` function name itself
 is upright and receives the thin function space.
-
-Unicode symbol coverage is still bounded by the existing symbol tables. In
-particular `\fint` currently maps to U+2A0F (integral average), not the
-finite-part integral U+2A0D; changing it requires a shared-symbol fixture
-supersession, so it is left for a follow-up. Broader document properties and
-OMML per-symbol spacing remain design questions. No issue is closed by this
-draft.
