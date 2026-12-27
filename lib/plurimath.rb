@@ -1,6 +1,14 @@
 # mml (and lutaml, moxml, leptris under it) is loaded on first
 # MathML, OMML or UnitsML use; see Plurimath.load_mml.
 autoload :Mml, "mml"
+# The openmath gem (its LutaML model tree) is loaded on first OpenMath
+# or Content MathML use, like mml. A namespace already defined by a
+# partial dependency load needs its entrypoint.
+if Object.const_defined?(:Openmath)
+  require "openmath"
+else
+  autoload :Openmath, "openmath"
+end
 # Bundler evaluates a path or git lutaml gemspec, which requires
 # lutaml/model/version and so defines Lutaml before this file runs. An
 # autoload cannot replace a constant that already exists, and the rest of
