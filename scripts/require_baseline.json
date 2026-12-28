@@ -1,20 +1,20 @@
 {
   "schema": "plurimath-perf/require-baseline/2",
-  "source": "counts, allocated objects and RSS growth: measure_require.rb on the Moxml-only XML layer (other XML engines removed), Ruby 4.0.7, moxml 0.6.57, leptris 1.10.5.0; wall times are local measurements and are only an upper bound here — the gate re-measures on ubuntu-22.04 with Ruby 4.0.1",
+  "source": "counts, allocated objects and RSS growth: measure_require.rb on the ubuntu-22.04 CI runner at plurimath 0.12.39 \u2014 Ruby 4.1.0, lutaml 0.12.54, moxml 0.6.84, amath 0.2.22, unitsml 0.6.28. First use loads two more of Plurimath's own files than the previous baseline (56): the explicit Context layer (plurimath/context.rb and plurimath/context/runtime.rb) that replaced the thread and Ractor globals (plurimath#760, #762). Wall times are local measurements (Ruby 4.0.7, arm64-darwin) and are only an upper bound here.",
   "autoload": {
-    "pending_after_require": 32
+    "pending_after_require": 34
   },
   "first_use": {
-    "allocated_objects": 1529303,
-    "plurimath_lib_files": 56,
-    "rss_growth_kb": 156720,
-    "wall_ms": 25806.8
+    "allocated_objects": 1610655,
+    "plurimath_lib_files": 58,
+    "rss_growth_kb": 157372,
+    "wall_ms": 3511.0
   },
   "require": {
-    "allocated_objects": 327,
+    "allocated_objects": 383,
     "loaded_features": 1,
     "plurimath_lib_files": 1,
-    "rss_growth_kb": 16,
-    "wall_ms": 25.3
+    "rss_growth_kb": 8,
+    "wall_ms": 7.2
   }
 }
