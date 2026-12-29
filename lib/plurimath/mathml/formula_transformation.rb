@@ -293,9 +293,39 @@ module Plurimath
         return [] unless entries&.any?
 
         entries.map do |annotation|
-          value = annotation.respond_to?(:value) ? annotation.value : annotation.to_s
+          value = annotation_value(annotation)
           { tag_name => [Math::Symbols::Symbol.new(value)] }
         end
+      end
+
+      # `<annotation>` maps its content to `value`. `<annotation-xml>` is a
+      # mixed-content element with no `value`; read its content as text so the
+      # entry is portable instead of an object address (plurimath#807).
+      def annotation_value(annotation)
+        return annotation.value if annotation.respond_to?(:value)
+
+        annotation_text_content(annotation)
+      end
+
+      # The annotation-xml mixed content as text, in document order. Child
+      # elements contribute their own text; whitespace-only text nodes are
+      # skipped so the value does not depend on source indentation.
+      def annotation_text_content(node)
+        return node if node.is_a?(String)
+
+        unless node.respond_to?(:element_order) && node.element_order
+          return node.respond_to?(:value) ? (text_value(node.value) || "") : ""
+        end
+
+        return "" unless node.respond_to?(:each_mixed_content)
+
+        text = +""
+        node.each_mixed_content do |child|
+          next if whitespace_text_child?(child)
+
+          text << annotation_text_content(child)
+        end
+        text
       end
 
       # Heuristic: combine function name with following opening parenthesis.
