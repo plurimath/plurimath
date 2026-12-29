@@ -33,6 +33,29 @@ module Plurimath
       openmath: Plurimath::Openmath,
       content_mathml: Plurimath::ContentMathml,
     }.freeze
+    # One minimal expression per notation for Plurimath.warm!. Each sample
+    # exercises the notation's grammar and a nontrivial model node so the
+    # first real conversion finds the parser, model classes and writer types
+    # already loaded.
+    WARM_SAMPLES = {
+      omml: '<m:oMath xmlns:m="http://schemas.openxmlformats.org/' \
+            'officeDocument/2006/math"><m:f><m:num><m:r><m:t>a' \
+            "</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r>" \
+            "</m:den></m:f></m:oMath>",
+      html: "&#x3b1;",
+      latex: '\frac{a}{b} + \alpha',
+      mathml: '<math xmlns="http://www.w3.org/1998/Math/MathML">' \
+              "<mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+      unitsml: "m*s^-2",
+      unicode: "x^2+1",
+      asciimath: "x^2 + sqrt(y)",
+      pma: "ustd(1.230, 0.004)",
+      openmath: '<OMOBJ xmlns="http://www.openmath.org/OpenMath" ' \
+                'version="2.0"><OMA><OMS cd="arith1" name="plus"/>' \
+                "<OMI>1</OMI><OMI>2</OMI></OMA></OMOBJ>",
+      content_mathml: '<math xmlns="http://www.w3.org/1998/Math/MathML">' \
+                      "<apply><plus/><cn>1</cn><cn>2</cn></apply></math>",
+    }.freeze
     # Types Plurimath reads but has no writer for.
     INPUT_ONLY_TYPES = %i[pma].freeze
     SUPPORTED_PARSE_OPTIONS = %i[locale version].freeze
