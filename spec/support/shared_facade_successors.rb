@@ -7,7 +7,7 @@ module SharedFacadeSuccessors
   PROFILES = %w[writer-fidelity-v2 writer-authored-v1 writer-delimiter-order-v1
                 writer-omml-conformance-v2 writer-escaped-brace-v2
                 writer-text-entities-v1 reader-mpadded-spacing-v2
-                renderer-unitsdb-dimensions-v1].freeze
+                renderer-unitsdb-dimensions-v1 reader-mstack-geometry-v1].freeze
   require File.join(ROOT, "scripts/validate-facade-successors")
 
   module_function
