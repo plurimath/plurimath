@@ -1,0 +1,198 @@
+# RBS signatures for the public API of the plurimath gem.
+#
+# The semantic model (Plurimath::Math::Core and its node subclasses) is open
+# and built dynamically from the notation stages, so node values, formatter
+# options and other model-facing data are signed as untyped.
+
+module Plurimath
+  VERSION: String
+
+  # Base class of every error plurimath raises.
+  class Error < StandardError
+  end
+
+  # `Plurimath::ParseError` is an alias of `Plurimath::Math::ParseError`.
+  class ParseError = Math::ParseError
+  # `Plurimath::InvalidTypeError` is an alias of
+  # `Plurimath::Math::InvalidTypeError`.
+  class InvalidTypeError = Math::InvalidTypeError
+
+  module Math
+    VALID_TYPES: Hash[Symbol, untyped]
+
+    # Parses +text+ of +type+ into a Formula. With +context:+ the call runs
+    # inside that Plurimath::Context (else the current/default one).
+    def self.parse: (
+      String text,
+      String | Symbol type,
+      ?context: untyped,
+      ?locale: String | Symbol,
+      ?version: Integer
+    ) -> Formula
+
+    # Parses +text+ of +type+ and renders the resulting formula to a binary
+    # image through the render engine.
+    def self.render: (
+      String text,
+      String | Symbol type,
+      ?format: String | Symbol,
+      ?context: untyped,
+      **untyped options
+    ) -> String
+
+    # True when image rendering is available with the default engine.
+    def self.render_available?: () -> bool
+
+    class Formula
+      attr_accessor openmath_source: untyped
+      attr_accessor openmath_snapshot: untyped
+      attr_accessor value: Array[untyped]
+      attr_accessor left_right_wrapper: bool
+      attr_accessor displaystyle: bool
+      attr_accessor input_string: String?
+      attr_accessor options: Hash[Symbol, untyped]?
+      attr_accessor display: untyped
+
+      def initialize: (
+        ?untyped value,
+        ?bool left_right_wrapper,
+        ?display_style: bool,
+        ?input_string: String?,
+        ?options: Hash[Symbol, untyped]
+      ) -> void
+
+      def ==: (untyped object) -> bool
+
+      def openmath_source_current?: () -> bool
+
+      def evaluate: (
+        ?Hash[untyped, untyped] bindings,
+        ?mode: Symbol?,
+        ?guard_digits: Integer?,
+        **untyped rest
+      ) -> untyped
+
+      def evaluate_quantity: (?Hash[untyped, untyped] bindings) -> untyped
+
+      def to_asciimath: (
+        ?formatter: untyped,
+        ?unitsml: Hash[untyped, untyped],
+        ?options: Hash[Symbol, untyped]?,
+        ?authority: untyped,
+        ?format: untyped
+      ) -> String
+
+      def to_latex: (
+        ?formatter: untyped,
+        ?unitsml: Hash[untyped, untyped],
+        ?options: Hash[Symbol, untyped]?,
+        ?authority: untyped,
+        ?format: untyped
+      ) -> String
+
+      def to_html: (
+        ?formatter: untyped,
+        ?unitsml: Hash[untyped, untyped],
+        ?options: Hash[Symbol, untyped]?,
+        ?authority: untyped,
+        ?format: untyped
+      ) -> String
+
+      def to_unicodemath: (
+        ?formatter: untyped,
+        ?unitsml: Hash[untyped, untyped],
+        ?options: Hash[Symbol, untyped]?,
+        ?authority: untyped,
+        ?format: untyped
+      ) -> String
+
+      def to_mathml: (
+        ?intent: bool,
+        ?formatter: untyped,
+        ?unitsml: Hash[untyped, untyped],
+        ?split_on_linebreak: bool,
+        ?display_style: bool,
+        ?unary_function_spacing: bool,
+        ?profile: untyped,
+        ?context: Hash[Symbol, untyped],
+        ?authority: untyped,
+        ?format: untyped,
+        ?legacy_mstyle: bool
+      ) -> String
+
+      def to_omml: (
+        ?display_style: bool,
+        ?split_on_linebreak: bool,
+        ?formatter: untyped,
+        ?unitsml: Hash[untyped, untyped],
+        ?profile: untyped,
+        ?context: Hash[Symbol, untyped],
+        ?authority: untyped,
+        ?format: untyped
+      ) -> String
+
+      def to_openmath: (?version: Integer) -> String
+
+      def to_content_mathml: (?version: Integer) -> String
+
+      # Renders a display or semantic tree of the formula. +type+ names the
+      # notation for a display tree (or the label language for a semantic
+      # tree); see Plurimath::Math::Formula::DisplayTreeMethods.
+      def to_display: (
+        ?untyped type,
+        ?formatter: untyped,
+        ?unitsml: Hash[untyped, untyped],
+        ?unary_function_spacing: bool,
+        ?tree: Symbol | String,
+        ?authority: untyped,
+        ?format: untyped
+      ) -> String
+
+      # Renders the formula to a binary image through the render engine
+      # (:engine, default :logifos, with its library_path: and fonts:
+      # options). MathML writer options are forwarded to #to_mathml.
+      def render: (?format: String | Symbol, **untyped opts) -> String
+    end
+
+    class ParseError < Plurimath::Error
+      def initialize: (String? text, String | Symbol type) -> void
+
+      def parsing_message: () -> String
+
+      def unitsml_message: () -> String
+
+      def generic_part: () -> String
+    end
+
+    class UnitsmlParseError < ParseError
+      def initialize: (String unit, String reason) -> void
+    end
+
+    class InvalidTypeError < Plurimath::Error
+      def initialize: (?untyped type) -> void
+
+      def parse_message: () -> String
+
+      def formula_message: (untyped type) -> String
+    end
+
+    class ParseOptionError < Plurimath::Error
+      def self.unknown_options: (
+        Array[Symbol] options,
+        supported_options: Array[Symbol]
+      ) -> ParseOptionError
+
+      def self.unsupported_options: (
+        Symbol type,
+        Array[Symbol] options,
+        supported_types: Array[Symbol]
+      ) -> ParseOptionError
+
+      def self.option_label: (Array[Symbol] options) -> String
+
+      def self.be_verb: (Array[Symbol] options) -> String
+
+      def self.format_options: (Array[Symbol] options) -> String
+    end
+  end
+end
