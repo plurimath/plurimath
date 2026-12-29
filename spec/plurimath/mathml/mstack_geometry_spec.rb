@@ -10,7 +10,7 @@ RSpec.describe Plurimath::Mathml::Parser do
   let(:source) do
     <<~MATHML
       <math>
-        <mstack stackalign="right">
+        <mstack>
           <msrow position="1"><mn>1</mn></msrow>
           <msline position="1" length="2"/>
           <msgroup position="2" shift="-1"><msrow position="1"><mn>3</mn></msrow></msgroup>
@@ -25,7 +25,6 @@ RSpec.describe Plurimath::Mathml::Parser do
     rows = stack.parameter_one.value
 
     expect(stack).to be_a(Plurimath::Math::Function::Stackrel)
-    expect(stack.options).to eq(stackalign: "right")
     expect(rows[0].options).to eq(position: 1)
     expect(rows[1]).to be_a(Plurimath::Math::Function::Msline)
     expect(rows[1].options).to eq(position: 1, length: 2)
@@ -47,7 +46,6 @@ RSpec.describe Plurimath::Mathml::Parser do
   it "keeps no options when the source authors no geometry" do
     stack = parse("<math><mstack><msrow><mn>1</mn></msrow></mstack></math>").value.first
 
-    expect(stack.options).to be_nil
     expect(stack.parameter_one.options).to be_nil
   end
 end

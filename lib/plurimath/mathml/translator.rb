@@ -565,8 +565,7 @@ module Plurimath
       def mstack_to_stackrel(stack)
         children = ordered_children(stack)
         content = children.filter_map { |child| mml_to_plurimath(child) }
-        options = node_options(stack, %i[stackalign])
-        Plurimath::Math::Function::Stackrel.new(wrap_children(content), nil, options)
+        Plurimath::Math::Function::Stackrel.new(wrap_children(content))
       end
 
       # MathML element: <msrow> - stack row
