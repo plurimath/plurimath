@@ -22,6 +22,26 @@ are part of the public surface.
 | `Plurimath::Errors::RenderingFailed` | `Plurimath::Error` | Renderer failed to produce an image |
 | `Plurimath::Errors::UnsupportedSerialization` | `Plurimath::Error` | Node cannot be serialized in this form |
 
+== ParseError diagnostics
+
+`Plurimath::ParseError` (aliased as `Plurimath::Math::ParseError`) carries
+the structured diagnostics of the parser that refused the input:
+
+| Attribute | Meaning |
+| --- | --- |
+| `byte_offset` | Zero-based UTF-8 byte offset of the refusal, or `nil` when the parser reports no position |
+| `char_offset` | Zero-based character offset of the refusal, or `nil` when the parser reports no position |
+| `category` | The refusal category a parser names (a pma rule such as `no-production`), or `nil` when it names none |
+
+`Plurimath::Math.parse` fills these from the error chain of the underlying
+parser: the offsets and category of `Amath::ParseError`,
+`Latexmath::ParseError` and `Umath::ParseError`, or the failure cause of a
+`Parslet::ParseFailed` / `Parsanol::ParseFailed` when the lower error
+records no offsets of its own. The attributes are `nil` when the underlying
+error has no position, such as the XML parser error behind MathML and OMML
+refusals. The original parser exception stays reachable through Ruby's
+`Exception#cause`.
+
 == TypeScript codes
 
 TypeScript errors extend `PlurimathError` and expose a stable `code`:
