@@ -16,6 +16,19 @@ module Plurimath
           second_value: "below",
         }.freeze
 
+        node_fields :parameter_one, :parameter_two,
+                    scalars: { hide_function_name: :boolean },
+                    hashes: %i[options]
+
+        def initialize(parameter_one = nil, parameter_two = nil, options = {})
+          super(parameter_one, parameter_two)
+          @options = options unless options.empty?
+        end
+
+        def ==(object)
+          super && object&.options == options
+        end
+
         def to_asciimath(options:)
           first_value  = wrapped(parameter_one, options: options)
           second_value = wrapped(parameter_two, options: options)

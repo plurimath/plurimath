@@ -386,7 +386,8 @@ module Plurimath
         text_content = children.filter_map do |child|
           extract_ms_text(child)
         end.join(" ")
-        Plurimath::Math::Function::Ms.new(text_content.empty? ? nil : text_content)
+        options = node_options(ms, %i[lquote rquote])
+        Plurimath::Math::Function::Ms.new(text_content.empty? ? nil : text_content, options)
       end
 
       # MathML element: <mfrac> numerator denominator
@@ -458,6 +459,17 @@ module Plurimath
         !value.nil? && !value.to_s.empty?
       end
 
+      # Reads the named attributes the element model carries into an options
+      # hash, keeping an authored empty value and omitting an absent one.
+      def node_options(node, keys)
+        keys.each_with_object({}) do |key, options|
+          next unless node.respond_to?(key)
+
+          value = node.public_send(key)
+          options[key] = value unless value.nil?
+        end
+      end
+
       # MathML element: <mstyle> - style
       def mstyle_to_mstyle(style)
         children = ordered_children(style)
@@ -465,6 +477,8 @@ module Plurimath
         content_obj = wrap_children(content)
 
         has_color = style.respond_to?(:mathcolor) && style.mathcolor && !style.mathcolor.empty?
+        background = style.respond_to?(:mathbackground) ? style.mathbackground : nil
+        has_background = background && !background.empty?
         variant = mathvariant_of(style)
         has_variant = present_attr?(variant)
 
@@ -475,12 +489,20 @@ module Plurimath
           )
         end
 
+        if has_background
+          content_obj = Plurimath::Math::Function::Color.new(
+            Plurimath::Math::Function::Text.new(background),
+            content_obj,
+            { backgroundcolor: true },
+          )
+        end
+
         if has_variant
           font_class = Plurimath::Utility::FONT_STYLES[variant.to_sym]
           return font_class.new(content_obj, variant) if font_class
         end
 
-        return content_obj if has_color
+        return content_obj if has_color || has_background
 
         fill_ternary_third_values(content)
         Plurimath::Math::Formula::Mstyle.new(
@@ -543,7 +565,8 @@ module Plurimath
       def mstack_to_stackrel(stack)
         children = ordered_children(stack)
         content = children.filter_map { |child| mml_to_plurimath(child) }
-        Plurimath::Math::Function::Stackrel.new(wrap_children(content))
+        options = node_options(stack, %i[stackalign])
+        Plurimath::Math::Function::Stackrel.new(wrap_children(content), nil, options)
       end
 
       # MathML element: <msrow> - stack row
@@ -552,7 +575,8 @@ module Plurimath
         content = children.filter_map { |child| mml_to_plurimath(child) }
         return nil if content.empty?
 
-        Plurimath::Math::Formula.new(content)
+        options = node_options(msrow, %i[position])
+        Plurimath::Math::Formula.new(content, options: options)
       end
 
       # MathML element: <msgroup> - group
@@ -564,14 +588,16 @@ module Plurimath
             mml_to_plurimath(child)
           end
         end
-        Plurimath::Math::Function::Msgroup.new(content)
+        options = node_options(sgroup, %i[position shift])
+        Plurimath::Math::Function::Msgroup.new(content, options)
       end
 
       # MathML element: <msline> - line
       def msline_to_msline(sline)
         children = ordered_children(sline)
         content = children.filter_map { |child| mml_to_plurimath(child) }
-        Plurimath::Math::Function::Msline.new(wrap_children(content))
+        options = node_options(sline, %i[position length])
+        Plurimath::Math::Function::Msline.new(wrap_children(content), options)
       end
 
       # MathML element: <mpadded> - padded
@@ -667,7 +693,8 @@ module Plurimath
       def mscarries_to_scarries(scarries)
         children = ordered_children(scarries)
         content = children.filter_map { |child| mml_to_plurimath(child) }
-        Plurimath::Math::Function::Scarries.new(wrap_children(content))
+        options = node_options(scarries, %i[position location])
+        Plurimath::Math::Function::Scarries.new(wrap_children(content), options)
       end
 
       # MathML element: <mscarry> - carry

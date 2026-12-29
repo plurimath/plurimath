@@ -53,6 +53,16 @@ RSpec.describe Plurimath::Math::Function::Color do
     it_behaves_like "shared renderer fixture", "function-color-136-1"
 
     it_behaves_like "shared renderer fixture", "function-color-145-1"
+
+    it "spells a background colour as a colorbox" do
+      color = described_class.new(
+        Plurimath::Math::Function::Text.new("red"),
+        Plurimath::Math::Symbols::Symbol.new("x"),
+        { backgroundcolor: true },
+      )
+
+      expect(color.to_latex(options: {})).to eq('\\colorbox{"red"}{x}')
+    end
   end
 
   describe ".to_html" do

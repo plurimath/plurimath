@@ -27,7 +27,17 @@ module Plurimath
         # --- end catalog documentation ---
 
         node_fields :parameter_one, collections: %i[parameter_one],
-                                    scalars: { hide_function_name: :boolean }
+                                    scalars: { hide_function_name: :boolean },
+                                    hashes: %i[options]
+
+        def initialize(parameter_one = nil, options = {})
+          super(parameter_one)
+          @options = options unless options.empty?
+        end
+
+        def ==(object)
+          super && object&.options == options
+        end
 
         def to_asciimath(options:)
           parameter_one.map do |param|
@@ -41,7 +51,7 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           XmlHelper.update_nodes(
-            XmlHelper.xml_element("msgroup"),
+            XmlHelper.xml_element("msgroup", attributes: self.options),
             parameter_one.map do |object|
               object&.to_mathml_without_math_tag(intent, options: options)
             end,

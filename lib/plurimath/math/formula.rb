@@ -18,6 +18,7 @@ module Plurimath
                           scalars: { left_right_wrapper: :boolean,
                                      displaystyle: :boolean,
                                      input_string: :string },
+                          hashes: %i[options],
                           values: %i[display]
 
       POWER_BASE_CLASSES = %w[powerbase power base].freeze
@@ -48,12 +49,14 @@ module Plurimath
         value = [],
         left_right_wrapper = true,
         display_style: true,
-        input_string: nil
+        input_string: nil,
+        options: {}
       )
         @value = value.is_a?(Array) ? value : [value]
         left_right_wrapper = false if @value.first.is_a?(Function::Left)
         @left_right_wrapper = left_right_wrapper
         @displaystyle = boolean_display_style(display_style)
+        @options = options unless options.empty?
       end
 
       def ==(object)
