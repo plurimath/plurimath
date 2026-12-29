@@ -2,6 +2,10 @@
 
 module Plurimath
   module Deprecation
+    # Load the Precono emitter with this module: a worker Ractor calling
+    # .warn cannot autoload it on Ruby < 3.4.
+    Diagnostics
+
     BEHAVIORS = %i[collect raise silence].freeze
     DEFAULT_BEHAVIOR = :collect
 
@@ -26,6 +30,7 @@ remove_in: nil)
           raise notice
         when :collect
           emitted_features[feature] = notice
+          emit_diagnostic(feature, notice)
         end
       end
 
@@ -41,11 +46,32 @@ remove_in: nil)
         emitted_features.values
       end
 
+      # The Precono diagnostics recorded for the collected deprecation
+      # notices on this Ractor.
+      def diagnostics
+        emitted_diagnostics.values
+      end
+
       def clear!
         emitted_features.clear
+        emitted_diagnostics.clear
       end
 
       private
+
+      def emit_diagnostic(feature, notice)
+        emitted_diagnostics[feature] = Diagnostics.diagnostic(
+          code: "PLURIMATH_DEPRECATION",
+          message: notice.to_s,
+          metadata: { "plurimath.feature" => feature },
+        )
+        Diagnostics.log(
+          "plurimath.deprecation",
+          level: "warn",
+          message: notice.to_s,
+          attributes: { "plurimath.feature" => feature },
+        )
+      end
 
       def build_notice(feature:, message:, replacement:, since:, remove_in:)
         DeprecationError.new(
@@ -57,9 +83,20 @@ remove_in: nil)
         )
       end
 
-      # Per-Ractor state: notices collected on this Ractor's Context runtime.
+      # Per-Ractor state: notices and diagnostics collected on this Ractor's
+      # Context runtime.
       def emitted_features
-        Plurimath::Context.current.runtime.derived(self) { {} }
+        deprecation_state[:notices]
+      end
+
+      def emitted_diagnostics
+        deprecation_state[:diagnostics]
+      end
+
+      def deprecation_state
+        Plurimath::Context.current.runtime.derived(self) do
+          { notices: {}, diagnostics: {} }
+        end
       end
 
       def validate_behavior(behavior)

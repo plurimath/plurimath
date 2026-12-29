@@ -19,6 +19,12 @@ module Plurimath
                   else
                     Plurimath::Math.parse(text, input_format)
                   end
+        Plurimath::Diagnostics.log(
+          "plurimath.parse",
+          level: "info",
+          message: "Parsed formula",
+          attributes: { "format" => input_format.to_s },
+        )
         return puts formula.to_display(output_format.to_sym) if options[:math_rendering].to_s == "true"
 
         puts convert_formula(formula, output_format)

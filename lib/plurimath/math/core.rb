@@ -71,8 +71,13 @@ module Plurimath
         shareable = defined?(Ractor) ? Ractor.make_shareable(block) : block
         define_method(name, &shareable)
       rescue StandardError => e
-        warn "[Plurimath] #{self}.#{name} cannot share its defining Proc " \
-             "(#{e.class}: #{e.message}); using a main-Ractor method"
+        message = "[Plurimath] #{self}.#{name} cannot share its defining Proc " \
+                  "(#{e.class}: #{e.message}); using a main-Ractor method"
+        Plurimath::Diagnostics.warn(
+          code: "PLURIMATH_SHAREABLE_METHOD_FALLBACK",
+          message: message,
+          metadata: { "plurimath.method" => "#{self}.#{name}" },
+        )
         define_method(name, &block)
       end
 

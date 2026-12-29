@@ -52,6 +52,7 @@ module Plurimath
   autoload :Configuration, "plurimath/configuration"
   autoload :Context, "plurimath/context"
   autoload :Deprecation, "plurimath/deprecation"
+  autoload :Diagnostics, "plurimath/diagnostics"
   autoload :Documentation, "plurimath/documentation"
   autoload :Entities, "plurimath/entities"
   autoload :SymbolDocumentation, "plurimath/symbol_documentation"
@@ -81,6 +82,16 @@ module Plurimath
     defined?(Ractor) ? Ractor.make_shareable(value) : value
   end
 
+  # Precono provider API: the frozen plurimath profile fragment and its
+  # declared channels. A host aggregates them into a Precono::Registry.
+  def self.precono_profile
+    Diagnostics.profile
+  end
+
+  def self.precono_channels
+    Diagnostics.channels
+  end
+
   def main_ractor?
     !defined?(Ractor) || Ractor.current == Ractor.main
   end
@@ -107,6 +118,7 @@ module Plurimath
 
     require_dependency "lutaml/model"
     load_mml
+    Diagnostics.warm!
     %w[amath latexmath umath openmath omml unitsml].each do |name|
       require_dependency name
     end

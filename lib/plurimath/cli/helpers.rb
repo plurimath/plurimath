@@ -17,10 +17,16 @@ module Plurimath
         options[:file_path] ? File.read(options[:file_path]) : options[:input]
       end
 
-      # Print a message and exit non-zero. Uses exit(1) rather than abort so a
-      # rescued exception is not re-printed as a SystemExit cause backtrace.
+      # Report a CLI-level error diagnostic and exit non-zero. Uses exit(1)
+      # rather than abort so a rescued exception is not re-printed as a
+      # SystemExit cause backtrace. The default StderrHandler renders the
+      # diagnostic's message to $stderr, preserving the CLI output.
       def warn_and_exit(message)
-        warn(message)
+        Plurimath::Diagnostics.emit(
+          code: "PLURIMATH_CLI_ERROR",
+          severity: "error",
+          message: message,
+        )
         exit(1)
       end
     end

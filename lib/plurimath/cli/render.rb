@@ -15,6 +15,12 @@ module Plurimath
         # Parse first: a malformed formula's diagnostics outrank the engine
         # inputs' absence.
         formula = Plurimath::Math.parse(text, options[:input_format])
+        Plurimath::Diagnostics.log(
+          "plurimath.parse",
+          level: "info",
+          message: "Parsed formula",
+          attributes: { "format" => options[:input_format].to_s },
+        )
         unless logifos_inputs
           warn_and_exit(
             "logifos rendering needs a native library and a math font: pass " \
