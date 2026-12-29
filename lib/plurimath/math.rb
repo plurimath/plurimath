@@ -66,8 +66,8 @@ module Plurimath
       rescue ParseError
         # Re-raise ParseError from lower layers unchanged to preserve specialized error types
         raise
-      rescue StandardError
-        raise ParseError.new(text, type), cause: nil
+      rescue StandardError => e
+        raise ParseError.from_error(text, type, e), cause: e
       end
     end
 
