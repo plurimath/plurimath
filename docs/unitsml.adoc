@@ -253,7 +253,7 @@ table lists the keys the gem reads from that hash, found in its source, and
 the one key that Plurimath reads itself:
 
 // BEGIN GENERATED unitsml-options
-unitsml 0.6.28, the version the bundle loads:
+unitsml 0.6.29, the version the bundle loads:
 
 [cols="1,2"]
 |===
@@ -400,7 +400,7 @@ In AsciiMath the same errors make the whole formula fail to parse.
 == Conformance
 
 // BEGIN GENERATED conformance
-Shared testsuite at `71624660fe2ebe1a9170a8e6bef0673298d965ee` (the `submodules/plurimath-testsuite` commit):
+Shared testsuite at `a4585076e281f4918979003b7d6b6c3282f3077c` (the `submodules/plurimath-testsuite` commit):
 
 [cols="3,1,3"]
 |===
