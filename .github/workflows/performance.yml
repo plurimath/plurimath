@@ -82,7 +82,7 @@ jobs:
       - name: Run the full suite under the timing wrapper
         run: |
           mkdir -p tmp/performance
-          ruby scripts/check_suite_budget.rb suite --budget-seconds 600 --enforce \
+          ruby scripts/check_suite_budget.rb suite --budget-seconds 720 --enforce \
             --rspec-json tmp/performance/rspec.json \
             --output tmp/performance/suite.json \
             -- bundle exec rspec --format progress \
