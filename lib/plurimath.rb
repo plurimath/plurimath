@@ -110,6 +110,41 @@ module Plurimath
     nil
   end
 
+  # Preloads the grammars, model classes and writer types that +types+ names
+  # (a notation name, or a list of them; nil means every notation in
+  # Math::VALID_TYPES), by parsing one tiny expression per notation and
+  # writing it to MathML once. Call it from a process pool's worker setup so
+  # the one-time grammar compile, model require and LutaML type resolution
+  # happen up front instead of inside the first real conversion.
+  #
+  # Warm-up is shared by later calls in the same process (Ractor); a
+  # notation already warmed on this Ractor is skipped, so repeated calls are
+  # cheap. A notation whose optional stage gem cannot be loaded is skipped
+  # rather than raising. Returns self.
+  def warm!(types: nil)
+    names = (types.nil? ? Math::VALID_TYPES.keys : Array(types)).map do |type|
+      raise InvalidTypeError.new unless Math.valid_type?(type)
+
+      type.to_sym
+    end
+    runtime = Context.current.runtime
+    names.each do |type|
+      state = :"warm_#{type}"
+      next if runtime.loaded?(state)
+
+      # A stage gem that cannot be loaded (MissingDependencyError, a
+      # ParseError, or a raw LoadError) makes the notation unavailable: skip
+      # it without marking it warmed.
+      begin
+        Math.parse(Math::WARM_SAMPLES.fetch(type), type).to_mathml
+      rescue Math::ParseError, LoadError
+        next
+      end
+      runtime.loaded!(state)
+    end
+    self
+  end
+
   # Preloads the parser/model stack on the main Ractor so non-main Ractors
   # on Ruby 3.2/3.3 can parse without calling require themselves, and
   # freezes the tables they would otherwise resolve lazily themselves.
@@ -211,5 +246,6 @@ module Plurimath
                   :configuration, :configure, :with_configuration,
                   :context, :with_context,
                   :main_ractor?, :can_require?, :require_dependency,
-                  :warm_for_ractors!, :publish_configuration_snapshot!
+                  :warm!, :warm_for_ractors!,
+                  :publish_configuration_snapshot!
 end

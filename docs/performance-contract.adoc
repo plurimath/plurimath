@@ -105,6 +105,27 @@ stay in place, so the performance workflow also checks the deferred cost.
 Cold-process specs cover deferral, host load order, the first conversion and
 parser rejection.
 
+== Preloading
+
+`Plurimath.warm!` is the preload entry point for processes and worker
+pools, proposed in
+https://github.com/plurimath/plurimath/issues/818[#818]. It parses one tiny
+expression of each requested notation and writes it to MathML once:
+
+[source,ruby]
+----
+Plurimath.warm!                                    # every notation in Math::VALID_TYPES
+Plurimath.warm!(types: %i[asciimath latex unicode])
+----
+
+This front-loads the grammar compile, model class loading and LutaML type
+resolution that would otherwise be paid inside the first real conversion.
+Warm-up is shared by later calls in the same process (Ractor); a notation
+already warmed on that Ractor is skipped, so repeated calls are cheap. A
+notation whose optional stage gem cannot be loaded is skipped without
+raising, and `warm!` returns `self`. The per-Ractor grammar recompile for
+grammars shared across worker Ractors is amath#123.
+
 == Optional stage boundaries
 
 `scripts/measure_optional_stages.rb` prepares the catalog, formatter and
