@@ -24,6 +24,18 @@ module Plurimath
         }.freeze
         # --- end catalog documentation ---
 
+        node_fields :parameter_one, scalars: { hide_function_name: :boolean },
+                                    hashes: %i[options]
+
+        def initialize(parameter_one = nil, options = {})
+          super(parameter_one)
+          @options = options unless options.empty?
+        end
+
+        def ==(object)
+          super && object&.options == options
+        end
+
         def to_asciimath(options:)
           asciimath_value(options: options)
         end
@@ -34,7 +46,7 @@ module Plurimath
 
         def to_mathml_without_math_tag(intent, options:)
           XmlHelper.update_nodes(
-            xml_element("mscarries"),
+            xml_element("mscarries", attributes: self.options),
             mathml_value(intent, options: options),
           )
         end

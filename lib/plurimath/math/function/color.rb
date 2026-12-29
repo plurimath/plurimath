@@ -68,7 +68,11 @@ module Plurimath
             /\s/, ""
           )
           second_value = parameter_two&.to_latex(options: options)
-          "{\\#{class_name}{#{first_value}} #{second_value}}"
+          if self.options&.dig(:backgroundcolor)
+            "\\colorbox{#{first_value}}{#{second_value}}"
+          else
+            "{\\#{class_name}{#{first_value}} #{second_value}}"
+          end
         end
 
         def to_omml_without_math_tag(display_style, options:)
