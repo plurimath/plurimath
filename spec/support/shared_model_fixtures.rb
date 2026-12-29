@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "yaml"
+require_relative "shared_facade_successors"
 
 # Expected objects for native parser specs. Obtain their model data from the
 # pinned shared corpus.
@@ -39,7 +40,9 @@ module SharedModelFixtures
       raise Error, "shared model format differs for #{payload}/#{id}"
     end
 
-    row
+    # An explicitly selected facade successor replaces the frozen row's model
+    # (and expectations); a consumer without a selection sees the frozen row.
+    SharedFacadeSuccessors.row("corpus/#{payload}.yaml", row)
   end
 
   def load_payload(payload)
@@ -47,14 +50,18 @@ module SharedModelFixtures
     YAML.safe_load(text)
   end
 
-  def build(value)
+  def build(value, field = nil)
     case value
-    when Array then value.map { |entry| build(entry) }
+    when Array then value.map { |entry| build(entry, field) }
     when Hash
       return {} if value.empty?
 
       unless value.keys.sort == %w[class fields]
-        raise Error, "unsupported shared model mapping"
+        # A plain hash nested in a model field (a node's options or
+        # attributes) keeps symbol keys, as the serializers record them.
+        raise Error, "unsupported shared model mapping" if field.nil?
+
+        return value.to_h { |key, entry| [key.to_sym, build(entry, field)] }
       end
 
       name = value.fetch("class")
@@ -73,7 +80,7 @@ module SharedModelFixtures
           raise Error, "unsupported shared model field #{name}.#{field}"
         end
 
-        node.instance_variable_set("@#{field}", build(entry))
+        node.instance_variable_set("@#{field}", build(entry, field))
       end
       node
     when String then value.dup
