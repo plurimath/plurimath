@@ -1,0 +1,54 @@
+{
+  "profile": "plurimath",
+  "profile_version": "0.1.0",
+  "schema_version": "0.1.0",
+  "source": "plurimath",
+  "description": "Plurimath — conversion between mathematical markup formats (AsciiMath, LaTeX, MathML, OMML, UnicodeMath, HTML, OpenMath, UnitsML).",
+  "code_prefixes": ["PLURIMATH_"],
+  "codes": {
+    "PLURIMATH_DEPRECATION": {
+      "source": "plurimath",
+      "default_severity": "warning",
+      "summary": "A deprecated Plurimath feature or interface was used.",
+      "doc_url": "https://www.precono.org/docs/"
+    },
+    "PLURIMATH_SHAREABLE_METHOD_FALLBACK": {
+      "source": "plurimath",
+      "default_severity": "warning",
+      "summary": "A method's defining Proc could not be made Ractor-shareable; the method was defined for the main Ractor only.",
+      "doc_url": "https://www.precono.org/docs/"
+    },
+    "PLURIMATH_CLI_ERROR": {
+      "source": "plurimath",
+      "default_severity": "error",
+      "summary": "The Plurimath command line rejected the input or options.",
+      "doc_url": "https://www.precono.org/docs/"
+    }
+  },
+  "extensions": {
+    "plurimath.feature": {
+      "type": "string",
+      "description": "Deprecated feature identifier, e.g. \"asciimath.legacy\".",
+      "applies_to": ["Diagnostic", "LogEvent"]
+    },
+    "plurimath.method": {
+      "type": "string",
+      "description": "Class and method whose defining Proc could not be shared, e.g. \"Plurimath::Math::Formula#to_mathml\".",
+      "applies_to": ["Diagnostic"]
+    }
+  },
+  "channels": [
+    {
+      "name": "plurimath.parse",
+      "level": "info",
+      "source": "plurimath",
+      "description": "Formula parsing telemetry."
+    },
+    {
+      "name": "plurimath.deprecation",
+      "level": "warn",
+      "source": "plurimath",
+      "description": "Deprecated feature usage telemetry."
+    }
+  ]
+}
