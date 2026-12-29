@@ -7,11 +7,7 @@ gemspec
 # from RubyGems; the gemspec floor (amath >= 0.2.2, < 0.3) admits it.
 gem "canon"
 gem "fiddle", "~> 1.1"
-# Pinned: leptris 1.10.19.0 segfaults at GC time in its new dh_free ->
-# leptris_document_unabsorb path (leptris/leptris-ruby#807). Unpin once a
-# fixed release is out. The moxml adapter: Moxml prefers leptris when
-# installed.
-gem "leptris", "1.10.18.0"
+gem "leptris" # the moxml adapter: Moxml prefers leptris when it is installed
 # The logifos render engine (`Formula#render(engine: :logifos)`): MathML to
 # SVG through the logifos native library the caller supplies with
 # library_path: and fonts:. Git-pinned until `logifos` ships to RubyGems;
