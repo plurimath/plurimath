@@ -19,7 +19,7 @@ RSpec.describe SharedFacadeSuccessors do
     row = SharedParserFixtures.case_data("mathml-authored-parser-115", "xml-parser-expectations")
     observation = row.fetch("sequence").first.fetch("observations").find { |item| item["kind"] == "render_equal" }
 
-    expect(row.fetch("id")).to eq("mathml-authored-parser-115-writer-text-entities-v1")
+    expect(row.fetch("id")).to eq("mathml-authored-parser-115-writer-text-entities-v2")
     expect(observation.fetch("expected")).to eq("kind" => "literal", "value" => "\\text{ãb}")
     expect(row.except("id", "sequence")).to eq(frozen.except("id", "sequence"))
     expect(frozen.fetch("sequence").first.fetch("observations").find { |item| item["kind"] == "render_equal" }.fetch("expected"))
@@ -42,7 +42,7 @@ RSpec.describe SharedFacadeSuccessors do
 
   it "selects the renderer successor with exact public refusals and the original MathML assertion" do
     row = SharedRendererFixtures.row("renderer-mathml-mathml-820-1")
-    expect(row.fetch("id")).to eq("renderer-mathml-mathml-820-1-writer-fidelity-v2")
+    expect(row.fetch("id")).to eq("renderer-mathml-mathml-820-1-writer-fidelity-v3")
     checks = []
     SharedRendererFixtures.run_program(row) do |actual, expected, comparison|
       checks << [actual, expected, comparison]
