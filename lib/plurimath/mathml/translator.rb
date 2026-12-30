@@ -527,7 +527,7 @@ module Plurimath
           resolve_paren(open_value),
           content,
           resolve_paren(close_value),
-          { separators: fenced.separators }.compact,
+          { separators: fenced.separators || "," },
         )
       end
 
