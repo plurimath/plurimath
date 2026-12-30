@@ -365,14 +365,14 @@ module Plurimath
       # MathML element: <mn> - number
       def mn_to_number(mn)
         value = mixed_text(mn) || ""
-        Plurimath::Math::Number.new(value)
+        apply_font_style(mn, Plurimath::Math::Number.new(value))
       end
 
       # MathML element: <mtext> - text
       def mtext_to_text(mtext)
         text_obj = Plurimath::Math::Function::Text.new
         text_obj.value = mixed_text(mtext)
-        text_obj
+        apply_font_style(mtext, text_obj)
       end
 
       # MathML element: <none>
@@ -387,7 +387,10 @@ module Plurimath
           extract_ms_text(child)
         end.join(" ")
         options = node_options(ms, %i[lquote rquote])
-        Plurimath::Math::Function::Ms.new(text_content.empty? ? nil : text_content, options)
+        apply_font_style(
+          ms,
+          Plurimath::Math::Function::Ms.new(text_content.empty? ? nil : text_content, options),
+        )
       end
 
       # MathML element: <mfrac> numerator denominator
