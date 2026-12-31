@@ -216,6 +216,13 @@ Recorded from the engine snapshot for `plurimath-rs` at commit `f7faaaa1b50b1220
 
 Recorded from the engine snapshot for `amath-rs` at commit `2f778b9b89c1e940888876970b8f3fbf67431a25`.
 
+The `plurimath-rs` property suite drives `plurimath::parse(input, "asciimath")`,
+which runs through `amath::Parser`; that gives facade-level no-panic
+evidence for the AsciiMath stage as consumed by `plurimath-rs`.
+`amath-rs` has no standalone property or fuzz suite at the recorded
+commit (pending); its native depth probe and `catch_unwind` boundary
+are the evidence listed above.
+
 == Cross-engine parity evidence (referenced)
 
 These records are not re-executed by this generator. They are the

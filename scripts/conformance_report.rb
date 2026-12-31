@@ -985,6 +985,13 @@ module ConformanceReport
     lines << ""
     render_rust_limits(lines, limits.fetch("rust"), "plurimath-rs")
     render_rust_limits(lines, limits.fetch("amath_rs"), "amath-rs")
+    lines << "The `plurimath-rs` property suite drives `plurimath::parse(input, \"asciimath\")`,"
+    lines << "which runs through `amath::Parser`; that gives facade-level no-panic"
+    lines << "evidence for the AsciiMath stage as consumed by `plurimath-rs`."
+    lines << "`amath-rs` has no standalone property or fuzz suite at the recorded"
+    lines << "commit (pending); its native depth probe and `catch_unwind` boundary"
+    lines << "are the evidence listed above."
+    lines << ""
   end
 
   def stage_gem_sentence(stage_gems)
