@@ -109,6 +109,8 @@ module Plurimath
         return nil if command.empty?
 
         if command_path?
+          return command if executable_file?(command)
+
           return candidate_names.find { |name| executable_file?(name) }
         end
 
@@ -138,7 +140,9 @@ module Plurimath
       end
 
       def executable_file?(path)
-        File.file?(path) && File.executable?(path)
+        return false unless File.file?(path)
+
+        Gem.win_platform? || File.executable?(path)
       end
     end
   end
