@@ -1,0 +1,138 @@
+= Semantic SI Brochure: units and math end to end
+:toc:
+
+This page records how Plurimath and the unitsml gem support a BIPM
+Semantic SI Brochure style document: a machine-readable quantity written
+as UnitsML inside MathML, with MathML, OMML or LaTeX output and UCUM codes
+for clinical exchange. It closes the adoption path tracked in
+https://github.com/plurimath/plurimath/issues/842[#842].
+
+== Status
+
+[cols="3,1,3"]
+|===
+|Part |Status |Where
+
+|SI Brochure number/unit composition rules (spacing, prefix attachment,
+solidus, multiplication signs, scientific notation, quantity calculus)
+|implemented and released
+|https://github.com/plurimath/plurimath/issues/644[#644]; unitsml-ruby
+0.6.30; unitsml-testsuite render generations 3 and 10–13
+
+|UnitsML XML embedded in MathML output
+|implemented
+|unitsml: { xml: true }; see link:unitsml.adoc[UnitsML in Plurimath]
+
+|UCUM code composition and reading
+|implemented
+|Unitsml.to_ucum / Unitsml.from_ucum; read below
+
+|UnitsML 2.0 / ISQ-SMART measured-quantity model
+|upstream, tracked
+|https://github.com/unitsml/docs/issues/15[unitsml/docs#15],
+https://github.com/unitsml/docs/issues/16[#16],
+https://github.com/unitsml/docs/issues/28[#28]
+
+|End-to-end BIPM-style example
+|documented below
+|
+|===
+
+== UCUM interoperability
+
+`Unitsml.to_ucum` composes the UCUM code of a parsed unit formula and
+`Unitsml.from_ucum` reads a UCUM code back into a UnitsML formula, using
+the `ucum` identifiers on UnitsDB units and prefixes (the informative
+`ucum:…:code:<CODE>` reference stands in until a record carries the
+identifier). This is the code system clinical systems (HL7 FHIR, LOINC,
+DICOM) exchange units in.
+
+[source,ruby]
+----
+Unitsml.to_ucum(Unitsml.parse("kg*m/s^2"))   # => "kg.m.s-2"
+Unitsml.to_ucum(Unitsml.parse("km/h"))       # => "km.h-1"
+Unitsml.to_ucum(Unitsml.parse("degC"))       # => "Cel"
+
+Unitsml.from_ucum("kg.m.s-2").norm_text      # => "kg*m*s^-2"
+Unitsml.from_ucum("Cel").norm_text           # => "degC"
+----
+
+The interoperability vectors are frozen in the shared unitsml-testsuite
+corpus `corpora/ucum/expected-ucum.json` (schema version 1, 32 cases:
+`to_ucum`, `from_ucum`, `round_trip` and typed `ucum_error` rows). The
+corpus is replayed by unitsml-ruby (`spec/unitsml/ucum_corpus_spec.rb`)
+and unitsml-ts (`npm run replay:ucum`), so both runtimes compose and read
+the same codes. The corpus was frozen from unitsml-ruby
+`lib/unitsml/ucum.rb` and confirmed identical against unitsml-ts
+`src/ucum.ts`
+(https://github.com/unitsml/unitsml-ruby/pull/190[unitsml-ruby#190]).
+
+Limits, stated by the gem: a root, a fractional power, a dimension and a
+unit without a UCUM code have no UCUM spelling and raise
+`Unitsml::Errors::UcumError`; so does an unknown unit, a numeric factor
+(`10*3`), an unterminated bracketed atom, or empty input.
+
+For healthcare consumers that carry two names, keep the UCUM code as the
+machine-readable identifier (`to_ucum`) and the human display form as the
+rendered MathML/LaTeX/plain text; round-trip through `from_ucum` when the
+code is the source of truth.
+
+== SI Brochure composition
+
+The number/unit composition rules derived from the SI Brochure are part
+of unitsml-ruby 0.6.30 (slices 1–5 of
+https://github.com/plurimath/plurimath/issues/644[#644]) and are
+replayed against unitsml-testsuite render corpus generations 3 and
+10–13. The keys read from the Plurimath `unitsml:` option hash are
+generated into link:unitsml.adoc#options[UnitsML in Plurimath: Options].
+
+== A Semantic SI Brochure style example
+
+A BIPM-style statement carries a measured quantity as a number and a
+unit, with the unit embedded as UnitsML in MathML. In Plurimath an
+AsciiMath measurement with a `unitsml(...)` unit is converted to every
+output format; the same formula may also be written with the
+`:unitsml` input type when only the unit is being checked:
+
+[source,ruby]
+----
+require "plurimath"
+
+formula = Plurimath::Math.parse(%q(9.8 "unitsml(m*s^-2)"), :asciimath)
+mathml   = formula.to_mathml
+omml     = formula.to_omml
+latex    = formula.to_latex
+asciimath = formula.to_asciimath
+unit_only = Plurimath::Math.parse("kg*m/s^2", :unitsml).to_mathml
+----
+
+* MathML output is the Semantic SI Brochure target (Presentation
+  MathML with UnitsML markup); pass `unitsml: { xml: true }` to embed the
+  UnitsML XML for the unit inside its `mrow`.
+* OMML output carries the same formula into Word documents.
+* LaTeX and AsciiMath output render the formula for authoring surfaces;
+  see link:unitsml.adoc#round-trip[UnitsML in Plurimath: Round trips]
+  for what survives a read-back (a unit itself is not marked as a unit
+  after rendering).
+
+The unitsml option keys that govern the SI Brochure composition
+(`number_mult_sign`, `quantity_symbol`, `explicit_parenthesis`, …) are
+listed in link:unitsml.adoc#options[UnitsML in Plurimath: Options] and
+in the unitsml-ruby README (`docs/README.adoc`, "Units" and the SI
+Brochure options sections).
+
+== UnitsML 2.0 and ISQ-SMART tracking
+
+UnitsML 2.0 is active committee work at CalConnect TC UNITS; its
+ISQ-SMART/Pendrill measured-quantity model (value + unit + uncertainty +
+provenance) and schema release citing are tracked upstream in
+https://github.com/unitsml/docs/issues/15[unitsml/docs#15],
+https://github.com/unitsml/docs/issues/16[unitsml/docs#16] and
+https://github.com/unitsml/docs/issues/28[unitsml/docs#28]. Plurimath
+consumes the released unitsml gem line (`unitsml ~> 0.6.4`, currently
+0.6.30) and tracks the released model through that gem; when the
+CalConnect schema release lands, the gem and the pinned documentation
+regions (link:unitsml.adoc#regenerating[Regenerating this page]) are
+refreshed in the same wave. The uncertainty-value composition already in
+Plurimath (see link:uncertainty.adoc[Measurement uncertainty]) is the
+natural consumer of the ISQ-SMART measured-quantity model.
