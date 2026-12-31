@@ -124,7 +124,8 @@ module Plurimath
         when Math::Formula then build_row(Array(node.value), scope)
         when Math::Number then Term.number(ModelReader.number_literal(node))
         when Math::Symbols::Symbol then symbol_term(node, scope)
-        when Math::Function::Intent then lower(node.parameter_one, scope)
+        when Math::Function::Intent, Math::Function::Arg
+          lower(node.parameter_one, scope)
         when Math::Function::Text then text_term(node, scope)
         when Math::Function::Frac then frac_term(node, scope)
         when Math::Function::Power then power_term(node, scope)

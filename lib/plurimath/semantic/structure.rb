@@ -24,7 +24,7 @@ module Plurimath
         when Math::Formula then formula_term(node)
         when Math::Number then Term.number(ModelReader.number_literal(node))
         when Math::Symbols::Symbol then Term.symbol(ModelReader.symbol_glyph(node))
-        when Math::Function::Intent then lower(node.parameter_one)
+        when Math::Function::Intent, Math::Function::Arg then lower(node.parameter_one)
         when Math::Function::Text then Term.text(ModelReader.text_value(node))
         when Math::Function::Frac then frac_term(node)
         when Math::Function::Sum, Math::Function::Prod then sum_term(node)
