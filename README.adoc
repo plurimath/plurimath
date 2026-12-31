@@ -59,6 +59,11 @@ For Ractor and thread-safety rules (per-Ractor configuration, caches, and the
 Ruby 3.2/3.3 warm-up requirement), see
 link:docs/ractor-safety.adoc[Ractor and thread safety].
 
+For the deterministic host-compiled math contract used by agents and LLM
+tool calling (`validate`, `normalize`, `compile`), see
+link:docs/llm-compile.adoc[the host-compile guide] and
+link:docs/llm-contract.adoc[the contract specification].
+
 
 == Installation
 

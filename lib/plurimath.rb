@@ -49,6 +49,7 @@ module Plurimath
   autoload :BaseNumberPrefix, "plurimath/base_number_prefix"
   autoload :Catalog, "plurimath/catalog"
   autoload :Cli, "plurimath/cli"
+  autoload :CompilationRequest, "plurimath/compilation_request"
   autoload :Configuration, "plurimath/configuration"
   autoload :Context, "plurimath/context"
   autoload :Deprecation, "plurimath/deprecation"
