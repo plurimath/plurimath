@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "digest"
+require "json"
 require "yaml"
 
 module SharedSymbolFixtures
@@ -7,6 +9,12 @@ module SharedSymbolFixtures
   TARGETS = %w[asciimath latex unicodemath omml mathml html].freeze
   FIXTURE_PATH =
     File.expand_path("../../submodules/plurimath-testsuite/fixtures/symbol-renderings.yaml", __dir__)
+  SUCCESSOR_DIR =
+    File.expand_path("../../submodules/plurimath-testsuite/contracts/symbols", __dir__)
+  # The symbol-successor contracts this suite selects (contracts/symbols in
+  # the testsuite: fixtures/symbol-renderings.yaml is frozen; a later
+  # correction replaces the named rows' expected values).
+  SUCCESSORS = %w[symbol-fint-finite-part-v1].freeze
 
   class Error < StandardError; end
 
@@ -16,7 +24,7 @@ module SharedSymbolFixtures
     @datasets ||= {}
     rows = @datasets[FIXTURE_PATH] ||= load_fixture(FIXTURE_PATH).fetch("cases").to_h do |entry|
       [entry.fetch("id"), entry]
-    end
+    end.then { |frozen| apply_successors(frozen) }
     row = rows[id]
     raise Error, "missing shared symbol #{id.inspect}" unless row
     unless klass.name == "Plurimath::#{row.fetch('class')}"
@@ -24,6 +32,34 @@ module SharedSymbolFixtures
     end
 
     copy(row)
+  end
+
+  def apply_successors(rows)
+    return rows if SUCCESSORS.empty?
+
+    digest = Digest::SHA256.file(FIXTURE_PATH).hexdigest
+    SUCCESSORS.each do |profile|
+      path = File.join(SUCCESSOR_DIR, "#{profile}.json")
+      contract = JSON.parse(File.read(path))
+      unless contract.fetch("schema") == "plurimath-testsuite/symbol-successors/1" &&
+          contract.fetch("profile") == profile &&
+          contract.fetch("fixture") == "fixtures/symbol-renderings.yaml" &&
+          contract.fetch("fixture_sha256") == digest
+        raise Error, "unsupported symbol successor #{profile.inspect}"
+      end
+
+      contract.fetch("cases").each do |entry|
+        row = rows[entry.fetch("id")]
+        raise Error, "symbol successor names an unknown row #{entry['id'].inspect}" unless row
+        unless row.fetch("class") == entry.fetch("class") &&
+            entry.fetch("expected").keys.sort == TARGETS.sort
+          raise Error, "symbol successor differs for #{entry['id'].inspect}"
+        end
+
+        row["expected"] = entry.fetch("expected")
+      end
+    end
+    rows
   end
 
   def load_fixture(path)

@@ -3,14 +3,14 @@ module Plurimath
     module Symbols
       class Fint < Symbol
         INPUT = {
-          unicodemath: [["&#x2a0f;"],
+          unicodemath: [["&#x2a0d;"],
                         parsing_wrapper(["fint"], lang: :unicode)],
-          asciimath: [["&#x2a0f;"],
+          asciimath: [["&#x2a0d;"],
                       parsing_wrapper(["fint"], lang: :asciimath)],
-          mathml: ["&#x2a0f;"],
-          latex: [["fint", "&#x2a0f;"]],
-          omml: ["&#x2a0f;"],
-          html: ["&#x2a0f;"],
+          mathml: ["&#x2a0d;"],
+          latex: [["fint", "&#x2a0d;"]],
+          omml: ["&#x2a0d;"],
+          html: ["&#x2a0d;"],
         }.freeze
 
         # output methods
@@ -23,19 +23,19 @@ module Plurimath
         end
 
         def to_unicodemath(**)
-          Utility.html_entity_to_unicode("&#x2a0f;")
+          Utility.html_entity_to_unicode("&#x2a0d;")
         end
 
         def to_mathml_without_math_tag(_, **)
-          xml_element("mi") << "&#x2a0f;"
+          xml_element("mi") << "&#x2a0d;"
         end
 
         def to_omml_without_math_tag(_, **)
-          "&#x2a0f;"
+          "&#x2a0d;"
         end
 
         def to_html(**)
-          "&#x2a0f;"
+          "&#x2a0d;"
         end
       end
     end
