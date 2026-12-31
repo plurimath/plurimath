@@ -569,7 +569,7 @@ meets a node it does not support. The original error is not kept as the
 == Conformance
 
 // BEGIN GENERATED conformance
-Shared testsuite at `f0d067feaa6302cc826d423427e025b1c2c59c7d` (the `submodules/plurimath-testsuite` commit):
+Shared testsuite at `d802b965b57138c43e04d820ec71163fe9a90d05` (the `submodules/plurimath-testsuite` commit):
 
 [cols="3,1,3"]
 |===

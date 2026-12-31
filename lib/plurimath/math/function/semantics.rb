@@ -24,6 +24,20 @@ module Plurimath
         }.freeze
         # --- end catalog documentation ---
 
+        node_fields :parameter_one, :parameter_two,
+                    scalars: { hide_function_name: :boolean },
+                    values: %i[annotation_meta]
+
+        def initialize(parameter_one = nil, parameter_two = nil,
+                       annotation_meta = nil)
+          super(parameter_one, parameter_two)
+          @annotation_meta = annotation_meta unless annotation_meta.nil?
+        end
+
+        def ==(object)
+          super && object.annotation_meta == annotation_meta
+        end
+
         # One annotation of parameter_two, which holds them as
         # { tag => [nodes] } hashes. It exists only so that lutaml can
         # map the annotations; writers keep reading the hashes.
@@ -70,9 +84,123 @@ module Plurimath
                                                                   options: options)
           XmlHelper.update_nodes(
             XmlHelper.xml_element("semantics"),
-            other_tags(parameter_two, intent, options: options).insert(0,
-                                                                       first_value),
+            other_tags(parameter_two, intent, options: options, metas: annotation_meta)
+              .insert(0, first_value),
           )
+        end
+
+        # The structured annotations: one hash per parameter_two entry
+        # carrying the tag, the preserved attributes (encoding, cd, name,
+        # definitionURL, src), the content nodes and, for annotation-xml,
+        # the preserved inner XML.
+        def annotations
+          metas = Array(annotation_meta)
+          Array(parameter_two).each_with_index.map do |hash, index|
+            tag, content = hash.first
+            meta = metas[index] || {}
+            {
+              tag: tag.to_s,
+              attributes: meta.except("content_xml"),
+              content: content,
+              xml: meta["content_xml"],
+            }
+          end
+        end
+
+        # The annotation-xml entry whose encoding matches (case-insensitive
+        # prefix), or nil.
+        def annotation_xml(encoding: nil)
+          annotations.find do |annotation|
+            next false unless annotation[:tag] == "annotation-xml"
+
+            encoding.nil? ||
+              annotation[:attributes]["encoding"].to_s
+                .downcase.start_with?(encoding.downcase)
+          end
+        end
+
+        def openmath_annotation
+          annotation_xml(encoding: "application/openmath+xml")
+        end
+
+        def content_annotation
+          annotation_xml(encoding: "MathML-Content") ||
+            annotation_xml(encoding: "application/mathml-content+xml")
+        end
+
+        # Whether the semantics carries a mathmlkeys contentequiv key
+        # (cd/name attributes or a definitionURL naming contentequiv).
+        def contentequiv?
+          annotations.any? do |annotation|
+            attributes = annotation[:attributes]
+            (attributes["cd"] == "mathmlkeys" &&
+              attributes["name"] == "contentequiv") ||
+              attributes["definitionURL"].to_s.end_with?("#contentequiv")
+          end
+        end
+
+        # The OpenMath object of the application/openmath+xml annotation,
+        # or nil when there is none. A bare OpenMath object (the MathML
+        # examples put <OMA> inside the annotation) is wrapped in OMOBJ.
+        def openmath_annotation_object(version: 2)
+          annotation = openmath_annotation
+          return unless annotation
+
+          xml = annotation_xml_source(annotation)
+          return if xml.nil? || xml.strip.empty?
+
+          document = if xml.strip.start_with?("<OMOBJ")
+                       xml
+                     else
+                       %(<OMOBJ xmlns="http://www.openmath.org/OpenMath">#{xml}</OMOBJ>)
+                     end
+          object = ::Openmath.parse(document, version: version)
+          ::Openmath.validate!(object.to_xml(indent: 0), version: version)
+          object
+        rescue StandardError => e
+          raise Plurimath::Openmath::UnsupportedError.new(e.message, :openmath)
+        end
+
+        # The OpenMath object of the MathML-Content annotation, parsed
+        # through the openmath gem's Content MathML reader, or nil.
+        def content_annotation_object(version: 2)
+          annotation = content_annotation
+          return unless annotation
+
+          xml = annotation_xml_source(annotation)
+          return if xml.nil? || xml.strip.empty?
+
+          ::Openmath::ContentMathML.parse(xml, version: version)
+        rescue StandardError => e
+          raise Plurimath::Openmath::UnsupportedError.new(e.message, :content_mathml)
+        end
+
+        # The semantic object: the OpenMath annotation when present, else
+        # the Content MathML annotation.
+        def semantic_object(version: 2)
+          openmath_annotation_object(version: version) ||
+            content_annotation_object(version: version)
+        end
+
+        # The OpenMath XML of the semantic annotation (application/
+        # openmath+xml or MathML-Content), or nil when the semantics carries
+        # neither (the presentation child is then the meaning).
+        def to_openmath(version: 2)
+          object = semantic_object(version: version)
+          return unless object
+
+          object.version = "#{version}.0" if object.respond_to?(:version=)
+          object.to_xml(indent: 0)
+        end
+
+        # The strict Content MathML of the semantic annotation, or nil.
+        def to_content_mathml(version: 2)
+          object = semantic_object(version: version)
+          return unless object
+
+          ::Openmath::ContentMathML.generate(object, version: version)
+        rescue StandardError => e
+          raise Plurimath::Openmath::UnsupportedError.new(e.message, :content_mathml)
         end
 
         def to_latex(options:)
@@ -99,20 +227,45 @@ module Plurimath
 
         protected
 
-        def other_tags(array, intent, options:)
+        def other_tags(array, intent, options:, metas: nil)
           contented = []
-          array&.each do |hash|
+          Array(array).each_with_index do |hash, index|
+            meta = Array(metas)[index] || {}
             hash.each do |tag, content|
-              tag_element = XmlHelper.xml_element(tag&.to_s)
-              contented << XmlHelper.update_nodes(
-                tag_element,
-                content&.map { |object|
-                  object&.to_mathml_without_math_tag(intent, options: options)
-                },
-              )
+              attributes = meta.except("content_xml")
+              tag_element = XmlHelper.xml_element(tag&.to_s,
+                                                  attributes: attributes)
+              xml = meta["content_xml"]
+              appended = if xml && !xml.strip.empty?
+                           append_xml_content(tag_element, xml)
+                         else
+                           XmlHelper.update_nodes(
+                             tag_element,
+                             content&.map do |object|
+                               object&.to_mathml_without_math_tag(
+                                 intent, options: options
+                               )
+                             end,
+                           )
+                         end
+              contented << appended
             end
           end
           contented
+        end
+
+        # Re-parses the preserved annotation-xml inner XML and appends its
+        # children, so structured annotation content round-trips intact.
+        def append_xml_content(element, xml)
+          wrapper = Plurimath::XmlNode.parse("<wrap>#{xml}</wrap>")
+          wrapper.nodes.each { |child| element << child }
+          element
+        end
+
+        def annotation_xml_source(annotation)
+          annotation[:xml] || Array(annotation[:content]).map do |node|
+            node.respond_to?(:value) ? node.value.to_s : node.to_s
+          end.join
         end
       end
     end

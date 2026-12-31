@@ -737,6 +737,25 @@ namespace: "m")
         xml_element("mrow") << node
       end
 
+      # Attaches a MathML annotation attribute (intent, arg) to the element
+      # its content renders as. Content that renders as several nodes or as
+      # nothing is wrapped in an mrow. An attribute already present on that
+      # element is replaced, unless `wrap_existing:` is true, in which case
+      # the existing element is kept under a new mrow: that element carries
+      # its own preserved annotation (a nested intent or arg), and the outer
+      # annotation must not overwrite it.
+      def annotate_mathml(node, attribute, value, wrap_existing: false)
+        node = XmlHelper.update_nodes(xml_element("mrow"), node) if node.is_a?(Array)
+        node = xml_element("mrow") if node.nil?
+        if wrap_existing && node[attribute]
+          wrapper = xml_element("mrow")
+          wrapper << node
+          node = wrapper
+        end
+        node[attribute] = value
+        node
+      end
+
       def intentify(tag, intent, func_name:, intent_name: nil, options: {})
         return tag unless intent
 

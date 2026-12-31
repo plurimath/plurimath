@@ -11,25 +11,49 @@ module Plurimath
         CATALOG_FORMAT_LIMITATIONS = {
           asciimath: {
             status: :limited,
-            notes: ["The argument name is emitted as visible content instead of an arg annotation."],
+            notes: ["The argument name is omitted; only the expression is emitted."],
           },
           latexmath: {
             status: :limited,
-            notes: ["The argument name is emitted as visible content instead of an arg annotation."],
+            notes: ["The argument name is omitted; only the expression is emitted."],
           },
           omml: {
             status: :limited,
-            notes: ["The argument name is emitted as visible content instead of an arg annotation."],
+            notes: ["The argument name is omitted; only the expression is emitted."],
           },
         }.freeze
         # --- end catalog documentation ---
 
         def to_mathml_without_math_tag(intent, options:)
-          first_value = parameter_one.to_mathml_without_math_tag(intent,
-                                                                 options: options)
-          first_value[:arg] =
-            Utility.html_entity_to_unicode(parameter_two.value)
-          first_value
+          first_value = parameter_one&.to_mathml_without_math_tag(intent,
+                                                                  options: options)
+          annotate_mathml(
+            first_value,
+            :arg,
+            Utility.html_entity_to_unicode(parameter_two.value.to_s),
+            wrap_existing: parameter_one.is_a?(self.class),
+          )
+        end
+
+        # The argument name is an annotation, not content: it is written to
+        # MathML as `arg` and to UnicodeMath as `ⓐ`, and omitted where the
+        # format has no slot for it without printing it as visible text.
+        def to_asciimath(options:)
+          parameter_one ? parameter_one.to_asciimath(options: options) : ""
+        end
+
+        def to_latex(options:)
+          parameter_one ? parameter_one.to_latex(options: options) : ""
+        end
+
+        def to_html(options:)
+          parameter_one ? parameter_one.to_html(options: options) : ""
+        end
+
+        def to_omml_without_math_tag(display_style, options:)
+          return [] unless parameter_one
+
+          parameter_one.insert_t_tag(display_style, options: options)
         end
 
         def to_unicodemath(options:)
