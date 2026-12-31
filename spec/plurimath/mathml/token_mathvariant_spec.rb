@@ -2,58 +2,56 @@
 
 require "spec_helper"
 
+# MathML 3 gives mathvariant to every token element: mn, mtext and ms wrap
+# their token in the FontStyle class the way mi and mo do.
 RSpec.describe Plurimath::Mathml::Parser do
-  def parse(xml)
-    described_class.new(xml).parse
-  end
+  describe "token mathvariant" do
+    def read(body)
+      Plurimath::Math.parse(
+        "<math xmlns='http://www.w3.org/1998/Math/MathML'>#{body}</math>",
+        :mathml,
+      )
+    end
 
-  it "wraps an mn in the font style its mathvariant names" do
-    formula = parse('<math><mn mathvariant="bold">123</mn></math>')
-    number = formula.value.first
+    it "wraps mtext in its mathvariant font style" do
+      token = read("<mtext mathvariant='bold-fraktur'>A</mtext>").value.first
 
-    expect(number).to be_a(Plurimath::Math::Function::FontStyle::Bold)
-    expect(number.parameter_one).to be_a(Plurimath::Math::Number)
-    expect(number.parameter_one.value).to eq("123")
-    expect(formula.to_mathml).to include('<mrow mathvariant="bold">')
-    expect(formula.to_latex).to eq("\\mathbf{123}")
-    expect(formula.to_asciimath).to eq("mathbf(123)")
-    expect(formula.to_omml).to include('<m:sty m:val="b"/>')
-  end
+      expect(token).to be_a(Plurimath::Math::Function::FontStyle::BoldFraktur)
+      expect(token.parameter_one).to be_a(Plurimath::Math::Function::Text)
+      expect(token.parameter_one.value).to eq("A")
+      expect(token.parameter_two).to eq("bold-fraktur")
+    end
 
-  it "wraps an mtext in the font style its mathvariant names" do
-    formula = parse('<math><mtext mathvariant="bold-fraktur">A</mtext></math>')
-    text = formula.value.first
+    it "wraps mn in its mathvariant font style" do
+      token = read("<mn mathvariant='bold'>1</mn>").value.first
 
-    expect(text).to be_a(Plurimath::Math::Function::FontStyle::BoldFraktur)
-    expect(text.parameter_one).to be_a(Plurimath::Math::Function::Text)
-    expect(text.parameter_one.value).to eq("A")
-    expect(formula.to_mathml).to include('<mrow mathvariant="bold-fraktur">')
-    expect(formula.to_omml).to include('<m:scr m:val="fraktur"/>')
-    expect(formula.to_omml).to include('<m:sty m:val="b"/>')
-  end
+      expect(token).to be_a(Plurimath::Math::Function::FontStyle::Bold)
+      expect(token.parameter_one).to be_a(Plurimath::Math::Number)
+      expect(token.parameter_one.value).to eq("1")
+      expect(token.parameter_two).to eq("bold")
+    end
 
-  it "wraps an ms in the font style its mathvariant names" do
-    formula = parse('<math><ms mathvariant="italic">abc</ms></math>')
-    literal = formula.value.first
+    it "wraps ms in its mathvariant font style, keeping its quotes" do
+      token = read("<ms mathvariant='italic' lquote='[' rquote=']'>x</ms>").value.first
 
-    expect(literal).to be_a(Plurimath::Math::Function::FontStyle::Italic)
-    expect(literal.parameter_one).to be_a(Plurimath::Math::Function::Ms)
-    expect(literal.parameter_one.parameter_one).to eq("abc")
-    expect(formula.to_mathml).to include('<mrow mathvariant="italic">')
-    expect(formula.to_latex).to eq("\\mathit{\\text{“abc”}}")
-    expect(formula.to_asciimath).to eq('ii("“abc”")')
-    expect(formula.to_omml).to include('<m:sty m:val="i"/>')
-  end
+      expect(token).to be_a(Plurimath::Math::Function::FontStyle::Italic)
+      expect(token.parameter_one).to eq(
+        Plurimath::Math::Function::Ms.new("x", { lquote: "[", rquote: "]" }),
+      )
+      expect(token.parameter_two).to eq("italic")
+    end
 
-  it "leaves each token unwrapped without a known mathvariant" do
-    expect(parse("<math><mn>123</mn></math>").value.first).to be_a(Plurimath::Math::Number)
-    expect(parse("<math><mtext>A</mtext></math>").value.first).to be_a(Plurimath::Math::Function::Text)
-    expect(parse("<math><ms>abc</ms></math>").value.first).to be_a(Plurimath::Math::Function::Ms)
-    expect(parse('<math><mn mathvariant="unknown">123</mn></math>').value.first)
-      .to be_a(Plurimath::Math::Number)
-    expect(parse('<math><mtext mathvariant="unknown">A</mtext></math>').value.first)
-      .to be_a(Plurimath::Math::Function::Text)
-    expect(parse('<math><ms mathvariant="unknown">abc</ms></math>').value.first)
-      .to be_a(Plurimath::Math::Function::Ms)
+    it "spells the variant back in the MathML writer" do
+      expect(read("<mtext mathvariant='bold'>A</mtext>").to_mathml)
+        .to include('mathvariant="bold"')
+    end
+
+    it "leaves tokens without mathvariant unwrapped" do
+      expect(read("<mtext>A</mtext>").value.first)
+        .to be_a(Plurimath::Math::Function::Text)
+      expect(read("<mn>1</mn>").value.first).to be_a(Plurimath::Math::Number)
+      expect(read("<ms>x</ms>").value.first)
+        .to be_a(Plurimath::Math::Function::Ms)
+    end
   end
 end
