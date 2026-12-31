@@ -123,7 +123,7 @@ bindings, which amath removes before returning the tree.
 |artifact checksum (`artifacts/asciimath.json`) |`sha256:013318a2ab61d9097b87b084d331fbe7c09a71ae02268e6443f415690c17985a`
 |artifact compiler (Parsanol) |`1.8.36.0`
 |artifact entries |`dot comma arabic`
-|runtime amath gem |`0.2.26`
+|runtime amath gem |`0.2.27`
 |runtime artifact checksum |`sha256:013318a2ab61d9097b87b084d331fbe7c09a71ae02268e6443f415690c17985a`
 |runtime grammar source hash |`sha256:f10c298b9863ddd7ea460d202351732b23f4b1a36cd26aa14778a96f977b2361`
 |runtime artifact compiler (Parsanol) |`1.8.36.0`
