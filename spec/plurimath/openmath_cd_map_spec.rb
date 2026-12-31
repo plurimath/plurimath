@@ -57,46 +57,56 @@ RSpec.describe Plurimath::Openmath::CdMap do
     expect(described_class.binding_key("transc1", "sin")).to be_nil
   end
 
-  it "writes canonical CD symbols and reads legacy spellings back" do
+  it "pins compatibility writer spellings and reads canonical symbols" do
+    expect(described_class.writer_pair("divide")).to eq(%w[arith1 divided_by])
+    expect(described_class.writer_pair("max")).to eq(%w[arith1 max])
+    expect(described_class.writer_pair("min")).to eq(%w[arith1 min])
+    expect(described_class.operation_pair("divide")).to eq(%w[arith1 divide])
+    expect(described_class.operation_pair("max")).to eq(%w[minmax1 max])
+
     formula = Plurimath::Math.parse("1/4", :asciimath)
-    xml = formula.to_openmath
-    expect(xml).to include('cd="arith1" name="divide"')
-    expect(Plurimath::Math.parse(xml, :openmath).evaluate.value).to eq(Rational(1, 4))
-
-    legacy = Plurimath::Math.parse(
-      openmath('<OMA><OMS cd="arith1" name="divided_by"/><OMI>1</OMI><OMI>4</OMI></OMA>'),
+    expect(formula.to_openmath).to include('cd="arith1" name="divided_by"')
+    canonical = Plurimath::Math.parse(
+      openmath('<OMA><OMS cd="arith1" name="divide"/><OMI>1</OMI><OMI>4</OMI></OMA>'),
       :openmath,
     )
-    expect(legacy.evaluate.value).to eq(Rational(1, 4))
+    expect(canonical.evaluate.value).to eq(Rational(1, 4))
   end
 
-  it "writes the mapped transcendental and root functions" do
+  it "reads the canonical transcendental and root symbols" do
     {
-      "sin(x)" => %w[transc1 sin],
-      "cos(x)" => %w[transc1 cos],
-      "exp(x)" => %w[transc1 exp],
-      "ln(x)" => %w[transc1 ln],
-      "abs(x)" => %w[arith1 abs],
-      "floor(x)" => %w[rounding1 floor],
-      "ceil(x)" => %w[rounding1 ceiling],
-      "sqrt(x)" => %w[arith1 root],
-    }.each do |source, (cd, name)|
-      formula = Plurimath::Math.parse(source, :asciimath)
-      xml = formula.to_openmath
-      expect(xml).to include(%(cd="#{cd}" name="#{name}")), source
-      parsed = Plurimath::Math.parse(xml, :openmath)
-      expect(parsed.evaluate(x: 1).value).to eq(formula.evaluate(x: 1).value), source
+      "transc1/sin" => "sin(x)",
+      "transc1/cos" => "cos(x)",
+      "transc1/exp" => "exp(x)",
+      "transc1/ln" => "ln(x)",
+      "arith1/abs" => "abs(x)",
+      "rounding1/floor" => "floor(x)",
+      "rounding1/ceiling" => "ceil(x)",
+    }.each do |symbol, source|
+      cd, name = symbol.split("/")
+      parsed = Plurimath::Math.parse(
+        openmath(%(<OMA><OMS cd="#{cd}" name="#{name}"/><OMV name="x"/></OMA>)),
+        :openmath,
+      )
+      expected = Plurimath::Math.parse(source, :asciimath)
+      expect(parsed.evaluate(x: 1).value).to eq(expected.evaluate(x: 1).value), source
     end
-  end
 
-  it "writes max and min as the MathML 4 minmax1 symbols and reads arith1 back" do
-    formula = Plurimath::Math.parse("max(1, 2)", :asciimath)
-    expect(formula.to_openmath).to include('cd="minmax1" name="max"')
-    legacy = Plurimath::Math.parse(
-      openmath('<OMA><OMS cd="arith1" name="max"/><OMI>1</OMI><OMI>4</OMI><OMI>2</OMI></OMA>'),
+    root = Plurimath::Math.parse(
+      openmath('<OMA><OMS cd="arith1" name="root"/><OMI>4</OMI><OMI>2</OMI></OMA>'),
       :openmath,
     )
-    expect(legacy.evaluate.value).to eq(4)
+    expect(root.evaluate.value).to eq(2)
+  end
+
+  it "keeps the compatibility max/min writer spelling and reads minmax1 back" do
+    formula = Plurimath::Math.parse("max(1, 2)", :asciimath)
+    expect(formula.to_openmath).to include('cd="arith1" name="max"')
+    canonical = Plurimath::Math.parse(
+      openmath('<OMA><OMS cd="minmax1" name="max"/><OMI>1</OMI><OMI>4</OMI><OMI>2</OMI></OMA>'),
+      :openmath,
+    )
+    expect(canonical.evaluate.value).to eq(4)
   end
 
   it "reports unmapped model classes" do

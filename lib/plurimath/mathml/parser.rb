@@ -70,13 +70,15 @@ module Plurimath
 
       def capture_annotation(element)
         attributes = element.attribute_pairs.to_h
-        inner = element.children.map do |child|
-          if child.is_a?(Moxml::Element)
-            child.to_xml(indent: 0, expand_empty: false)
-          else
-            child.text
-          end
-        end.join
+        inner = if element.name == "annotation-xml"
+                  element.children.map do |child|
+                    if child.is_a?(Moxml::Element)
+                      child.to_xml(indent: 0, expand_empty: false)
+                    else
+                      child.text
+                    end
+                  end.join
+                end
         { "tag" => element.name, "attributes" => attributes,
           "content_xml" => inner }
       end

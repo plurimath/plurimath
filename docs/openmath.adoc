@@ -121,11 +121,16 @@ retain their byte comparisons; recorded output bytes remain unchanged.
 
 MathML `<semantics>` annotations are read, preserved and emitted:
 
-* `<annotation>` and `<annotation-xml>` entries keep their attributes
-  (`encoding`, `definitionURL`; `cd` and `name` on annotation-xml; `src`
-  and other wildcard attributes) and, for `annotation-xml`, the inner
-  structured XML — it is no longer flattened to text on output. The
-  projection to the Formula value remains the annotation text (plurimath#807).
+* Semantic annotations — encodings `application/openmath+xml`,
+  `MathML-Content`/`application/mathml-content+xml`, `application/x-tex`,
+  and the `mathmlkeys` `contentequiv` key (from `cd`/`name` or a
+  `definitionURL`) — keep their attributes (`encoding`, `definitionURL`,
+  `cd`, `name`, `src` and other wildcard attributes) and, for
+  `annotation-xml`, the inner structured XML instead of flattening it to
+  text on output. Other annotations (for example MathType-MTEF) keep the
+  existing text projection and emit no attributes, so existing corpus
+  output is unchanged. The projection to the Formula value remains the
+  annotation text (plurimath#807).
 * `Semantics#annotations` returns the structured view; `contentequiv?`
   recognizes the `mathmlkeys` `contentequiv` key (from `cd`/`name` or a
   `definitionURL` ending in `#contentequiv`); `openmath_annotation` and
@@ -159,15 +164,16 @@ CDs. The map covers arithmetic, comparisons, logic connectives, rounding,
 extrema, sets, determinant, and the transcendental/elementary functions
 (sin, cos, tan, sec, csc, cot, hyperbolics, inverses, exp, ln).
 
-* The OpenMath writer emits the canonical symbols: division is
-  `arith1/divide` (not the legacy `arith1/divided_by`), extrema are
-  `minmax1/max` and `minmax1/min`, `sqrt` becomes `arith1/root` with
-  degree 2, `root` becomes `arith1/root(radicand, degree)`, and the
-  mapped unary functions write their CD applications.
-* The converter accepts the canonical symbols and the legacy spellings
-  (`arith1/divided_by`, `arith1/max`, `arith1/min`, `linalg1/vector_product`,
-  `linalg3/determinant`) by resolving aliases through the map, and reads
-  the mapped transcendental functions back into their model classes.
+* The default OpenMath writer keeps the pinned compatibility spellings
+  for the frozen roundtrip corpus (`writer_spellings` in the map):
+  division emits `arith1/divided_by` and extrema `arith1/max`/`arith1/min`.
+  Its output for existing supported forms is unchanged; unmapped
+  functions (for example `sin`) still refuse.
+* The converter accepts the canonical official symbols as well
+  (`arith1/divide`, `minmax1/max`, `minmax1/min`, `arith1/root`,
+  `linalg1/determinant`, `linalg1/vectorproduct`) and the legacy
+  spellings by resolving aliases through the map, and reads the mapped
+  transcendental functions back into their model classes.
 * Binding-table integration resolves a canonical symbol to the row the
   openmath gem's shipped table carries its operation under
   (`arith1/divide` → `arith1/divided_by`, `minmax1/max` → `arith1/max`,

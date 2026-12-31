@@ -30,6 +30,7 @@ module Plurimath
       ENTRIES = DATA.fetch("entries")
       ALIASES = DATA.fetch("aliases")
       BINDING_KEYS = DATA.fetch("binding_keys")
+      WRITER_SPELLINGS = DATA.fetch("writer_spellings", {})
 
       # operation name (the Writer/Converter semantic hook) => "cd/name"
       OPERATIONS = Plurimath.shareable(
@@ -54,6 +55,14 @@ module Plurimath
 
       def operation_pair(operation)
         key = operation_key(operation)
+        key&.split("/", 2)
+      end
+
+      # The spelling the default writer emits for an operation: the pinned
+      # compatibility spelling when one is recorded, else the canonical
+      # symbol.
+      def writer_pair(operation)
+        key = WRITER_SPELLINGS[operation.to_s] || operation_key(operation)
         key&.split("/", 2)
       end
 

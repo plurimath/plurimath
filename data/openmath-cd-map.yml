@@ -231,6 +231,13 @@ aliases:
   arith1/min: minmax1/min
   linalg1/vector_product: linalg1/vectorproduct
   linalg3/determinant: linalg1/determinant
+# The spellings the default OpenMath writer emits for compatibility with the
+# pinned roundtrip corpus; the canonical CD symbols (entries above) are
+# accepted on read and validated against the official CDs.
+writer_spellings:
+  divide: arith1/divided_by
+  max: arith1/max
+  min: arith1/min
 binding_keys:
   arith1/divide: arith1/divided_by
   linalg1/determinant: linalg3/determinant

@@ -294,7 +294,7 @@ RSpec.describe Plurimath::Openmath do
       formula = Plurimath::Math.parse(input, :asciimath)
       expect(Plurimath::Math.parse(formula.to_openmath, :openmath).evaluate(x: 3).value).to eq(result)
     end
-    expect { Plurimath::Math.parse('"ustd(1.230, 0.004)"', :asciimath).to_openmath }
+    expect { Plurimath::Math.parse("sin(x)", :asciimath).to_openmath }
       .to raise_error(Plurimath::Math::ParseError)
   end
 

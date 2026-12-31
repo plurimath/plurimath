@@ -8,6 +8,13 @@ module Plurimath
         "annotation-xml": %w[annotation_xml_encoding definitionURL cd name],
       }.freeze
       DEFINITION_URL_READERS = %w[definition_url definitionURL].freeze
+      # The semantic annotation encodings whose attributes and structured
+      # content are preserved; other annotations keep the legacy text
+      # projection so existing output stays unchanged.
+      SEMANTIC_ANNOTATION_ENCODINGS = %w[
+        application/openmath+xml mathml-content application/mathml-content+xml
+        application/x-tex
+      ].freeze
 
       private
 
@@ -315,12 +322,26 @@ module Plurimath
 
         entries.map do |annotation|
           meta = annotation_attributes(annotation, tag_name)
+          next {} unless semantic_annotation?(meta, tag_name)
+
           if tag_name == :"annotation-xml"
             xml = annotation_xml_content(annotation)
             meta["content_xml"] = xml unless xml.nil? || xml.strip.empty?
           end
           meta
         end
+      end
+
+      # Whether an annotation carries semantic interchange data: a
+      # supported encoding or the mathmlkeys contentequiv key.
+      def semantic_annotation?(attributes, _tag_name = nil)
+        encoding = attributes["encoding"].to_s.downcase
+        if SEMANTIC_ANNOTATION_ENCODINGS.any? { |prefix| encoding.start_with?(prefix) }
+          return true
+        end
+
+        (attributes["cd"] == "mathmlkeys" && attributes["name"] == "contentequiv") ||
+          attributes["definitionURL"].to_s.end_with?("#contentequiv")
       end
 
       def annotation_attributes(annotation, tag_name)

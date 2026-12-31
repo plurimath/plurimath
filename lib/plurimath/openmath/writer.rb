@@ -78,10 +78,9 @@ module Plurimath
           divide(evaluate_node(node.parameter_one), evaluate_node(node.parameter_two))
         when Math::Function::Power
           power(evaluate_node(node.parameter_one), evaluate_node(node.parameter_two))
-        when Math::Function::Root
-          root_node(node)
-        when Math::Function::Sqrt
-          root_node(node, default_degree: "2")
+        when Math::Function::Abs, Math::Function::Floor, Math::Function::Ceil
+          cd, name = CdMap.class_key(node).split("/", 2)
+          application(cd, name, evaluate_node(node.parameter_one))
         when Math::Function::Max, Math::Function::Min
           function_arguments(node)
         when Math::Function::Text
@@ -96,9 +95,6 @@ module Plurimath
         when Math::Function::Semantics
           semantics_fragment(node)
         else
-          mapped = mapped_unary(node)
-          return mapped if mapped
-
           unsupported(node)
         end
       end
@@ -113,38 +109,8 @@ module Plurimath
         evaluate_node(node.parameter_one)
       end
 
-      # Unary model functions the CD map pins (transcendental, rounding,
-      # absolute value, determinant) write their standard CD application.
-      WRITER_UNARY = %w[
-        Abs Floor Ceil Det Sin Cos Tan Sec Csc Cot Sinh Cosh Tanh Sech Csch
-        Coth Arcsin Arccos Arctan Exp Ln
-      ].freeze
-
-      def mapped_unary(node)
-        return unless node.is_a?(Math::Function::UnaryFunction)
-        return unless WRITER_UNARY.include?(node.class.name.to_s.split("::").last)
-
-        key = CdMap.class_key(node)
-        unsupported(node) unless key
-        cd, name = key.split("/", 2)
-        application(cd, name, evaluate_node(node.parameter_one))
-      end
-
-      # arith1/root(radicand, degree): the Plurimath Root holds the degree in
-      # parameter_one and the radicand in parameter_two; Sqrt is degree 2.
-      def root_node(node, default_degree: nil)
-        degree = if default_degree
-                   "<OMI>#{escape(default_degree)}</OMI>"
-                 else
-                   evaluate_node(node.parameter_one)
-                 end
-        radicand = default_degree ? evaluate_node(node.parameter_one) : evaluate_node(node.parameter_two)
-        cd, name = CdMap.operation_pair("root") || %w[arith1 root]
-        application(cd, name, radicand, degree)
-      end
-
       def symbol_from_map(operation)
-        cd, name = CdMap.operation_pair(operation) || %w[nums1 pi]
+        cd, name = CdMap.writer_pair(operation) || %w[nums1 pi]
         %(<OMS cd="#{escape(cd)}" name="#{escape(name)}"/>)
       end
 
@@ -201,7 +167,7 @@ module Plurimath
       end
 
       def negate(value)
-        cd, name = CdMap.operation_pair("unary_minus") || %w[arith1 unary_minus]
+        cd, name = CdMap.writer_pair("unary_minus") || %w[arith1 unary_minus]
         application(cd, name, value)
       end
 
@@ -249,12 +215,12 @@ module Plurimath
         end
         unsupported(node) if arguments.any?(&:empty?)
         operation = node.is_a?(Math::Function::Max) ? "max" : "min"
-        cd, name = CdMap.operation_pair(operation) || %w[minmax1 #{operation}]
+        cd, name = CdMap.writer_pair(operation) || %w[arith1 #{operation}]
         application(cd, name, *arguments.map { |argument| evaluate_node(argument) })
       end
 
       def apply_operation(operation, default_cd, default_name, left, right)
-        cd, name = CdMap.operation_pair(operation) || [default_cd, default_name]
+        cd, name = CdMap.writer_pair(operation) || [default_cd, default_name]
         application(cd, name, left, right)
       end
 

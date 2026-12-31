@@ -217,6 +217,7 @@ spaces.
 |`authority:` |`nil`
 |`format:` |`nil`
 |`legacy_mstyle:` |`false`
+|`semantics:` |`false`
 |===
 // END GENERATED writer-options
 

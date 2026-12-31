@@ -674,18 +674,19 @@ module Plurimath
                                                 :annotation)
         annotations += build_annotation_entries(semantics.annotation_xml_value,
                                                 :"annotation-xml")
-        metas = captured_annotation_meta || begin
+        metas = captured_annotation_meta
+        unless metas
           fallback = []
           fallback += build_annotation_meta(semantics.annotation_value,
                                             :annotation)
           fallback += build_annotation_meta(semantics.annotation_xml_value,
                                             :"annotation-xml")
-          fallback
+          metas = fallback if fallback.any? { |meta| !meta.empty? }
         end
         Plurimath::Math::Function::Semantics.new(
           content,
           annotations.empty? ? nil : annotations,
-          metas.empty? ? nil : metas,
+          metas,
         )
       end
 
@@ -697,12 +698,17 @@ module Plurimath
 
         ordered = group.select { |entry| entry["tag"] == "annotation" } +
           group.select { |entry| entry["tag"] == "annotation-xml" }
-        ordered.map do |entry|
+        metas = ordered.map do |entry|
           meta = entry.fetch("attributes").transform_keys(&:to_s)
+          next {} unless semantic_annotation?(meta, entry["tag"])
+
           xml = entry["content_xml"]
-          meta["content_xml"] = xml unless xml.nil? || xml.strip.empty?
+          if entry["tag"] == "annotation-xml" && !xml.nil? && !xml.strip.empty?
+            meta["content_xml"] = xml
+          end
           meta
         end
+        metas if metas.any? { |meta| !meta.empty? }
       end
 
       # MathML element: <maction> - read as the child it renders.
