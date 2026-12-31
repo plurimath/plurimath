@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:plurimath:llm-compile:1",
+  "title": "Plurimath host-compiled math contract (plurimath.compile/1)",
+  "description": "Request and response documents of the deterministic host-compiled math contract (plurimath#839). A request document is accepted by Plurimath::CompilationRequest.call; a response document is the result of Plurimath::Math::Compile.validate, .normalize or .compile (Result#to_h). See docs/llm-contract.adoc for the prose specification and docs/llm-compile-tools.json for the agent tool definitions.",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/response" }
+  ],
+  "$defs": {
+    "notation": {
+      "type": "string",
+      "description": "Input notation name (Plurimath::Math::VALID_TYPES keys).",
+      "enum": [
+        "omml",
+        "html",
+        "latex",
+        "mathml",
+        "unitsml",
+        "unicode",
+        "asciimath",
+        "pma",
+        "openmath",
+        "content_mathml",
+        "typst"
+      ]
+    },
+    "outputNotation": {
+      "type": "string",
+      "description": "Output notation name: VALID_TYPES minus the input-only pma.",
+      "enum": [
+        "omml",
+        "html",
+        "latex",
+        "mathml",
+        "unitsml",
+        "unicode",
+        "asciimath",
+        "openmath",
+        "content_mathml",
+        "typst"
+      ]
+    },
+    "errorCode": {
+      "type": "string",
+      "description": "Stable diagnostic code of the contract.",
+      "enum": [
+        "invalid_request",
+        "invalid_input",
+        "invalid_notation",
+        "unsupported_output_notation",
+        "invalid_option",
+        "unsupported_option",
+        "input_too_large",
+        "depth_exceeded",
+        "node_limit_exceeded",
+        "empty_input",
+        "parse_error",
+        "missing_dependency",
+        "unsupported_output",
+        "write_error",
+        "internal_error"
+      ]
+    },
+    "validateOptions": {
+      "type": "object",
+      "description": "Closed options of validate and normalize. Unknown keys and keys that do not apply to the notation are refused with invalid_option or unsupported_option.",
+      "properties": {
+        "strict": {
+          "type": "boolean",
+          "default": true,
+          "description": "Strict profile: refuse blank input and a formula with no content. Set false to admit empty formulas."
+        },
+        "max_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 65536,
+          "description": "Maximum UTF-8 byte length of text, checked before parsing."
+        },
+        "max_depth": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 64,
+          "description": "Maximum depth of the parsed formula tree; the root formula is depth 0."
+        },
+        "max_nodes": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 4096,
+          "description": "Maximum number of formula tree nodes."
+        },
+        "locale": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Parse locale for asciimath, latex, unicode and html input only."
+        },
+        "version": {
+          "type": "integer",
+          "enum": [2, 3],
+          "description": "OpenMath version for openmath and content_mathml input or output only."
+        }
+      },
+      "additionalProperties": false
+    },
+    "compileOptions": {
+      "type": "object",
+      "description": "Closed options of compile. Output options apply only to the target notations named in each description; any other use is refused with unsupported_option.",
+      "properties": {
+        "strict": {
+          "type": "boolean",
+          "default": true,
+          "description": "Strict profile: refuse blank input and a formula with no content."
+        },
+        "max_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 65536,
+          "description": "Maximum UTF-8 byte length of text, checked before parsing."
+        },
+        "max_depth": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 64,
+          "description": "Maximum depth of the parsed formula tree; the root formula is depth 0."
+        },
+        "max_nodes": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 4096,
+          "description": "Maximum number of formula tree nodes."
+        },
+        "locale": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Parse locale for asciimath, latex, unicode and html input only."
+        },
+        "version": {
+          "type": "integer",
+          "enum": [2, 3],
+          "description": "OpenMath version for openmath and content_mathml input or output only."
+        },
+        "display_style": {
+          "type": "boolean",
+          "description": "DisplayStyle of MathML or OMML output; to mathml or omml only."
+        },
+        "split_on_linebreak": {
+          "type": "boolean",
+          "description": "Split MathML or OMML output on line breaks; to mathml or omml only."
+        },
+        "intent": {
+          "type": "boolean",
+          "description": "Emit MathML intent annotations; to mathml only."
+        },
+        "unary_function_spacing": {
+          "type": "boolean",
+          "description": "Space unary function application in MathML; to mathml only."
+        },
+        "legacy_mstyle": {
+          "type": "boolean",
+          "description": "Emit the MathML 3 mstyle wrapper; to mathml only."
+        },
+        "profile": {
+          "enum": ["iso_80000_2"],
+          "description": "Presentation profile; to mathml or omml only. Requires the context option when context is non-empty."
+        },
+        "context": {
+          "type": "object",
+          "description": "Identifier roles for the presentation profile; to mathml or omml only. Requires profile.",
+          "additionalProperties": {
+            "type": "string",
+            "enum": ["constant", "variable", "context_free_function"]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "validateRequest": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "plurimath.compile/1" },
+        "operation": { "const": "validate" },
+        "text": { "type": "string", "description": "Formula text in the input notation." },
+        "notation": { "$ref": "#/$defs/notation" },
+        "options": { "$ref": "#/$defs/validateOptions" }
+      },
+      "required": ["schema", "operation", "text", "notation"],
+      "additionalProperties": false
+    },
+    "normalizeRequest": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "plurimath.compile/1" },
+        "operation": { "const": "normalize" },
+        "text": { "type": "string", "description": "Formula text in the input notation." },
+        "notation": { "$ref": "#/$defs/notation" },
+        "options": { "$ref": "#/$defs/validateOptions" }
+      },
+      "required": ["schema", "operation", "text", "notation"],
+      "additionalProperties": false
+    },
+    "compileRequest": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "plurimath.compile/1" },
+        "operation": { "const": "compile" },
+        "text": { "type": "string", "description": "Formula text in the from notation." },
+        "from": { "$ref": "#/$defs/notation" },
+        "to": { "$ref": "#/$defs/outputNotation" },
+        "options": { "$ref": "#/$defs/compileOptions" }
+      },
+      "required": ["schema", "operation", "text", "from", "to"],
+      "additionalProperties": false
+    },
+    "request": {
+      "oneOf": [
+        { "$ref": "#/$defs/validateRequest" },
+        { "$ref": "#/$defs/normalizeRequest" },
+        { "$ref": "#/$defs/compileRequest" }
+      ]
+    },
+    "stats": {
+      "type": "object",
+      "description": "Parsed-tree statistics of a successful call.",
+      "properties": {
+        "bytes": { "type": "integer", "minimum": 0 },
+        "nodes": { "type": "integer", "minimum": 1 },
+        "depth": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["bytes", "nodes", "depth"],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "description": "Structured refusal. Offsets and category are the ParseError diagnostics of plurimath#817; cause is the class name of the underlying exception.",
+      "properties": {
+        "code": { "$ref": "#/$defs/errorCode" },
+        "message": { "type": "string" },
+        "byte_offset": { "type": ["integer", "null"], "minimum": 0 },
+        "char_offset": { "type": ["integer", "null"], "minimum": 0 },
+        "category": { "type": ["string", "null"] },
+        "cause": { "type": ["string", "null"] }
+      },
+      "required": ["code", "message", "byte_offset", "char_offset", "category", "cause"],
+      "additionalProperties": false
+    },
+    "successResponse": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "plurimath.compile/1" },
+        "operation": { "type": "string", "enum": ["validate", "normalize", "compile"] },
+        "ok": { "const": true },
+        "notation": {
+          "type": "string",
+          "description": "Target notation of the call: the output notation of normalize and compile, the input notation of validate.",
+          "enum": [
+            "omml",
+            "html",
+            "latex",
+            "mathml",
+            "unitsml",
+            "unicode",
+            "asciimath",
+            "pma",
+            "openmath",
+            "content_mathml",
+            "typst"
+          ]
+        },
+        "output": {
+          "type": ["string", "null"],
+          "description": "Target bytes for normalize and compile; null for validate."
+        },
+        "stats": { "$ref": "#/$defs/stats" },
+        "error": { "type": "null" }
+      },
+      "required": ["schema", "operation", "ok", "notation", "output", "stats", "error"],
+      "additionalProperties": false
+    },
+    "failureResponse": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "plurimath.compile/1" },
+        "operation": {
+          "type": ["string", "null"],
+          "enum": ["validate", "normalize", "compile", null],
+          "description": "null when the request envelope was malformed."
+        },
+        "ok": { "const": false },
+        "notation": {
+          "type": ["string", "null"],
+          "description": "Target notation when it was resolved before the failure, else null.",
+          "enum": [
+            "omml",
+            "html",
+            "latex",
+            "mathml",
+            "unitsml",
+            "unicode",
+            "asciimath",
+            "pma",
+            "openmath",
+            "content_mathml",
+            "typst",
+            null
+          ]
+        },
+        "output": { "type": "null" },
+        "stats": { "type": "null" },
+        "error": { "$ref": "#/$defs/error" }
+      },
+      "required": ["schema", "operation", "ok", "notation", "output", "stats", "error"],
+      "additionalProperties": false
+    },
+    "response": {
+      "oneOf": [
+        { "$ref": "#/$defs/successResponse" },
+        { "$ref": "#/$defs/failureResponse" }
+      ]
+    }
+  }
+}

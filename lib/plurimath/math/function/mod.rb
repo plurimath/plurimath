@@ -40,17 +40,27 @@ module Plurimath
         def to_mathml_without_math_tag(intent, options:)
           mi_tag = xml_element("mi")
           mi_tag << "mod" unless hide_function_name
+          first_node = parameter_one&.to_mathml_without_math_tag(intent,
+                                                                 options: options)
+          second_node = parameter_two&.to_mathml_without_math_tag(intent,
+                                                                  options: options)
           value_array = [mi_tag]
-          if parameter_one
-            value_array.insert(0,
-                               parameter_one&.to_mathml_without_math_tag(intent,
-                                                                         options: options))
-          end
-          if parameter_two
-            value_array << parameter_two&.to_mathml_without_math_tag(intent,
-                                                                     options: options)
-          end
-          XmlHelper.update_nodes(xml_element("mrow"), value_array)
+          value_array.insert(0, first_node) if parameter_one
+          value_array << second_node if parameter_two
+          mrow = XmlHelper.update_nodes(xml_element("mrow"), value_array)
+          # The rendered operands are handed to the intent so it names them
+          # without guessing which child is the `mod` token.
+          intentify(
+            mrow,
+            intent,
+            func_name: :remainder,
+            intent_name: intent_names[:name],
+            options: { arguments: [first_node, second_node] },
+          )
+        end
+
+        def intent_names
+          { name: "remainder" }
         end
 
         def to_latex(options:)

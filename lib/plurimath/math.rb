@@ -3,6 +3,7 @@
 module Plurimath
   module Math
     autoload :Core, "#{__dir__}/math/core"
+    autoload :Compile, "#{__dir__}/math/compile"
     autoload :Evaluation, "#{__dir__}/math/evaluation"
     autoload :SemanticTree, "#{__dir__}/math/semantic_tree"
     autoload :Formula, "#{__dir__}/math/formula"
@@ -32,6 +33,7 @@ module Plurimath
       pma: Pma,
       openmath: Plurimath::Openmath,
       content_mathml: Plurimath::ContentMathml,
+      typst: Typst,
     }.freeze
     # One minimal expression per notation for Plurimath.warm!. Each sample
     # exercises the notation's grammar and a nontrivial model node so the
@@ -55,6 +57,7 @@ module Plurimath
                 "<OMI>1</OMI><OMI>2</OMI></OMA></OMOBJ>",
       content_mathml: '<math xmlns="http://www.w3.org/1998/Math/MathML">' \
                       "<apply><plus/><cn>1</cn><cn>2</cn></apply></math>",
+      typst: "x^2 + 1/2",
     }.freeze
     # Types Plurimath reads but has no writer for.
     INPUT_ONLY_TYPES = %i[pma].freeze

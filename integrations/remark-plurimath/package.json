@@ -1,0 +1,47 @@
+{
+  "name": "remark-plurimath",
+  "version": "0.1.0",
+  "description": "Remark plugin that converts Markdown/MDX math to MathML (or another Plurimath notation) with Plurimath",
+  "license": "BSD-2-Clause",
+  "author": "Ribose Inc.",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "remark",
+    "remark-plugin",
+    "mdx",
+    "astro",
+    "mathml",
+    "math",
+    "plurimath"
+  ],
+  "dependencies": {
+    "@plurimath/plurimath": "^1.0.8"
+  },
+  "peerDependencies": {
+    "remark-math": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "remark-math": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,377 @@
+= Host-compiled math contract (`plurimath.compile/1`)
+:toc:
+
+This document specifies the deterministic host-compiled math contract for
+agents and LLM tool calls proposed in
+https://github.com/plurimath/plurimath/issues/839[plurimath#839]. The model
+emits compact source notation (LaTeX or AsciiMath); the host validates it
+and compiles the target bytes (MathML, OMML, LaTeX, ...) itself. The Ruby
+implementation ships as `Plurimath::Math::Compile` and
+`Plurimath::CompilationRequest`. For usage examples and an agent recipe see
+link:llm-compile.adoc[the host-compile guide].
+
+The machine-readable artifacts are:
+
+* link:llm-compile.schema.json[`llm-compile.schema.json`]: JSON Schema
+  (draft 2020-12) for the request and response documents.
+* link:llm-compile-tools.json[`llm-compile-tools.json`]: neutral agent tool
+  definitions (`plurimath.llm-tools/1`) for `plurimath_validate`,
+  `plurimath_normalize` and `plurimath_compile`.
+* `spec/fixtures/compile/vectors-v1.json`: conformance vectors.
+
+The contract builds on the structured parse diagnostics of
+https://github.com/plurimath/plurimath/issues/817[plurimath#817] (see
+link:error-taxonomy.adoc[the error taxonomy]) and the preload entry point of
+https://github.com/plurimath/plurimath/issues/818[plurimath#818]. It is
+implemented in Ruby; TypeScript and Rust ports consume the same wire
+documents and vectors (see <<cross-engine>>).
+
+== Ruby entry points
+
+`Plurimath::Math::Compile` is autoloaded with `Plurimath::Math`:
+
+[source,ruby]
+----
+Plurimath::Math::Compile.validate(text, notation, options: {})
+Plurimath::Math::Compile.normalize(text, notation, options: {})
+Plurimath::Math::Compile.compile(text, from:, to:, options: {})
+----
+
++options+ is a closed Hash with Symbol or String keys. Individual keyword
+arguments are accepted as well (`validate(text, :asciimath, max_bytes:
+1024)`); when both are given, keywords win. A non-Hash +options+ value is
+refused with `invalid_option`.
+
+`Plurimath::CompilationRequest.call(json)` accepts one request document as
+a JSON String and returns the canonical JSON response String.
+
+Every entry point returns a value, never a raw Plurimath exception for input
+it was asked to judge:
+
+[source,ruby]
+----
+result = Plurimath::Math::Compile.compile("\\frac{a}{b}", from: :latex, to: :mathml)
+result.ok?          # => true
+result.failure?     # => false
+result.operation    # => :compile
+result.notation     # => "mathml"
+result.output       # => "<math ...>..."
+result.stats        # => { "bytes" => 11, "nodes" => 4, "depth" => 2 }
+result.error        # => nil
+result.to_h         # the response document (String keys)
+----
+
+On failure, `result.ok?` is false, `result.output` and `result.stats` are
+`nil`, and `result.error` is a `Plurimath::Math::Compile::Diagnostic`:
+
+[source,ruby]
+----
+result.error.code         # => "parse_error"
+result.error.message      # => "AsciiMath input rejected at character 1 (byte 2): ..."
+result.error.byte_offset  # => 2
+result.error.char_offset  # => 1
+result.error.category     # => nil
+result.error.cause        # => #<Parslet::ParseFailed ...> (the Ruby exception)
+result.error.to_h         # {"code" => ..., "cause" => "Parslet::ParseFailed", ...}
+----
+
+== Request envelope
+
+A request document is a JSON object. The schema version is
+`plurimath.compile/1`.
+
+[cols="1,1,2,1",options="header"]
+|===
+| Field | Type | Meaning | Required
+
+| `schema` | string | Exactly `"plurimath.compile/1"`. | always
+| `operation` | string | `validate`, `normalize` or `compile`. | always
+| `text` | string | The formula text in the source notation. | always
+| `notation` | string | Input notation for `validate` and `normalize`. | validate, normalize
+| `from` | string | Input notation of `compile`. | compile
+| `to` | string | Output notation of `compile`; must be writable. | compile
+| `options` | object | Closed options object (<<options>>); defaults to `{}`. | optional
+|===
+
+Unknown fields, missing required fields, a wrong `schema`, an unknown
+`operation`, a non-object document and invalid JSON are all refused with the
+error code `invalid_request` (see <<envelope-errors>>). Values inside
+`text`, `notation`, `from`, `to` and `options` are judged by the operation,
+not by the envelope.
+
+== Response envelope
+
+The response is a JSON object (in Ruby, `Result#to_h`; from
+`CompilationRequest.call`, the canonical JSON text with keys sorted at every
+level and no whitespace):
+
+[cols="1,1,2",options="header"]
+|===
+| Field | Type | Meaning
+
+| `schema` | string | `"plurimath.compile/1"`.
+| `operation` | string or null | The operation; null when the request envelope was malformed (`invalid_request`).
+| `ok` | boolean | `true` on success, `false` on failure.
+| `notation` | string or null | The output notation of `normalize` and `compile`, the validated notation of `validate`; null when it could not be resolved.
+| `output` | string or null | Target bytes for `normalize` and `compile`; null for `validate` and on failure.
+| `stats` | object or null | Parsed-tree statistics of a successful call: `bytes` (input byte length), `nodes` and `depth`; null on failure.
+| `error` | object or null | null on success; the <<diagnostics,diagnostic>> on failure.
+|===
+
+All seven fields are always present.
+
+== Operations
+
+=== validate
+
+Parses `text` as `notation`, checks the tree limits and strictness, and
+reports `ok` with `stats`, or the refusal. It writes nothing.
+
+=== normalize
+
+Parses `text` as `notation` and writes canonical bytes of the notation:
+
+[cols="1,2",options="header"]
+|===
+| Input `notation` | Canonical writer and `notation` of the response
+
+| `asciimath` | `to_asciimath`
+| `pma` | `to_asciimath`; response `notation` is `asciimath` because pma is input-only
+| `latex` | `to_latex` (for example `\dfrac{1}{2}` becomes `\frac{1}{2}`)
+| `unicode` | `to_unicodemath`
+| `mathml` | `to_mathml`
+| `omml` | `to_omml`
+| `html` | `to_html`
+| `unitsml` | `to_mathml(unitsml: { xml: true })` (MathML with UnitsML XML, the gem's unitsml output)
+| `openmath` | `to_openmath` (version from the `version` option, default 2)
+| `content_mathml` | `to_content_mathml` (version from the `version` option, default 2)
+|===
+
+Normalizing twice over equivalent spellings reaches the same bytes; see the
+normalize vectors in `spec/fixtures/compile/vectors-v1.json`.
+
+=== compile
+
+Parses `text` as `from` and writes the target notation `to`. The target
+writer is the same writer the gem exposes on `Plurimath::Math::Formula`:
+
+[cols="1,2",options="header"]
+|===
+| `to` | Writer
+
+| `asciimath` | `to_asciimath`
+| `latex` | `to_latex`
+| `unicode` | `to_unicodemath`
+| `html` | `to_html`
+| `mathml` | `to_mathml` with the MathML output options
+| `omml` | `to_omml` with the OMML output options
+| `unitsml` | `to_mathml(unitsml: { xml: true })`
+| `openmath` | `to_openmath(version:)`
+| `content_mathml` | `to_content_mathml(version:)`
+|===
+
+`pma` has no writer and is refused as `to` with
+`unsupported_output_notation`.
+
+== Notations
+
+Input notations are `Plurimath::Math::VALID_TYPES` keys; output notations are
+that set minus the input-only `pma`:
+
+[cols="1,1,1,2",options="header"]
+|===
+| Name | Input | Output | Parser or writer gems
+
+| `asciimath` | yes | yes | amath (dialect L) / `to_asciimath`
+| `latex` | yes | yes | latexmath / `to_latex`
+| `unicode` | yes | yes | umath / `to_unicodemath`
+| `mathml` | yes | yes | mml / `to_mathml`
+| `omml` | yes | yes | omml / `to_omml`
+| `html` | yes | yes | HTML parser / `to_html`
+| `unitsml` | yes | yes | unitsml gem / `to_mathml(unitsml: { xml: true })`
+| `pma` | yes | no | amath (dialect pma, input-only)
+| `openmath` | yes | yes | openmath gem / `to_openmath`
+| `content_mathml` | yes | yes | openmath gem / `to_content_mathml`
+|===
+
+[[options]]
+== Options
+
+The option set is closed per operation. Unknown keys are refused with
+`invalid_option`; a known key that does not apply to the operation's
+notations is refused with `unsupported_option`. Values are validated before
+parsing, so a bad option never reaches a parser or writer.
+
+[cols="1,1,1,1,2",options="header"]
+|===
+| Option | Type | Default | Operations | Meaning and applicability
+
+| `strict` | boolean | `true` | all | Strict profile: refuse blank input and a formula with no nodes. `false` admits empty formulas.
+| `max_bytes` | positive integer | `65536` | all | Maximum byte length of `text`, checked before parsing.
+| `max_depth` | positive integer | `64` | all | Maximum formula tree depth; the root formula is depth 0.
+| `max_nodes` | positive integer | `4096` | all | Maximum number of formula tree nodes.
+| `locale` | string or symbol | none | all | Parse locale; only when the input notation (`notation` or `from`) is `asciimath`, `html`, `latex` or `unicode`. An unsupported locale is `invalid_option`.
+| `version` | integer `2` or `3` | `2` | all | OpenMath version; only when the input or output notation is `openmath` or `content_mathml`.
+| `display_style` | boolean | formula's | compile | DisplayStyle of `mathml` or `omml` output.
+| `split_on_linebreak` | boolean | `false` | compile | Split `mathml` or `omml` output on line breaks.
+| `intent` | boolean | `false` | compile | Emit MathML intent annotations; `to: :mathml` only.
+| `unary_function_spacing` | boolean | `true` | compile | Unary function spacing; `to: :mathml` only.
+| `legacy_mstyle` | boolean | `false` | compile | MathML 3 `mstyle` wrapper; `to: :mathml` only.
+| `profile` | string | none | compile | Presentation profile (`iso_80000_2`); `to: :mathml` or `:omml` only.
+| `context` | object | `{}` | compile | Identifier roles (`constant`, `variable`, `context_free_function`) for `profile`; requires `profile` when non-empty; `to: :mathml` or `:omml` only.
+|===
+
+`validate` and `normalize` accept only the first six options; a write
+option on them is `invalid_option` (unknown for the operation). `normalize`
+applies `version` to both parse and output for `openmath` and
+`content_mathml`.
+
+== Limits and strictness
+
+The defaults bound untrusted model output: `max_bytes` 65536,
+`max_depth` 64, `max_nodes` 4096. A host may lower or raise them per call.
+Rate limiting and retries are host concerns; the contract bounds one call.
+
+* `max_bytes` is checked before parsing: `input_too_large` reports the
+  actual size and limit.
+* `max_depth` and `max_nodes` are measured on the parsed formula tree before
+  writing: `depth_exceeded` and `node_limit_exceeded` report the actual and
+  limit. A parser or writer that exhausts the Ruby stack is also reported
+  as `depth_exceeded`.
+* Tree metrics count `Plurimath::Math::Core` nodes reached through the node
+  fields. An empty `Formula` therefore has `nodes: 1` (the root only) and
+  `depth: 0`.
+* With `strict: true` (the default), a blank input (whitespace only) is
+  `empty_input` before parsing, and a parsed formula with no content nodes
+  (node count 1) is `empty_input` after parsing. This closes the silent-empty behaviour of
+  `Plurimath::Math.parse("", :asciimath)`. With `strict: false` the empty
+  result is returned as `ok` (stats `nodes: 1`, `depth: 0`); `normalize`
+  and `compile` then return an empty string output without calling the
+  writer.
+
+Check order is deterministic: notations; options (shape, value types and
+applicability); text (type/encoding, `max_bytes`, strict blank); parse
+(which also resolves the `locale` name, reported as `invalid_option`);
+tree limits (depth before nodes); strict empty check; write. Only the
+first failure is reported.
+
+== Determinism
+
+For the same `text`, notation and options, every operation returns the same
+`output`, `stats` and `to_h`, and `CompilationRequest.call` returns the same
+canonical JSON string; there are no timestamps or generated identifiers.
+The contract reads no ambient configuration: a localized input notation
+parses with the default locale unless the `locale` option names one, rather
+than inheriting a host-configured `Plurimath.configuration.locale`. Process
+warm-up (`Plurimath.warm!`) changes load timing only.
+
+[[diagnostics]]
+== Diagnostics semantics
+
+`error` has six fields:
+
+[cols="1,2",options="header"]
+|===
+| Field | Meaning
+
+| `code` | Stable machine code (table below).
+| `message` | Human-readable detail, stripped of surrounding whitespace. For `parse_error` it is the parser's detail (the cause's message when the refusal has one, else the ParseError message); for `write_error` it is `cannot write <to> output: <detail>`; for `unsupported_output` and `missing_dependency` it is the underlying error's message; for contract-generated refusals (limits, options, notations, invalid input, empty input) it is the contract's own sentence naming the actual and limit values where applicable.
+| `byte_offset` | Zero-based UTF-8 byte offset of a parse refusal, from `Plurimath::Math::ParseError#byte_offset` (plurimath#817); null otherwise or when the parser reports no position.
+| `char_offset` | Zero-based character offset of a parse refusal; null otherwise or when the parser reports no position.
+| `category` | Refusal category a parser names (for example pma's `reserved-word`); null otherwise or when it names none.
+| `cause` | In Ruby, the underlying exception object (`error.cause || error`); null for contract-generated refusals. In `to_h` and JSON, the exception class name, for example `"Parslet::ParseFailed"`, or null.
+|===
+
+[cols="1,2",options="header"]
+|===
+| Code | When
+
+| `invalid_request` | `CompilationRequest` envelope only: not a JSON object, invalid JSON, wrong `schema`, unknown `operation`, missing or unknown fields.
+| `invalid_input` | `text` is not a String, has invalid encoding, or its encoding is not ASCII-compatible (for example UTF-16).
+| `invalid_notation` | `notation`, `from` or `to` names an unknown notation.
+| `unsupported_output_notation` | `to` names a known input-only notation (`pma`).
+| `invalid_option` | `options` is not a Hash; an option name is not a string or symbol; an option is unknown for the operation; or a value is invalid (non-positive or non-integer limit, non-boolean boolean, `version` not 2 or 3, unknown `profile`, bad `context` role or non-Hash `context`, non-empty `context` without `profile`, unsupported `locale`).
+| `unsupported_option` | A known option does not apply: `locale` on a non-localized input, `version` without `openmath`/`content_mathml`, or a write option on a target it does not support.
+| `input_too_large` | `text.bytesize` exceeds `max_bytes`.
+| `depth_exceeded` | Parsed tree depth exceeds `max_depth`, or a parser or writer exhausted the Ruby stack.
+| `node_limit_exceeded` | Parsed tree node count exceeds `max_nodes`.
+| `empty_input` | Strict profile refused blank input or a formula with no nodes.
+| `parse_error` | The source parser refused `text`; carries the ParseError offsets, category and cause.
+| `missing_dependency` | A parser or writer gem could not be loaded.
+| `unsupported_output` | The target writer refused to express the model (for example an OpenMath or Content MathML refusal, or `UnsupportedSerialization`).
+| `write_error` | Any other target writer failure.
+| `internal_error` | An unexpected `StandardError` escaped the call boundary; a Plurimath defect.
+|===
+
+No raw Plurimath exception escapes `validate`, `normalize`, `compile` or
+`CompilationRequest.call`. `Interrupt`, `SignalException` and `NoMemoryError`
+are not swallowed.
+
+[[envelope-errors]]
+=== Envelope errors
+
+`invalid_request` responses carry `operation: null`, `notation: null`,
+`output: null`, `stats: null` and an `error` whose offsets, category and
+cause are null. Everything else is the same response document.
+
+[[cross-engine]]
+== Cross-engine conformance
+
+The response `output` bytes and `stats` are the contract: a conforming port
+must reproduce them for the vectors. Parser-refusal `message` and `cause`
+strings are engine-specific and are checked by the Ruby specs rather than
+by the portable subset of the vectors.
+
+`spec/fixtures/compile/vectors-v1.json` holds cases of the form:
+
+[source,json]
+----
+{
+  "id": "compile-latex-to-asciimath-dfrac",
+  "request": {
+    "schema": "plurimath.compile/1",
+    "operation": "compile",
+    "text": "\\dfrac{1}{2}",
+    "from": "latex",
+    "to": "asciimath"
+  },
+  "expect": {
+    "ok": true,
+    "operation": "compile",
+    "notation": "asciimath",
+    "output": "frac(1)(2)",
+    "stats": { "bytes": 12, "depth": 2, "nodes": 4 },
+    "error": null
+  },
+  "expected_wire": "{\"error\":null,...}"
+}
+----
+
+`expect` is a subset match over the parsed response: every key it names must
+match (nested objects are matched key by key), so a port only asserts the
+portable fields. `expected_wire` is the exact canonical Ruby response for
+byte-for-byte regression checks. Every request and `expected_wire` is also
+validated against link:llm-compile.schema.json[`llm-compile.schema.json`] by
+the Ruby spec. Vectors marked `"schema_valid_request": false`
+deliberately violate the request schema (unknown notation, pma output,
+unknown option, non-integer limit) to exercise the contract's own
+refusals; their responses still conform to the response schema.
+
+== Tool schema
+
+link:llm-compile-tools.json[`llm-compile-tools.json`] defines three neutral
+tools with self-contained JSON Schema `input_schema` objects:
+
+[cols="1,2",options="header"]
+|===
+| Tool | Arguments
+
+| `plurimath_validate` | `text`, `notation`, optional `options` (validate option set).
+| `plurimath_normalize` | `text`, `notation`, optional `options` (validate option set).
+| `plurimath_compile` | `text`, `from`, `to`, optional `options` (compile option set).
+|===
+
+Tool arguments map onto the request document by adding
+`"schema": "plurimath.compile/1"` and the tool's `operation`; the response
+is the response document described above and in
+link:llm-compile.schema.json[`llm-compile.schema.json`].

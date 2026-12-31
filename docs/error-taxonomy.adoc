@@ -64,3 +64,11 @@ TypeScript errors extend `PlurimathError` and expose a stable `code`:
 
 The numeric evaluation codes (`EVAL_*`) are defined in
 `plurimath-ts/src/core/errors.ts`.
+
+== Host-compiled math diagnostics
+
+`Plurimath::Math::Compile` wraps the parse diagnostics above in the stable
+error codes of the host-compiled math contract (`parse_error`,
+`invalid_option`, `input_too_large`, `depth_exceeded`, ...). See
+link:llm-contract.adoc[the host-compiled math contract] for the codes, the
+diagnostic fields and the agent tool schema.
