@@ -62,6 +62,7 @@ module Plurimath
       autoload :Ms, "#{__dir__}/function/ms"
       autoload :Msgroup, "#{__dir__}/function/msgroup"
       autoload :Msline, "#{__dir__}/function/msline"
+      autoload :Mspace, "#{__dir__}/function/mspace"
       autoload :Multiscript, "#{__dir__}/function/multiscript"
       autoload :Nary, "#{__dir__}/function/nary"
       autoload :None, "#{__dir__}/function/none"

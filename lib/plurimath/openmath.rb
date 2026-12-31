@@ -12,6 +12,7 @@ module Plurimath
     autoload :Writer, "#{__dir__}/openmath/writer"
     autoload :Symbol, "#{__dir__}/openmath/symbol"
     autoload :Converter, "#{__dir__}/openmath/converter"
+    autoload :CdMap, "#{__dir__}/openmath/cd_map"
     autoload :UnsupportedError, "#{__dir__}/openmath/unsupported_error"
 
     attr_accessor :text, :version
