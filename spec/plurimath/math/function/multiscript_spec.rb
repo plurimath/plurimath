@@ -14,7 +14,11 @@ RSpec.describe Plurimath::Math::Function::Multiscript do
         multiscript.to_omml_without_math_tag(true, options: {}), indent: 2
       )
 
-      expect(Moxml.new.parse(omml).root.element_children.map { |child| child.name.delete_prefix("m:") })
+      document = Moxml.new.parse(
+        "<root xmlns:m='http://schemas.openxmlformats.org/officeDocument/2006/math'>#{omml}</root>",
+      )
+
+      expect(document.root.element_children.first.element_children.map { |child| child.name.delete_prefix("m:") })
         .to eq(%w[sub sup e])
     end
   end

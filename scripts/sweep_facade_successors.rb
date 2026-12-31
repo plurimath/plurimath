@@ -22,6 +22,7 @@ abort "profile must be named like writer-fidelity-v1" unless /\A[a-z0-9]+(?:-[a-
 candidate = File.realpath(Dir.pwd)
 $LOAD_PATH.unshift(File.join(candidate, "spec"))
 require File.join(candidate, "spec/support/shared_renderer_fixtures")
+require File.join(candidate, "spec/support/shared_model_recipes")
 root = File.realpath(testsuite || File.join(candidate, "submodules/plurimath-testsuite"))
 loaded = File.realpath($LOADED_FEATURES.find { |path| path.end_with?("/plurimath.rb") })
 abort "bundle does not load the candidate" unless loaded.start_with?("#{candidate}/")
@@ -82,7 +83,72 @@ module Sweep
     end
   end
 
-  # Whether a comparison still holds, read the way spec/support/shared_renderer_examples.rb
+  # A parser fixture's model_equal observation records the tree a parser built
+  # as a constructor recipe. The candidate's tree is written as the same kind
+  # of recipe so a reader change's model successor can be recorded.
+  module ModelRecipe
+    KEYWORD_PARAMETERS = %i[key keyrest].freeze
+
+    module_function
+
+    def build(value)
+      case value
+      when Plurimath::Math::Core then node(value)
+      when NilClass, TrueClass, FalseClass, String, Integer, Float
+        { "kind" => "literal", "value" => value }
+      when Symbol then { "kind" => "symbol", "value" => value.to_s }
+      when Array then { "kind" => "array", "items" => value.map { |item| build(item) } }
+      when Hash
+        { "kind" => "map",
+          "entries" => value.map do |key, item|
+            { "key" => build(key), "value" => build(item) }
+          end }
+      else
+        raise "unsupported model recipe value #{value.class}"
+      end
+    end
+
+    def node(value)
+      klass = value.class
+      variables = value.variables
+      positional = []
+      keywords = {}
+      klass.instance_method(:initialize).parameters.each do |kind, name|
+        next if kind == :block || name == :lutaml_register
+
+        variable = ivar_for(name)
+        next unless variables.include?(variable)
+
+        if KEYWORD_PARAMETERS.include?(kind)
+          keywords[name] = value.get(variable)
+        else
+          positional << value.get(variable)
+        end
+      end
+      {
+        "kind" => "constructor",
+        "class" => klass.name.delete_prefix("Plurimath::"),
+        "args" => positional.map { |item| build(item) },
+        "kwargs" => {
+          "kind" => "map",
+          "entries" => keywords.map do |key, item|
+            { "key" => { "kind" => "symbol", "value" => key.to_s },
+              "value" => build(item) }
+          end,
+        },
+      }
+    end
+
+    def ivar_for(name)
+      case name
+      when :sym then :@value
+      when :display_style then :@displaystyle
+      else :"@#{name}"
+      end
+    end
+  end
+
+  # What a comparison still holds, read the way spec/support/shared_renderer_examples.rb
   # reads it. Only the three string equalities may be replaced by a successor.
   module RendererCheck
     module_function
@@ -275,33 +341,55 @@ PARSER_FIXTURES.each do |path|
     row.fetch("sequence", []).each do |step|
       input = step.fetch("input").dup
       input = input.gsub(/\s/, "") if step.fetch("input_transform") == "strip_whitespace"
+      locale = row.fetch("configuration")["locale"]
+      parsed = nil
+      parse = lambda do
+        parsed ||= if locale
+                     Plurimath.with_configuration do |config|
+                       config.locale = locale
+                       parser.new(input).parse
+                     end
+                   else
+                     parser.new(input).parse
+                   end
+      end
+      changed = false
       step.fetch("observations", []).each do |observation|
-        next unless observation["kind"] == "render_equal"
+        case observation["kind"]
+        when "render_equal"
+          method = observation.fetch("method")
+          abort "#{path}##{row.fetch('id')}: unsupported render observation" unless PARSER_RENDER_METHODS.include?(method)
+          recipe = observation.fetch("expected")
+          abort "#{path}##{row.fetch('id')}: render observation expected is not a literal" unless recipe.is_a?(Hash) && recipe["kind"] == "literal"
 
-        method = observation.fetch("method")
-        abort "#{path}##{row.fetch('id')}: unsupported render observation" unless PARSER_RENDER_METHODS.include?(method)
-        recipe = observation.fetch("expected")
-        abort "#{path}##{row.fetch('id')}: render observation expected is not a literal" unless recipe.is_a?(Hash) && recipe["kind"] == "literal"
+          measured = parse.call.public_send(method)
+          next if measured == recipe.fetch("value")
 
-        locale = row.fetch("configuration")["locale"]
-        model = if locale
-                  Plurimath.with_configuration do |config| 
-                    config.locale = locale
-                    parser.new(input).parse
-                  end
-                else
-                  parser.new(input).parse
-                end
-        measured = model.public_send(method)
-        next if measured == recipe.fetch("value")
+          if successor_ids.include?(row.fetch("id"))
+            abort "#{path}##{row.fetch('id')} is already superseded by #{owner_of.call(row.fetch('id'))}: " \
+                  "publish a new version of that profile instead of chaining this one"
+          end
+          abort "#{path}##{row.fetch('id')} changes both its model and render observations" if changed
+          cases << claim.call(path, row.fetch("id")).merge(
+            "render_observation" => { "parse_id" => step.fetch("parse_id"), "method" => method, "expected" => measured },
+          )
+          changed = true
+        when "model_equal"
+          expected = SharedModelRecipes.build(observation.fetch("expected"), {})
+          measured = parse.call
+          next if measured == expected
 
-        if successor_ids.include?(row.fetch("id"))
-          abort "#{path}##{row.fetch('id')} is already superseded by #{owner_of.call(row.fetch('id'))}: " \
-                "publish a new version of that profile instead of chaining this one"
+          if successor_ids.include?(row.fetch("id"))
+            abort "#{path}##{row.fetch('id')} is already superseded by #{owner_of.call(row.fetch('id'))}: " \
+                  "publish a new version of that profile instead of chaining this one"
+          end
+          abort "#{path}##{row.fetch('id')} changes both its model and render observations" if changed
+          cases << claim.call(path, row.fetch("id")).merge(
+            "model_observation" => { "parse_id" => step.fetch("parse_id"),
+                                     "expected" => Sweep::ModelRecipe.build(measured) },
+          )
+          changed = true
         end
-        cases << claim.call(path, row.fetch("id")).merge(
-          "render_observation" => { "parse_id" => step.fetch("parse_id"), "method" => method, "expected" => measured },
-        )
       end
     end
   end

@@ -11,6 +11,7 @@ require "plurimath"
 candidate, destination, testsuite, profile = ARGV
 abort "usage: #{$PROGRAM_NAME} CANDIDATE OUTPUT.json [TESTSUITE] [PROFILE]" unless candidate && destination && (2..4).cover?(ARGV.length)
 root = File.realpath(testsuite || File.join(candidate, "submodules/plurimath-testsuite"))
+require File.join(root, "scripts/generate-corpus")
 git = lambda do |*args|
   output, error, status = Open3.capture3("git", "-C", candidate, *args)
   abort error unless status.success?
@@ -67,8 +68,13 @@ cases = groups.flat_map do |group, ids|
       end
       changes[target] = expected unless expected == previous
     end
-    abort "no observed change for #{id}" if changes.empty?
-    { "id" => "#{id}-#{profile}", "source" => source.call(path, id), "expected" => changes }
+    # A reader change moves the model with the expectations it explains.
+    model = CorpusGenerator.serialize_node(formula, id)
+    abort "no observed change for #{id}" if changes.empty? && model == row.fetch("model")
+    successor = { "id" => "#{id}-#{profile}", "source" => source.call(path, id) }
+    successor["expected"] = changes unless changes.empty?
+    successor["model"] = model unless model == row.fetch("model")
+    successor
   end
 end
 path = "fixtures/renderer-expectations.yaml"
