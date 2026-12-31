@@ -15,6 +15,10 @@ The option table, the unit table, the examples and the corpus counts on this
 page are generated (see <<regenerating>>). Each example is Ruby code that the
 generator runs; the block after it is what that code returned.
 
+See link:semantic-si-brochure.adoc[Semantic SI Brochure: units and math end to end]
+for the BIPM-style adoption path, UCUM interoperability and the UnitsML 2.0
+tracking.
+
 == Status
 
 [cols="3,1,3"]
