@@ -1,0 +1,303 @@
+= Host-compiled math for agents and LLMs
+:toc:
+
+Recent AI math pipelines separate structure decisions from markup emission:
+the model returns a compact formula string (LaTeX or AsciiMath), and the
+host validates it and compiles the target markup (MathML, OMML, LaTeX, ...)
+deterministically. This page is the guide to the Ruby implementation of
+https://github.com/plurimath/plurimath/issues/839[plurimath#839]; the exact
+contract, error codes and schema are in
+link:llm-contract.adoc[the host-compiled math contract].
+
+The contract has three deterministic operations, all returning a structured
+result and never raising a raw Plurimath exception for input they were asked
+to judge:
+
+[cols="1,2",options="header"]
+|===
+| Operation | Purpose
+
+| `validate` | Check that text parses in a notation; return `ok` with tree statistics or a structured diagnostic with byte/char offset, category, message and cause.
+| `normalize` | Parse and re-emit canonical bytes of the same notation (`\dfrac` becomes `\frac`, spacing normalizes; `pma` emits AsciiMath).
+| `compile` | Parse `from` and compile target bytes in `to` (MathML, OMML, LaTeX, AsciiMath, UnicodeMath, HTML, UnitsML MathML, OpenMath, Content MathML).
+|===
+
+== Quick start
+
+[source,ruby]
+----
+require "plurimath"
+
+# Validate untrusted model output first.
+result = Plurimath::Math::Compile.validate("\\dfrac{1}{2}", :latex)
+result.ok?              # => true
+result.stats            # => { "bytes" => 12, "nodes" => 4, "depth" => 2 }
+
+# Canonicalize equivalent spellings.
+canonical = Plurimath::Math::Compile.normalize("\\dfrac{1}{2}", :latex)
+canonical.output        # => "\\frac{1}{2}"
+
+# Compile to target bytes on the host.
+compiled = Plurimath::Math::Compile.compile("\\dfrac{1}{2}",
+                                            from: :latex, to: :asciimath)
+compiled.output         # => "frac(1)(2)"
+
+# A refusal is data, not an exception.
+bad = Plurimath::Math::Compile.validate("α/", :asciimath)
+bad.ok?                 # => false
+bad.error.code          # => "parse_error"
+bad.error.byte_offset   # => 2
+bad.error.char_offset   # => 1
+bad.error.message       # => "AsciiMath input rejected at character 1 (byte 2): ..."
+----
+
+The same calls are available over JSON for hosts that proxy them to agents
+or another process:
+
+[source,ruby]
+----
+require "json"
+require "plurimath"
+
+request = {
+  schema: "plurimath.compile/1",
+  operation: "compile",
+  text: "\\frac{a}{b}",
+  from: "latex",
+  to: "mathml",
+}
+Plurimath::CompilationRequest.call(JSON.generate(request))
+# => "{\"error\":null,\"notation\":\"mathml\",\"ok\":true,...}"
+----
+
+== Notations
+
+Input notations are `Plurimath::Math::VALID_TYPES` keys; output notations
+are the same set minus the input-only `pma`:
+
+[cols="1,1,1,2",options="header"]
+|===
+| Notation | Input | Output | Notes
+
+| `asciimath` | yes | yes | amath dialect L; parsed with the default decimal point unless `locale` is given
+| `latex` | yes | yes | latexmath
+| `unicode` | yes | yes | UnicodeMath (umath)
+| `mathml` | yes | yes | mml; refusals come from the XML parser and carry no offsets
+| `omml` | yes | yes | omml; refusals carry no offsets
+| `html` | yes | yes | HTML/entity input
+| `unitsml` | yes | yes | unit expression input; `unitsml` output is MathML with UnitsML XML
+| `pma` | yes | no | strict ASCII AsciiMath dialect; `normalize` emits canonical AsciiMath
+| `openmath` | yes | yes | openmath gem; `version` option selects 2 or 3
+| `content_mathml` | yes | yes | openmath gem; `version` option selects 2 or 3
+|===
+
+== Options
+
+Options are a closed Hash with string or symbol keys (or keyword
+arguments). Unknown keys are `invalid_option`; keys that do not apply to the
+chosen notations are `unsupported_option`:
+
+[cols="1,1,1,2",options="header"]
+|===
+| Option | Type | Default | Applies to
+
+| `strict` | boolean | `true` | all; strict profile refuses blank input and a formula with no content nodes
+| `max_bytes` | positive integer | `65536` | all; checked before parsing
+| `max_depth` | positive integer | `64` | all; parsed formula tree depth (root is 0)
+| `max_nodes` | positive integer | `4096` | all; parsed formula tree nodes
+| `locale` | string/symbol | none | `asciimath`, `html`, `latex`, `unicode` input
+| `version` | `2` or `3` | `2` | `openmath`, `content_mathml` input or output
+| `display_style` | boolean | formula's | `compile` to `mathml` or `omml`
+| `split_on_linebreak` | boolean | `false` | `compile` to `mathml` or `omml`
+| `intent` | boolean | `false` | `compile` to `mathml`
+| `unary_function_spacing` | boolean | `true` | `compile` to `mathml`
+| `legacy_mstyle` | boolean | `false` | `compile` to `mathml`
+| `profile` | `"iso_80000_2"` | none | `compile` to `mathml` or `omml`
+| `context` | object | `{}` | with `profile`; roles are `constant`, `variable`, `context_free_function`
+|===
+
+`validate` and `normalize` accept only the first six options. See
+link:llm-contract.adoc#options[the contract's option section] for every
+validation rule.
+
+== Limits and diagnostics
+
+The defaults bound untrusted model output, and every refusal is a stable
+code:
+
+[cols="1,2",options="header"]
+|===
+| Code | Meaning
+
+| `invalid_request` | Malformed JSON request envelope (`CompilationRequest` only)
+| `invalid_input` | `text` is not a valid-encoding, ASCII-compatible String
+| `invalid_notation` | Unknown notation name
+| `unsupported_output_notation` | `to` is an input-only notation (`pma`)
+| `invalid_option` | Unknown option or invalid option value
+| `unsupported_option` | Option does not apply to these notations
+| `input_too_large` | Input exceeds `max_bytes`
+| `depth_exceeded` | Parsed tree exceeds `max_depth`, or parser/writer stack exhaustion
+| `node_limit_exceeded` | Parsed tree exceeds `max_nodes`
+| `empty_input` | Strict profile refused blank input or an empty formula
+| `parse_error` | Source parser refused the text; carries offsets, category and cause
+| `missing_dependency` | A stage gem could not be loaded
+| `unsupported_output` | Target writer cannot express the model
+| `write_error` | Other target writer failure
+| `internal_error` | Unexpected defect caught at the call boundary
+|===
+
+`byte_offset` and `char_offset` come from the parsed refusal diagnostics of
+https://github.com/plurimath/plurimath/issues/817[plurimath#817]; XML-based
+notations (MathML, OMML) report `nil` because their XML parser reports no
+position, and pma reports its rule `category` (for example
+`reserved-word`). The full field semantics are in
+link:llm-contract.adoc#diagnostics[the contract].
+
+The results are deterministic: the same text, notation and options return
+the same bytes and the same `to_h`, independent of host configuration (a
+localized notation uses the default locale unless the `locale` option is
+given). `Plurimath.warm!` (see
+link:performance-contract.adoc[the performance contract]) can be called at
+worker start-up to move load time out of the first request; it does not
+change results.
+
+== Agent tool schema
+
+Two machine-readable files describe the contract for tool calling:
+
+* link:llm-compile.schema.json[`llm-compile.schema.json`]: JSON Schema for
+  request and response documents (`plurimath.compile/1`).
+* link:llm-compile-tools.json[`llm-compile-tools.json`]: neutral tool
+  definitions with self-contained `input_schema` objects.
+
+|===
+| Tool | Arguments
+
+| `plurimath_validate` | `text`, `notation`, optional `options`
+| `plurimath_normalize` | `text`, `notation`, optional `options`
+| `plurimath_compile` | `text`, `from`, `to`, optional `options`
+|===
+
+A host adapts the tool definitions to its API by wrapping each entry's
+`name`, `description` and `input_schema` in the provider's tool shape. The
+tool result to return to the model is the response document (or its
+`error` object on failure). For example a compile tool call and its result:
+
+[source,json]
+----
+{
+  "name": "plurimath_compile",
+  "arguments": {
+    "text": "\\frac{a}{b}",
+    "from": "latex",
+    "to": "mathml",
+    "options": { "max_bytes": 1024 }
+  }
+}
+----
+
+[source,json]
+----
+{
+  "schema": "plurimath.compile/1",
+  "operation": "compile",
+  "ok": true,
+  "notation": "mathml",
+  "output": "<math ...>...</math>",
+  "stats": { "bytes": 11, "nodes": 4, "depth": 2 },
+  "error": null
+}
+----
+
+== Recipe: validate, repair, compile on the host
+
+The recommended flow for untrusted model output:
+
+. Ask the model for LaTeX or AsciiMath source only; do not ask it to write
+  MathML or OMML. Source notation is compact and the host emits the target
+  markup.
+. Validate with `plurimath_validate` (`Compile.validate`).
+. On failure, return `error.code`, `error.byte_offset`, `error.char_offset`
+  and `error.message` to the model and ask for a corrected source string;
+  repeat within a host-chosen retry budget.
+. Compile to the target with `plurimath_compile` (`Compile.compile`) and
+  cache the compiled bytes.
+
+[source,ruby]
+----
+require "json"
+require "plurimath"
+
+SOURCE = "latex"
+TARGET = "omml"
+
+def host_compile(model_reply, retries: 2)
+  retries.downto(0) do |attempt|
+    source = model_reply.call(attempt) # your LLM call returning LaTeX text
+
+    validation = Plurimath::Math::Compile.validate(
+      source, SOURCE, options: { max_bytes: 4096, max_depth: 64 },
+    )
+    unless validation.ok?
+      next # feed validation.error back to the model and retry
+    end
+
+    return Plurimath::Math::Compile.compile(
+      source, from: SOURCE, to: TARGET,
+      options: { display_style: true, max_bytes: 4096 },
+    )
+  end
+end
+----
+
+=== Measuring the host-compile trade-off
+
+The edge is measured in emitted bytes (a deterministic proxy for what the
+model must produce) and compile latency. Use the host's tokenizer on the
+source string and on the direct-emission candidate to compare tokens:
+
+[source,ruby]
+----
+require "plurimath"
+
+source = "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}"
+direct = '<math xmlns="http://www.w3.org/1998/Math/MathML">' \
+         '<mrow><mi>x</mi><mo>=</mo><mfrac><mrow><mo>−</mo><mi>b</mi>' \
+         '<mo>±</mo><msqrt><mrow><msup><mi>b</mi><mn>2</mn></msup>' \
+         '<mo>−</mo><mn>4</mn><mi>a</mi><mi>c</mi></mrow></msqrt></mrow>' \
+         '<mrow><mn>2</mn><mi>a</mi></mrow></mfrac></mrow></math>'
+
+started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+compiled = Plurimath::Math::Compile.compile(source, from: :latex, to: :mathml)
+elapsed_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round(3)
+
+direct_check = Plurimath::Math::Compile.validate(direct, :mathml)
+
+report = {
+  source_bytes: source.bytesize,          # what the model emits
+  compiled_bytes: compiled.output.bytesize, # what the host emits
+  direct_bytes: direct.bytesize,          # what direct emission would cost
+  compile_ms: elapsed_ms,
+  compile_ok: compiled.ok?,
+  direct_ok: direct_check.ok?,
+}
+# 1. Compare report[:source_bytes] and report[:direct_bytes] with your
+#    tokenizer to measure token savings.
+# 2. Compare report[:compile_ms] with the host's LLM latency budget.
+# 3. direct_check validates a model-emitted target string if you accept one.
+----
+
+The recipe is deterministic apart from the wall-clock timing: for the same
+formula the byte counts, validation verdicts and compiled bytes repeat. A
+local run on the sample above (Ruby 4.0.7, arm64-darwin) reported
+`source_bytes` 38, `direct_bytes` 286, `compiled_bytes` 516, `compile_ok:
+true` and `direct_ok: true`; `compile_ms` depends on host load and is
+reported by the recipe, and token counts depend on the model's tokenizer.
+
+== Related documents
+
+* link:llm-contract.adoc[The host-compiled math contract (`plurimath.compile/1`)]
+* link:llm-compile.schema.json[JSON Schema for requests and responses]
+* link:llm-compile-tools.json[Agent tool definitions]
+* link:error-taxonomy.adoc[Error taxonomy]
+* link:performance-contract.adoc[Performance contract] (`Plurimath.warm!`)

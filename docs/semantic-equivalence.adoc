@@ -1,0 +1,349 @@
+= Semantic equivalence and canonicalization
+:toc:
+
+`Plurimath::Semantic` decides whether two formulas mean the same thing under
+an explicitly declared *profile*, returns a deterministic canonical form, and
+reports structured differences. It operates on the Plurimath model, so
+formulas parsed from different notations can be compared.
+
+Only the normalizations a profile declares are applied. A formula is never
+simplified, evaluated, distributed or rewritten beyond the declared rules;
+when the engine cannot prove two formulas equivalent it answers `false`
+(or raises for invalid input) rather than guessing.
+
+== Quick start
+
+[source,ruby]
+----
+require "plurimath"
+
+Plurimath::Semantic.equivalent?(["a+b", :asciimath], ["b+a", :asciimath],
+                               profile: :ac)      # => true
+Plurimath::Semantic.equivalent?(["a+b", :asciimath], ["b+a", :asciimath],
+                               profile: :structural) # => false
+
+Plurimath::Semantic.canonical_form(["a+b", :asciimath], profile: :ac)
+# => "plus(a, b)"
+
+Plurimath::Semantic.canonical_form(["a+b", :asciimath],
+                                   profile: :structural)
+# => 'row(a, sym("+"), b)'
+
+diff = Plurimath::Semantic.diff(["a+b", :asciimath], ["a+c", :asciimath],
+                                profile: :ac)
+diff.equivalent?   # => false
+diff.differences.first.kind  # => :value_mismatch
+diff.differences.first.path  # => ["args[1]"]
+puts diff
+# not equivalent (profile: ac)
+#   1. [args[1]] value_mismatch: symbol differs: "b" vs "c"
+----
+
+An `Equivalence` instance is bound to its profile and is the same API without
+repeating the profile:
+
+[source,ruby]
+----
+engine = Plurimath::Semantic::Equivalence.new(profile: :ac)
+engine.equivalent?(formula_a, formula_b)
+engine.canonical_form(formula_a)
+engine.canonical_term(formula_a)   # structured Plurimath::Semantic::Term
+engine.diff(formula_a, formula_b)  # structured Plurimath::Semantic::Diff
+----
+
+== Inputs
+
+Every API accepts either:
+
+* a `Plurimath::Math::Formula` (the result of `Plurimath::Math.parse`), or any
+  model node, which is wrapped in a `Formula`;
+* a `[text, notation]` pair, parsed with
+  `Plurimath::Math.parse(text, notation)`, for example
+  `["a+b", :asciimath]` or `["a+b", "latex"]`.
+
+A bare String is refused with `ArgumentError` because its notation would be a
+guess. Parse errors from a notation pair propagate unchanged
+(`Plurimath::Math::ParseError` and its subclasses).
+
+== Profiles
+
+A `Plurimath::Semantic::Profile` is the complete, explicit list of
+normalizations the engine may apply. Four named profiles are built in:
+
+[cols="1,2,3"]
+|===
+|Profile |Adds |Canonicalizes
+|`:structural`
+|nothing
+|The model content structure, with non-semantic metadata erased.
+|`:alpha`
+|semantic lowering, binder alpha-equivalence
+|Notation spelling and bound variable names.
+|`:ac`
+|`:alpha` plus associative/commutative ordering
+|The declared operators (`plus`, `cdot`, `union`, `intersect`, `and`, `or`).
+|`:units`
+|`:alpha` plus UnitsML normalization
+|Unit and dimension identities.
+|===
+
+Named profiles are resolved by `Profile.resolve(:ac)` and are immutable and
+shared. A custom profile combines the independent options:
+
+[source,ruby]
+----
+profile = Plurimath::Semantic::Profile.new(
+  alpha_equivalence: true,
+  associative_commutative: ["+", "*", :union],
+  units: true,
+)
+----
+
+Operator names accept canonical names (`"plus"`, `"cdot"`, `"union"`, ...) and
+spelling aliases (`"+"`, `"*"`, `"⋅"`, `"×"`, `"∪"`, `"∩"`, `"and"`, `"or"`,
+`"xor"`). `associative:` and `commutative:` configure the two properties
+independently; `associative_commutative:` sets both. Any profile that enables
+alpha-equivalence, an AC operator, or units uses the semantic lowering; the
+`:structural` profile uses the raw model structure.
+
+== `:structural`
+
+The structural term mirrors the model content:
+
+* `Formula` is a `row(...)` sequence; source text (`input_string`),
+  display flags (`displaystyle`, `left_right_wrapper`) and `options` are not
+  read.
+* `Number` is its literal text (and base when set).
+* A symbol node's identity is its canonical UnicodeMath glyph. Two symbol
+  classes that render the same glyph compare equal (`Le` and `Leq` are both
+  `≤`), and a generic `Symbol` holding `"+"` equals `Symbols::Plus`. Spacing
+  and display options on symbols are ignored.
+* Function nodes are `head(arg1, ...)` with their content parameters in
+  model order (`frac`, `power`, `base`, `power_base`, `sqrt`, `root`, `sum`,
+  `prod`, `int`, `oint`, `nary`, `fenced`, `sin`, ...). Layout and rendering
+  options are ignored, except that a `Frac` carrying `options[:choose]` (a
+  binomial) has head `binom` and stays distinct from a fraction.
+* A MathML `intent` annotation (`Function::Intent`) is metadata: the wrapper
+  is removed and its content compared.
+* A `Unitsml` node keeps its source unit text (`unit("text:N")`).
+
+Structural comparison never parses precedence, drops parentheses, reorders
+operands or renames variables. In the example above, `a+b` is
+`row(a, sym("+"), b)`, whereas LaTeX `\frac{a}{b}` (`frac`) and LaTeX `a/b`
+(`row` with a `Slash` symbol) are distinct.
+
+== `:alpha` (semantic lowering and binder alpha-equivalence)
+
+The alpha profile lowers formulas through the shared precedence ladder and
+sorts bound variables into positional placeholders. The ladder, loosest to
+tightest, matches `Math::Evaluation::ExpressionParser` for the operators both
+handle:
+
+  implies/iff -> or/xor/and -> not -> relations -> union -> intersect
+  -> additive -> multiplicative -> unary -> power -> operand
+
+On top of the ladder the alpha lowering performs these declared
+normalizations:
+
+* **Symbol identity** is the canonical UnicodeMath glyph, as in `:structural`.
+* **Juxtaposition multiplies**: `2a`, `a b` and `f(x)` become `cdot`
+  applications; `\frac{a}{b}` and `a/b` both become `divide(a, b)`; a
+  binomial `Frac` becomes `binomial(numerator, denominator)`.
+* **Grouping is structural**: round parentheses that only group are dropped
+  (`(a+b)` equals `a+b`); other delimiters stay as
+  `fence(open, body, close)` terms (`[a+b]`, `(a, b)`). LaTeX
+  `\left(...\right)` fences are read as the same fences.
+* **Function application**: a function with no bound argument adopts the
+  following operand. This aligns MathML `<mi>sin</mi><mo>&#x2061;</mo><mi>x</mi>`,
+  OMML letter runs and `\sin x`/`\sin(x)` as `sin(x)`, and adopts the sibling
+  body MathML and OMML leave outside a sum/prod/integral node.
+* **OMML letter runs**: a single-letter `Text` node produced by the OMML
+  reader (`lang: :omml`) is a variable; other text stays `text("...")`.
+* **Binder alpha-equivalence** renames bound variables to positional
+  placeholders (`$0`, `$1`, ... by binder nesting depth):
+** `sum`/`prod` and n-ary operators (`Nary`, including `∑`, `∏`, `∫`, `∮`,
+   `∐`, `⋀`, `⋁`, `⋂`, `⋃`, multiple integrals): the bound variable is read
+   from the subscript. A subscript of the form `i=1`, `i ∈ A`, `i -> 1` or a
+   bare variable declares `i`; the rest of the subscript, the lower bound and
+   the body are compared with `i` renamed. The upper limit is outside the
+   binder scope.
+** Integral differentials: in a row, an `Int`/`Oint` followed by a
+   differential (`d x` or its Unicode variants `ⅅ x`, `ⅆ x`, `𝐷 x`, including
+   AsciiMath's nested `d x` row and spacing tokens such as the `\,` comma) is
+   an integral binder; the differential variable is bound over the integrand.
+   When the integral node has no integrand, the tokens before the differential
+   are the integrand. Thus LaTeX `\int_0^1 x\,dx`, AsciiMath `int_0^1 y dy`
+   and the MathML `<msubsup>` form are the same term.
+** Limits: `lim`/`liminf`/`limsup` read the variable from a subscript of the
+   form `x -> 0` (or a bare variable) and bind it over the rest of the row.
+** Lambda: `\lambda x. body` binds `x` over the body that follows the period.
+   The period is required; `\lambda x` without a period is not a binder.
+* **Set and logic operators** follow the ladder above: `∪` and `∩` are
+  left-associative infix operators (∩ tighter than ∪, both tighter than
+  relations), and `∧`/`∨`/`⊕`/`⇒`/`⇔`/`¬` are the logical connectives.
+
+== `:ac` (associative and commutative canonical ordering)
+
+`:ac` adds, for every operator in the profile's associative set, flattening
+of nested applications of the same operator, and for every operator in the
+commutative set, sorting of operands by their canonical text. The default
+set is:
+
+  plus, cdot, union, intersect, and, or
+
+`times` (`×`) is deliberately *not* commutative by default: `×` can denote a
+cross product. Add it explicitly when your notation uses `×` for
+multiplication:
+
+[source,ruby]
+----
+profile = Plurimath::Semantic::Profile.new(
+  alpha_equivalence: true, associative_commutative: ["times"]
+)
+Plurimath::Semantic.equivalent?(formula_a, formula_b, profile: profile)
+----
+
+`cdot` (`⋅`) and `times` (`×`) remain distinct operators; `minus` is never
+commutative or associative unless a profile declares it. Commutative-only
+configuration sorts without flattening, so `a+b` equals `b+a` while `a+b+c`
+does not reassociate.
+
+== `:units` (Unit and dimension normalization)
+
+With `units: true`, a `Unitsml` node's identity is computed through the
+unitsml gem:
+
+* the exact SI conversion factor and offset (`Unitsml::Conversion.to_canonical`),
+* the dimension vector and dimension id of the unit expression.
+
+Two unit expressions are equal when those are equal. For example:
+
+* `N` equals `kg*m*s^-2` and `kg*m/(s^2)`;
+* `J` equals `N*m` and `kg*m^2*s^-2`; `Hz` equals `s^-1`;
+* `km` does not equal `m` (different factor);
+* `degC` does not equal `K` (different affine offset).
+
+Units written in AsciiMath (`"unitsml(N)"`) and parsed as `:unitsml` compare
+the same way, and a number carrying a unit (`10 "unitsml(N)"`) compares its
+literal magnitude and its normalized unit; magnitudes are never converted or
+scaled.
+
+When UnitsML cannot produce a canonical conversion, the identity falls back
+to the sorted unit and dimension term list of the expression, and finally to
+the source text. The identity records which rule produced it (`normalized:`,
+`terms:`, `text:`), so normalized and unnormalized identities never collide.
+The normalized identity also records whether the expression contains a
+dimension symbol (`dimension_expression=true`), so a dimension such as
+`dim_L` never collides with a dimensionless unit expression. Without
+`units: true`, a `Unitsml` node keeps its source text.
+
+== What the engine does not do
+
+There is no hidden algebra beyond the declared rules. None of the following
+are equivalent under any built-in profile, although some are true
+mathematically:
+
+* `x + 0` and `x`; `x * 1` and `x`;
+* `2 + 3` and `5`; `2^3` and `8`;
+* `a*(b+c)` and `a*b + a*c`;
+* `a - b` and `a + (-b)`; `-a` and `0 - a`;
+* `a/a` and `1`;
+* `a \cdot b` and `a \times b`;
+* `a \times b` and `b \times a` under the default `:ac` set;
+* `\frac{a}{b}` and `\frac{b}{a}`.
+
+Other explicit boundaries:
+
+* **Malformed token lists**: a row the precedence ladder cannot read as one
+  expression (for example a comma-separated list) becomes a `row(...)`
+  sequence term. Equality then still requires identical rows, so the engine
+  degrades conservatively instead of guessing an expression.
+* **Unknown infix symbols**: a non-identifier symbol the engine does not
+  know, standing between two operands (for example `a ∘ b` with no declared
+  operator for `∘`), makes the row fall back to a `row(...)` sequence instead
+  of being guessed as implicit multiplication. A symbol at the end of a
+  product (`2∞`) still multiplies.
+* **Quantifiers**: `\forall`, `\exists` and similar symbols are ordinary
+  symbols; variables after them are not bound (the model has no quantifier
+  scope).
+* **OMML multi-character text**: OMML represents all plain runs as text
+  nodes. Only single-letter runs are variables; a run such as `i=1` inside
+  an OMML `nary` subscript is text, so OMML sum indices are not recognized
+  as binder declarations.
+* **Differentials outside integrals**: `d x` is only interpreted as a
+  differential in the integral-binder pattern; elsewhere `d` is an ordinary
+  variable.
+* **Absolute-value bars without `\left`/`\right`**: paired `|` parenthesis
+  symbols are read as a fence; a lone `|` that is not a paren symbol stays a
+  symbol.
+* **Numeric literals** are compared by their exact model text: `2` and
+  `2.0` are different numbers.
+* **Units in prose**: units are only normalized as `Unitsml` nodes; text that
+  merely names a unit has no unit semantics.
+
+== Canonical form and terms
+
+`canonical_form` returns a deterministic String; `canonical_term` returns the
+underlying immutable `Plurimath::Semantic::Term`. Terms are equal by kind,
+name and arguments (argument roles label diagnostics only) and their
+`canonical` text is what `canonical_form` returns:
+
+* symbols print bare when they are identifiers (`a`, `π`), otherwise
+  `sym("+")`; numbers print their literal (`2`); text prints `text("abc")`;
+  unit prints `unit("...")`;
+* calls and rows print `head(arg, ...)`; a binder's placeholders print `$0`,
+  `$1`, ...; an absent parameter prints `_`.
+
+Ties are broken deterministically: AC operands are sorted by their complete
+canonical text, so `canonical_form` is stable across runs. The same formula
+always has the same canonical form, and two equivalent formulas have equal
+canonical forms.
+
+== Diff
+
+`diff(left, right, profile:)` returns a `Plurimath::Semantic::Diff`:
+
+* `equivalent?` is true when the canonical terms are equal;
+* `differences` lists `Plurimath::Semantic::Difference` records in
+  deterministic traversal order, each with `path`, `kind`, `left`, `right`
+  and a human-readable `message`;
+* `to_s` renders a readable report; `to_h` returns plain JSON-serializable
+  data.
+
+Difference kinds are:
+
+* `kind_mismatch` - the node kinds differ (`call` vs `symbol`, ...);
+* `head_mismatch` - same node kind, different operator or function head;
+* `arity_mismatch` - same head, different operand count (for example after
+  associative flattening);
+* `value_mismatch` - symbol, number, text or placeholder values differ;
+* `unit_mismatch` - normalized unit identities differ.
+
+Paths use role names where the term knows them (`numerator`, `body`,
+`subscript`, ...) and `args[i]` otherwise. Subterm texts in records are
+truncated to 200 characters.
+
+== Cross-notation behaviour
+
+Because semantic lowering reads the model, formulas parsed from different
+notations compare under `:alpha`/`:ac`/`:units` where their models agree.
+Covered by the specs: LaTeX, AsciiMath, MathML, UnicodeMath, OMML and
+OpenMath for the shared core, and `:unitsml` / AsciiMath unit text for units.
+Boundaries are the model's own: for example MathML `×` and `⋅`
+map to different symbol classes (`times`, `cdot`); OMML multi-character text
+runs stay text; `\binom` in LaTeX lowers to a table rather than a `Frac`
+with `options[:choose]`.
+
+== Cross-engine parity
+
+This Ruby implementation is the reference for issue
+https://github.com/plurimath/plurimath/issues/852[#852]. The TypeScript,
+Rust and Python engines do not yet mirror the semantic equivalence API,
+profiles or canonical form; their mirrors remain separate work.
+
+== Related
+
+* link:openmath.adoc[OpenMath and Content MathML]
+* link:unitsml.adoc[UnitsML in Plurimath]
+* link:presentation-profile.adoc[Presentation profile]
+* link:catalog.adoc[Ruby reference catalog]

@@ -51,9 +51,18 @@ link:docs/catalog.adoc[the Ruby catalog contract] for the entry schema and expor
 An opt-in identifier presentation profile is specified in
 link:docs/presentation-profile.adoc[the presentation profile specification].
 
+Semantic equivalence, canonical forms and structured semantic diffs across
+notations are specified in
+link:docs/semantic-equivalence.adoc[semantic equivalence and canonicalization].
+
 For Ractor and thread-safety rules (per-Ractor configuration, caches, and the
 Ruby 3.2/3.3 warm-up requirement), see
 link:docs/ractor-safety.adoc[Ractor and thread safety].
+
+For the deterministic host-compiled math contract used by agents and LLM
+tool calling (`validate`, `normalize`, `compile`), see
+link:docs/llm-compile.adoc[the host-compile guide] and
+link:docs/llm-contract.adoc[the contract specification].
 
 
 == Integration surfaces
