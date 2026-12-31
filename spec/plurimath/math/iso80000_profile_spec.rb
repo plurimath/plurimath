@@ -9,10 +9,10 @@ RSpec.describe Plurimath::Math::Formula do
     let(:upright) { 'mathvariant="normal"' }
     let(:italic) { 'mathvariant="italic"' }
 
-    it "renders big Pi, F, G, H upright when written as a call" do
-      out = mathml("Pi(n, phi, k) + F(x) + G(y) + H(z)", profile: :iso_80000_2)
+    it "renders big Pi, F, H, P upright when written as a call" do
+      out = mathml("Pi(n, phi, k) + F(x) + P(y) + H(z)", profile: :iso_80000_2)
       expect(out).to include("<mi#{upright}>&#x3a0;</mi><mrow>")
-      %w[F G H].each { |n| expect(out).to include("<mi#{upright}>#{n}</mi><mrow>") }
+      %w[F H P].each { |n| expect(out).to include("<mi#{upright}>#{n}</mi><mrow>") }
     end
 
     it "emits the call arguments as explicit italic variables" do

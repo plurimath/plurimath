@@ -41,19 +41,27 @@ ISO 80000-1 7.1.2 distinguishes subscript roles: a single-letter subscript
 denotes a quantity, variable, or running number and is italic, even when that
 letter is an upright constant at top level (so `x_i` has an italic `i`).
 Multi-letter word subscripts and numeric subscripts remain upright; explicit
-`context:` still wins. The preset assumes `Pi`/`Π`, `F`, `G`, and `H` are
-context-free functions only when immediately followed by a round fenced
-argument list in the same model sequence. Bare `F` and arbitrary `f(x)` retain
-existing rendering. This first slice does not infer calls through scripts,
-multiplication markers, or across nested sequence boundaries.
+`context:` still wins. The preset declares the ISO 80000-2 context-free
+functions (clause 2, Tables 9–16 and 20: the exponential and logarithmic,
+circular and hyperbolic, complex, Heaviside and special functions — `sin`,
+`exp`, `ln`, `arcsin`, `arsinh`, `Re`, `sgn`, `erf`, `erfc`, `Γ`, `ζ`, `Π`,
+`F`, `E`, `K`, `P`, `Y`, `H`, `L`, `T`, `U`, `J`, `N`, `I`, `S`, `C`, `B`,
+`Ai`, `Bi`, `j`, `n`, `h`, …; see
+`Plurimath::PresentationProfile::ISO_80000_2_CONTEXT_FREE_FUNCTIONS`) as
+context-free functions when immediately followed by a round fenced argument
+list in the same model sequence. Bare `F` and arbitrary `f(x)` retain existing
+rendering. Calls through scripts, multiplication markers, or nested sequence
+boundaries are not inferred.
 
 `context:` maps identifier names to `:constant`, `:variable`, or
 `:context_free_function`. Keys may be strings or symbols; `pi` and `Pi` are
 aliases for `π` and `Π`, respectively. Names are case sensitive. Context applies
 to every matching identifier in this render. Conflicting aliases and unknown
-roles are errors. When two occurrences of `e` have different meanings, they
-still require explicit source font markup; a role on one occurrence
-of a name is not supported (see <<not-covered>>).
+roles are errors. When two occurrences of `e` have different meanings, give one
+of them explicit source font markup — e.g. `\mathit{e} + e` in LaTeX (first
+occurrence italic, second upright), `rm(...)`/`ii(...)` in AsciiMath, or
+`mathvariant` on a MathML token: explicit font markup has precedence over the
+profile's name declarations, so the role applies to that occurrence alone.
 
 Precedence is:
 
@@ -181,15 +189,12 @@ https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.math.mathpro
 [[not-covered]]
 == Not covered
 
-The API above is the specification of what it declares. The following stay
-outside it and are tracked as follow-ups:
+The API above is the specification of what it declares. Roles on one
+occurrence are encoded by the source's own font markup (`\mathit{e}`,
+`\mathrm{e}`, MathML `mathvariant`), which the precedence above preserves;
+the preset's function declarations are the full ISO 80000-2 context-free
+function list. The following stay outside it and are tracked as follow-ups:
 
-* *A role on one occurrence of a name.* `context:` applies to every occurrence
-  in a render; two occurrences of `e` with different meanings need explicit
-  source font markup.
-* *An exhaustive ISO 80000-2 function list.* The preset's function list is
-  deliberately bounded to the named examples (`Pi`, `F`, `G`, `H`);
-  applications declare more through `context_free_functions` or `context:`.
 * *Native Word and browser appearance.* What this API specifies is the XML
   written; how that XML looks in Word and in browsers is not qualified by
   plurimath.
