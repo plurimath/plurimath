@@ -788,11 +788,26 @@ module Plurimath
       # MathML element: <mspace> - space
       def mspace_to_space(space)
         if space.linebreak && !space.linebreak.empty?
-          Plurimath::Math::Function::Linebreak.new(
+          return Plurimath::Math::Function::Linebreak.new(
             nil,
             { linebreak: space.linebreak },
           )
         end
+        options = node_options(space, %i[width height depth])
+        content = Plurimath::Math::Function::Mspace.new(
+          options[:width],
+          options[:height],
+          options[:depth],
+        )
+        background = space.respond_to?(:mathbackground) ? space.mathbackground : nil
+        if background && !background.empty?
+          content = Plurimath::Math::Function::Color.new(
+            Plurimath::Math::Function::Text.new(background),
+            content,
+            { backgroundcolor: true },
+          )
+        end
+        content
       end
 
       def text_node_to_plurimath(text)
