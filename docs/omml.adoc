@@ -551,6 +551,11 @@ Plurimath::Math.parse(Plurimath::Math.parse("x^2 + 2", :asciimath).to_omml, :omm
   ordinary text. Whether Word keeps the phantom when the equation is edited,
   and how it displays it, has not been tested (#524).
 
+A hidden `m:phant` is read as a `Math::Function::Phantom`; see
+link:omml-word.adoc[OMML, Word and ECMA-376] for the Word fidelity matrix,
+the ECMA-376 structure corpus, the `.docx` round-trip harness and the
+writer benchmark.
+
 [[errors]]
 == Errors
 

@@ -11,9 +11,7 @@ module Plurimath
     def initialize(node)
       @node =
         if node.is_a?(String)
-          Plurimath::Xml.remember_name(
-            Plurimath::Xml.document.create_element(node), node
-          )
+          Plurimath::Xml.create_element(node)
         else
           node
         end
@@ -160,7 +158,7 @@ module Plurimath
     def child_node(object)
       case object
       when XmlNode then object.node
-      when String then Plurimath::Xml.document.create_text(object)
+      when String then Plurimath::Xml.create_text(object)
       else object
       end
     end

@@ -44,7 +44,29 @@ module Plurimath
     end
 
     def document
-      state[:document] ||= context.create_document
+      state_document(state)
+    end
+
+    # The writer creates every element and text node through these two: one
+    # runtime lookup resolves the document and, for an element, records the
+    # prefixed name the detached node carries until the tree is assembled.
+    # Going through `document` and `remember_name` separately looked the
+    # Ractor's XML state up three times per element.
+    def create_element(name)
+      state = self.state
+      element = state_document(state).create_element(name)
+      names = state[:names] ||= {}
+      qualified = state[:qualified_names] ||= ObjectSpace::WeakMap.new
+      qualified[element] = names[name] ||= -name
+      element
+    end
+
+    def create_text(string)
+      state_document(state).create_text(string)
+    end
+
+    def state_document(state)
+      state[:document] ||= (state[:context] ||= Moxml.new).create_document
     end
 
     # A tree is built detached and declares its prefixes on the root, so a
@@ -76,16 +98,18 @@ module Plurimath
 
     # Serializes an element (or an array of elements) as the serializers
     # expect: two-space indentation, self-closed empty elements, and a
-    # trailing newline.
-    def dump(data, indent: nil)
+    # trailing newline. `mixed_content: false` skips the mixed-content scan
+    # when the caller knows its tree has no element with both text and
+    # element children (the OMML writer's runs hold m:t text only).
+    def dump(data, indent: nil, mixed_content: true)
       list = data.is_a?(Array) ? data.flatten : [data]
-      list.map { |node| dump_node(node, indent) }.join
+      list.map { |node| dump_node(node, indent, mixed_content: mixed_content) }.join
     end
 
-    def dump_node(node, indent)
+    def dump_node(node, indent, mixed_content: true)
       element = node.is_a?(Plurimath::XmlNode) ? node.node : node
       width = indent || 2
-      if mixed_content?(element)
+      if mixed_content && mixed_content?(element)
         mixed_content_xml(element, width)
       else
         "#{element.to_xml(indent: width, expand_empty: false)}\n"
