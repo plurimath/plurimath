@@ -146,7 +146,7 @@ module Plurimath
 
         glyph = glyph_text(node)
         return [UNICODE_TOKENS.fetch(glyph)] if UNICODE_TOKENS.key?(glyph)
-        return [glyph] if glyph.match?(/\A[\p{L}\p{N}_]+(?:[.\^|_-][\p{L}\p{N}_]+)*\z/)
+        return [glyph] if glyph.match?(/\A[\p{L}\p{N}_]+(?:[.\^|-][\p{L}\p{N}_]+)*\z/)
 
         raise UnsupportedError.new(
           glyph, "no Metamath token spelling for symbol #{glyph.inspect}"
