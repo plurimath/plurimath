@@ -186,6 +186,25 @@ https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.math.fractio
 and
 https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.math.mathproperties?view=openxml-3.0.1[Open XML math properties].
 
+== Qualification
+
+Browser (MathML output). Checked in headless Chromium (MathML Core) by
+rendering single examples: `mathvariant="normal"` and `mathvariant="italic"`
+on `<mi>` change the rendered glyph (`<mi mathvariant="normal">e</mi>`
+renders upright; `<mi mathvariant="italic">e</mi>` matches the default
+italic). `mathvariant` on `<mrow>` — the MathML 3 global attribute that the
+readers' explicit font-markup wrappers (for example `\mathit{e}`) emit — is
+not honoured by MathML Core in Chromium, so an explicit source font wrapper
+does not change the rendered token there. Firefox and Safari were not
+measured here.
+
+Word (OMML output). Word consumes the OMML output, not the MathML: roles are
+`m:rPr/m:sty m:val="p"` (plain) or `"i"` (italic) on each run, a
+`fraction_layout` selects the `m:f` fraction type, `sum_limits` and
+`integral_limits` select `m:limLoc`, and `to_omml_math_properties` provides
+the `m:mathPr` defaults for the caller's settings part. These are the
+ECMA-376 constructs; Word's visual rendering was not measured here.
+
 [[not-covered]]
 == Not covered
 
@@ -195,11 +214,15 @@ occurrence are encoded by the source's own font markup (`\mathit{e}`,
 the preset's function declarations are the full ISO 80000-2 context-free
 function list. The following stay outside it and are tracked as follow-ups:
 
-* *Native Word and browser appearance.* What this API specifies is the XML
-  written; how that XML looks in Word and in browsers is not qualified by
-  plurimath.
-* *Broader document properties and OMML per-symbol spacing* remain open
-  design questions.
+* *Broader document properties.* Only the limit defaults are exported
+  through `to_omml_math_properties`; document-wide math properties beyond
+  them (the default math font, the default fraction type, small-fraction
+  thresholds, and the rest of `m:mathPr`) stay with the caller's settings
+  producer. Which of them a profile should own is an open design question.
+* *OMML per-symbol spacing.* OMML has no per-token length attribute;
+  `operator_spacing` and `binary_operator_spacing` therefore apply to MathML
+  only and leave OMML spacing to Word's math layout. Designing an OMML
+  spelling for per-symbol spacing is an open design question.
 
 Assuming `e` is a constant requires an explicit variable override for
 elementary charge. The layout options are configurable mechanisms, not a claim
