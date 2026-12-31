@@ -30,7 +30,7 @@ module Plurimath
         end
 
         def to_latex(**)
-          "\\hspace{#{width || '0em'}}"
+          width ? "\\hspace{#{width}}" : ""
         end
 
         def to_asciimath(**)
