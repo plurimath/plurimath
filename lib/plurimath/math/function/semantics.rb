@@ -31,7 +31,7 @@ module Plurimath
         def initialize(parameter_one = nil, parameter_two = nil,
                        annotation_meta = nil)
           super(parameter_one, parameter_two)
-          @annotation_meta = annotation_meta
+          @annotation_meta = annotation_meta unless annotation_meta.nil?
         end
 
         def ==(object)
