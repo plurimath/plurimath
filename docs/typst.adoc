@@ -1,0 +1,289 @@
+= Typst math in Plurimath
+:toc:
+
+This page specifies the Typst math notation that Plurimath reads and
+writes: the input it accepts, the Formula nodes it builds, the Typst source
+it writes back, what does not survive a round trip, and the errors it
+raises. It covers the Ruby gem (`plurimath#855`). The TypeScript, Rust,
+Python and WASM engines are not covered by this page; extending them is a
+follow-up.
+
+Typst is a typesetting system with its own math syntax (`$...$` inline
+equations, `$ ... $` block equations, math-mode function calls such as
+`frac(a, b)` and `mat(1, 2; 3, 4)`). Plurimath reads that syntax into its
+shared `Plurimath::Math::Formula` model and writes Formula trees back as
+Typst math source.
+
+[[status]]
+== Status
+
+[cols="3,1,3"]
+|===
+|Part |Status |Where
+
+|Reading Typst math (`Plurimath::Math.parse(text, :typst)`)
+|implemented
+|`lib/plurimath/typst/lexer.rb`, `parser.rb`, `mapper.rb`
+
+|Writing Typst math (`Formula#to_typst`)
+|implemented
+|`lib/plurimath/typst/writer.rb`
+
+|Typst symbol names and shorthands
+|implemented
+|`lib/plurimath/typst/symbol_table.json` (generated from Typst's `sym`
+table), loaded by `symbol_table.rb`
+
+|CLI `convert` input and output format `typst`
+|implemented
+|`Plurimath::Math::VALID_TYPES`
+|===
+
+Typst math in the TypeScript (`plurimath-ts`), Rust (`plurimath-rs`),
+Python (`plurimath-py`) and WASM engines is not part of this change.
+
+LibreOffice StarMath and MathType MTEF (also listed in `plurimath#855` as a
+second tier) are explicitly deferred: neither has a published grammar or
+data model in this workspace, and both need a fidelity study (StarMath's
+command language and MTEF's binary record format) before a reader/writer
+can be specified. They are tracked separately rather than absorbed into the
+Typst path.
+
+[[reading]]
+== Reading
+
+The format name is `:typst`. `Plurimath::Math.parse(text, :typst)` creates a
+`Plurimath::Typst::Parser`, which tokenizes and parses the input into a
+small syntax tree (`Plurimath::Typst::Ast`) following Typst's own math
+grammar (precedence of `/`, `_`, `^`, `'`, function calls and prefixed
+roots), and `Plurimath::Typst::Mapper` converts that tree to a
+`Plurimath::Math::Formula`. No external gem is required for Typst; the
+lexer and parser are pure Ruby.
+
+=== Input forms
+
+The input is one equation:
+
+* `$...$` is an inline equation (`displaystyle` is false);
+* `$ ... $` — content that starts and ends with whitespace — is a block
+  equation (`displaystyle` is true);
+* bare math content (no `$`) is accepted and reads as display math.
+
+Empty input, an unterminated `$`, and more than one equation are refused as
+parse errors.
+
+=== Preparation
+
+Before parsing, lines that start with `#set` or `#show` (Typst set and show
+rules) are ignored. Any other embedded code expression (`#...`) is refused
+with an `unsupported-code` parse error, except as the value of a named
+argument where `#none` (and the delimiter forms `#("[", "]")`) is accepted.
+
+=== Syntax
+
+The reader follows Typst's math grammar (typst-syntax `parser.rs`):
+
+* **Identifiers and symbols.** A single letter is a variable. A multi-letter
+  identifier is a Typst symbol name (`alpha`, `arrow.r`, `integral.double`,
+  `NN`) or a predefined operator (`sin`, `lim`, `log`, …). An unknown
+  multi-letter identifier is refused, as Typst refuses an unknown variable.
+  `sym.`-prefixed symbol names (`sym.alpha`) and `math.` / `std.math.`
+  prefixed function names (`math.frac`) are accepted.
+* **Symbols and shorthands.** Every name in Typst's `sym` module resolves
+  to the same Plurimath symbol class as the equivalent MathML/LaTeX symbol
+  (for example `alpha` is `Alpha`, `<=` is `Le`, `->` is `Rightarrow`), via
+  the MathML symbol tables. The Typst math shorthands from Typst's
+  `MathShorthand::LIST` are recognized (`<=`, `>=`, `!=`, `->`, `=>`,
+  `<=>`, `|->`, `...`, `:=`, `||`, `[|`, `|]`, and the arrow forms).
+* **Numbers and strings.** Decimal numbers are `Number` nodes; `"..."` is a
+  text string (`Function::Text`) with Typst string escapes (`\"`, `\\`,
+  `\n`, `\r`, `\t`, `\u{...}`).
+* **Escapes and comments.** `\` escapes the next character (`\{`, `\(`),
+  `\u{XXXX}` writes a codepoint, and `\` before whitespace or at the end is
+  a line break. `//` and nested `/* ... */` comments are ignored.
+* **Fractions.** `/` is left-associative and binds tighter than nothing
+  else except as Typst defines: `a/b` is `Frac(a, b)`, `a/b^2` is
+  `Frac(a, Power(b, 2))`, and `(a + b)/c` removes the grouping parentheses
+  to build `Frac(Formula(a, +, b), c)`.
+* **Roots.** `sqrt(x)` is `Sqrt(x)`; `root(3, x)` is `Root(index=3,
+  radicand=x)`; `root(none, x)` is `Sqrt(x)`. The prefix forms `√x`, `∛y`
+  and `∜z` read as the square, cube and fourth roots.
+* **Attachments.** `_`, `^` chain on one base (`x_1^2` and `x^2_1` both
+  build `PowerBase(x, 1, 2)`), are right-associative (`x^a^b` is
+  `x^(a^b)`), and remove one layer of round parentheses (`x^(n + 1)` has
+  the Formula `n + 1` as exponent). Apostrophes attach grouped primes
+  (`f'` is `Power(f, Prime)`, `g''` is `Power(g, Dprime)`, `a'''_b` is
+  `PowerBase(a, b, Ppprime)`).
+* **N-ary operators.** `sum`, `product`, `integral`, `integral.cont` and
+  the other n-ary symbols with attachments build the n-ary classes
+  (`Function::Sum`, `Prod`, `Int`, `Oint`, or `Nary`), and the next
+  expression in the sequence is the operand: `sum_(i=1)^n i` is
+  `Sum(sub=Formula(i = 1), sup=n, operand=i)`.
+* **Limits and operators.** The predefined operators (`sin`, `cos`, `tan`,
+  `log`, `ln`, `exp`, `lim`, `max`, `min`, `det`, `gcd`, `deg`, `dim`,
+  `ker`, `hom`, and the rest of Typst's `op` list) map to their Formula
+  function classes. `lim`, `inf` and `log` take their sub/superscripts as
+  parameters (`lim_(x -> 0)` is `Function::Lim`), and a unary operator takes
+  the next expression as its argument (`sin x` is `Sin(x)`, `sin(x)` is
+  `Sin(Fenced(x))`). The operators without a Formula class (`arg`, `Pr`,
+  `id`, `im`, `sinc`, `tr`, `ctg`, `tg`, `mod`) read as symbols carrying
+  the operator name.
+* **Function calls.** `frac(a, b)`, `sqrt(x)`, `root(index, radicand)`,
+  `mat(...)`, `vec(...)`, `cases(...)`, `binom(n, k)`, `attach(...)`,
+  `accent(base, accent)`, the accent short names (`hat(x)`, `tilde(x)`,
+  `arrow(x)`, `dot.double(x)`, `macron(x)`, …), `abs`, `norm`, `floor`,
+  `ceil`, `round`, `cancel`, `lr`, `mid`, `stretch`, `class`, `scripts`,
+  `limits`, `display`, `inline`, `script`, `sscript`, `underline`,
+  `overline`, `underbrace`, `overbrace`, `primes`, the font styles
+  (`upright`, `italic`, `bold`, `serif`, `sans`, `frak`, `mono`, `bb`,
+  `cal`, `scr`), and `op("text", …)`.
+* **Delimiters.** Matched `( )`, `[ ]`, `{ }`, `⟨ ⟩`, `⌊ ⌋`, `⌈ ⌉` and
+  `⟦ ⟧` groups build `Function::Fenced`; `|x|` builds the two `Vert`
+  symbols; `abs`, `norm`, `floor`, `ceil` build their classes; `lr(...)`
+  returns its delimited content; `\{x\}` reads the escaped braces as
+  symbols.
+* **Matrices, vectors and cases.** `mat(1, 2; 3, 4)` builds a
+  `Table::Pmatrix` (Typst's default delimiters are parentheses);
+  `mat(delim: "[", …)`, `delim: "|"`, `delim: #none` and
+  `delim: #("[", "]")` pick the table class and delimiters; `vec(1, 2)` is
+  a one-column table; `cases(1 & x > 0, 0 & x <= 0)` builds a
+  `Table::Cases` whose branches are rows and whose `&` alignment points
+  split the cells.
+* **Attachment and accents.** `attach(a, t: b)`, `attach(a, b: c)` and
+  `attach(a, t: b, b: c)` build `Overset`, `Underset` and `Underover`;
+  `overbrace(body, annotation)` and `underbrace(body, annotation)` build
+  `Power(Obrace(body), annotation)` and `Base(Ubrace(body), annotation)`.
+* **Layout wrappers.** `display`, `inline`, `script`, `sscript`, `stretch`,
+  `class`, `scripts`, `limits`, `lr` and `mid` return their body; their
+  named layout arguments (`size`, `gap`, `align`, `style`, `augment`, …)
+  are ignored.
+
+=== Whitespace and alignment
+
+Whitespace separates tokens and is otherwise not significant. `&` alignment
+points are cell separators inside `cases` and are dropped elsewhere
+(aligned equations have no node in the Formula model). `\` line breaks are
+`Function::Linebreak`. `#set math.mat(delim: ...)`-style rules are not
+replayed; pass `delim:` on the call instead.
+
+[[writing]]
+== Writing
+
+`Formula#to_typst` returns bare Typst math source (no `$` delimiters).
+Wrap it in `$...$` for an inline equation or `$ ... $` for a block equation
+in a Typst document. The optional keyword arguments (`formatter:`,
+`unitsml:`, `options:`, `authority:`, `format:`) are accepted for
+consistency with the other writers.
+
+[cols="2,3,3"]
+|===
+|Formula node |Typst output |Example
+
+|`Frac` |`num/den` (parenthesized when needed) |`(a + b)/c`
+|`Sqrt`, `Root` |`sqrt(x)`, `root(n, x)` |`sqrt(x) + root(3, y)`
+|`Power`, `Base`, `PowerBase` |`x^n`, `x_n`, `x_n^m` |`x_1^2`
+|prime exponents |apostrophes |`f'`, `g''`, `a'''_b`
+|`Sum`, `Prod`, `Int`, `Oint`, `Nary` |operator with `_`/`^` and operand |`sum_(i = 1)^n i`
+|`Hat`, `Tilde`, `Bar`, `Dot`, `Ddot`, `Vec`, `Overleftrightarrow` |`hat(x)`, `tilde(x)`, `overline(x)`, `dot(x)`, `dot.double(x)`, `arrow(x)`, `arrow.l.r(x)` |`overline(a b)`
+|`Overset`, `Underset`, `Underover` |`attach(base, t: …)`, `attach(base, b: …)` |`attach(a, b: c, t: b)`
+|`Obrace`, `Ubrace` |`overbrace(body[, annotation])`, `underbrace(body[, annotation])` |`overbrace(a + b, n)`
+|`Fenced` |matching delimiters; `floor(…)`, `ceil(…)`, `abs(…)`, `norm(…)` |`(a + b)`, `floor(x)`
+|`Table::Pmatrix`, `Bmatrix`, `Vmatrix`, `Matrix` |`mat(…)` with `delim:` |`mat(delim: "[", 1, 2; 3, 4)`
+|`Table::Cases` |`cases(…)` |`cases(1 & "if" x > 0, 0 & "otherwise")`
+|`Table` (two rows, binomial) |`binom(n, k)` |`binom(n, k)`
+|`FontStyle` |`bb(x)`, `bold(x)`, `italic(x)`, `upright(x)`, `sans(x)`, `frak(x)`, `mono(x)`, `cal(x)` |`bb(R) + bold(x)`
+|`Text` |quoted string |`"hello world"`
+|`Cancel`, `Abs`, `Norm`, `Floor`, `Ceil`, `Ul` |`cancel(x)`, `abs(x)`, `norm(x)`, `floor(x)`, `ceil(x)`, `underline(x)` |`underline(y)`
+|`Sin`, `Cos`, `Lim`, `Log`, … |operator call or name with scripts |`sin x`, `lim_(x -> 0)`
+|`Symbols::*` |Typst symbol name, shorthand or literal |`alpha`, `<=`, `->`, `oo`
+|`Linebreak` |`\` |`a \ b`
+|===
+
+The writer parenthesizes where Typst's precedence needs it: a compound
+fraction operand (`(a + b)/c`), a compound script base (`(a + b)^2`), a
+compound script operand (`x^(a + b)`), and a visible round-fenced operand
+of a fraction or script, which gets a second layer (`((a + b))/c`) because
+Typst removes one layer of grouping parentheses there.
+
+Symbols are written as the Typst shorthand where one exists (`<=`, `>=`,
+`!=`, `->`, `=>`, `...`, `:=`), else as the shortest Typst symbol name
+(`alpha`, `oo`, `sum`, `integral.cont`), else as the literal character.
+Characters with a syntactic meaning in Typst are escaped (`\&`, `\#`, `\$`,
+`\_`, `\^`, `\,`, `\;`, `\'`, `~`).
+
+[[lossiness]]
+== Fidelity limits
+
+Writing a Formula that came from another notation, or reading Typst, is
+lossy where Typst and the Formula model differ:
+
+* Typst n-ary operators are layout glyphs, not functions; the Formula
+  model's operand is a Plurimath convention. `sum_(i=1)^n x` reads as
+  `Sum` with operand `x`; `sum_(i=1)^n x + y` keeps `+ y` outside the
+  operand because it parses as a sequence.
+* `&` alignment outside `mat` and `cases` is dropped; `\` becomes
+  `Function::Linebreak`. Aligned-equation environments have no Formula node.
+* `lr(...)`, `stretch(...)`, `class(...)`, `scripts(...)`, `limits(...)`
+  and the size functions only return their body; their layout parameters
+  are not recorded.
+* `vec(a, b)` writes back as `mat(a; b)` (a one-column matrix), and
+  `round(x)` reads as a `Fenced` with `⌊`/`⌉` delimiters (the Formula model
+  has no round class).
+* `dif`/`Dif` read as plain `d`/`D` symbols; `op("text")` reads as
+  `Function::Text`, so it writes back as a quoted string `"text"`.
+* Typst attaches primes to the base as a superscript (`Power(f, Prime)`),
+  while the MathML/LaTeX readers keep prime symbols as siblings; the writer
+  emits both as `f'`.
+* `mat`, `vec` and `cases` read their delimiters from `delim:`; a custom
+  delimiter pair becomes a generic `Table`. Unknown named arguments
+  (`align`, `gap`, `augment`, `style`, …) are ignored. LaTeX `cases` (an
+  open-ended left brace) writes as Typst `cases(...)`, whose default
+  delimiters are `{` and `}`; the Typst reader therefore gives that table
+  the closing `}` delimiter.
+* `#set` and `#show` lines are ignored, and other `#` code expressions are
+  refused; the reader does not evaluate `#let` variables or code blocks.
+* Corner attachments (`tl`, `bl`, `tr`, `br`) and `underbracket`,
+  `overbracket`, `underparen`, `overparen`, `undershell` and `overshell`
+  are refused as unsupported.
+* The writer raises `Plurimath::Typst::UnsupportedError` for Formula nodes
+  Typst has no equivalent for (for example `Function::Phantom`,
+  `Function::Menclose`, `Function::Color`, `Function::Unitsml`).
+
+[[errors]]
+== Errors
+
+Parse refusals are `Plurimath::Math::ParseError` with the parser error as
+its cause (`Plurimath::Typst::ParseError`, carrying `byte_offset`,
+`char_offset` and `category`). The categories are:
+
+[cols="1,3"]
+|===
+|Category |Cause
+
+|`empty` |no formula (empty or whitespace-only input)
+|`unterminated-equation` |`$` without its closing `$`
+|`multiple-equations` |more than one `$...$` equation in the input
+|`unexpected-delimiter` |an unescaped `$` inside math content
+|`unknown-identifier` |a multi-letter identifier that is not a Typst symbol or operator
+|`missing-arguments` |a function name used without a call
+|`wrong-arity` |a math function called with the wrong number of arguments
+|`unexpected-token` |an expression expected where the parser found none
+|`unclosed-delimiter` |an unclosed function argument list
+|`unterminated-string`, `invalid-escape`, `unterminated-comment`, `invalid-code` |malformed string, escape, comment or embedded code
+|`unsupported-code` |a `#` code expression outside a named-argument value
+|`unsupported-function`, `unsupported-argument`, `unsupported-attachment` |a Typst construct with no Formula equivalent
+|===
+
+Writing a Formula that cannot be represented raises
+`Plurimath::Typst::UnsupportedError` (a `Plurimath::Math::ParseError`
+subclass, as with `Plurimath::Openmath::UnsupportedError`).
+
+[[conformance]]
+== Conformance
+
+`spec/plurimath/typst_spec.rb` covers reading each construct, writing each
+Formula node, round trips (`Formula -> to_typst -> parse -> Formula`),
+cross-notation conversions (LaTeX and MathML to Typst and back), the error
+categories and the CLI. `spec/plurimath/ractor_spec.rb` includes `:typst`
+in its worker-Ractor notation matrix; `Plurimath.warm_for_ractors!`
+preloads the Typst parser and the MathML symbol tables the mapper reads.

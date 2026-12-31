@@ -72,6 +72,7 @@ module Plurimath
   autoload :Mathml, "plurimath/mathml"
   autoload :NumberFormatter, "plurimath/number_formatter"
   autoload :Omml, "plurimath/omml"
+  autoload :Typst, "plurimath/typst"
   autoload :UnicodeMath, "plurimath/unicode_math"
   autoload :Unitsml, "plurimath/unitsml"
   autoload :Utility, "plurimath/utility"
@@ -162,9 +163,12 @@ module Plurimath
     %w[amath latexmath umath].each { |gem_name| load_typed_model(gem_name) }
     [
       Asciimath, Latex, UnicodeMath, Html, Omml, Mathml, Unitsml, Pma,
-      Openmath, ContentMathml, Math
+      Openmath, ContentMathml, Math,
+      Typst, Typst::Constants, Typst::SymbolTable, Typst::Ast, Typst::Lexer,
+      Typst::Parser, Typst::Mapper, Typst::Writer, Typst::ParseError,
+      Typst::UnsupportedError
     ]
-    %i[asciimath latex unicodemath].each { |lang| Utility.publish_symbol_tables!(lang) }
+    %i[asciimath latex unicodemath mathml].each { |lang| Utility.publish_symbol_tables!(lang) }
     UnicodeMath::Mapper::Rules.candidate_rules(nil)
     Math::Function::Nary.new.intent_names
     self

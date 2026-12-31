@@ -22,6 +22,7 @@ RSpec.describe Plurimath::Math::Compile do
                 "<OMI>1</OMI><OMI>2</OMI></OMA></OMOBJ>",
       content_mathml: '<math xmlns="http://www.w3.org/1998/Math/MathML">' \
                       "<apply><plus/><cn>1</cn><cn>2</cn></apply></math>",
+      typst: "x^2 + 1/2",
     }
   end
 
@@ -36,6 +37,7 @@ RSpec.describe Plurimath::Math::Compile do
     when :unitsml then formula.to_mathml(unitsml: { xml: true })
     when :openmath then formula.to_openmath
     when :content_mathml then formula.to_content_mathml
+    when :typst then formula.to_typst
     end
   end
 
