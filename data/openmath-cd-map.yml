@@ -1,0 +1,239 @@
+# The pinned Plurimath model → OpenMath content-dictionary map.
+# Each entry maps a model operation or class to the standard CD symbol,
+# aligned with the W3C MathML 4 Content MathML operator table
+# (https://www.w3.org/TR/mathml4/#contm_ops) and the official OpenMath CDs.
+# `aliases` records the legacy spellings the openmath gem's binding table
+# still carries; `binding_keys` resolves a canonical symbol to the table
+# row its operation is bound under.
+schema: plurimath-openmath-cd-map/1
+version: 1
+source: https://www.w3.org/TR/mathml4/#contm_ops
+entries:
+  arith1/abs:
+    operation: abs
+    classes:
+      - { name: Abs, kind: function }
+  arith1/divide:
+    operation: divide
+    classes:
+      - { name: Slash, kind: symbol }
+      - { name: Div, kind: symbol }
+  arith1/gcd:
+    operation: gcd
+    classes:
+      - { name: Gcd, kind: function }
+  arith1/lcm:
+    operation: lcm
+    classes:
+      - { name: Lcm, kind: function }
+  arith1/minus:
+    operation: minus
+    classes:
+      - { name: Minus, kind: symbol }
+  arith1/plus:
+    operation: plus
+    classes:
+      - { name: Plus, kind: symbol }
+  arith1/power:
+    operation: power
+    classes: []
+  arith1/root:
+    operation: root
+    classes:
+      - { name: Root, kind: function }
+      - { name: Sqrt, kind: function }
+  arith1/times:
+    operation: times
+    classes:
+      - { name: Cdot, kind: symbol }
+      - { name: Times, kind: symbol }
+      - { name: Cdotp, kind: symbol }
+  arith1/unary_minus:
+    operation: unary_minus
+    classes:
+      - { name: Uminus, kind: symbol }
+  linalg1/determinant:
+    operation: determinant
+    classes:
+      - { name: Det, kind: function }
+  logic1/and:
+    operation: and
+    classes:
+      - { name: Land, kind: symbol }
+  logic1/false:
+    operation: 'false'
+    classes:
+      - { name: Bot, kind: symbol }
+  logic1/implies:
+    operation: implies
+    classes:
+      - { name: UpcaseRightarrow, kind: symbol }
+  logic1/not:
+    operation: not
+    classes:
+      - { name: Lnot, kind: symbol }
+  logic1/or:
+    operation: or
+    classes:
+      - { name: Lor, kind: symbol }
+  logic1/true:
+    operation: 'true'
+    classes:
+      - { name: Top, kind: symbol }
+  logic1/xor:
+    operation: xor
+    classes:
+      - { name: Veebar, kind: symbol }
+  minmax1/max:
+    operation: max
+    classes:
+      - { name: Max, kind: function }
+  minmax1/min:
+    operation: min
+    classes:
+      - { name: Min, kind: function }
+  nums1/pi:
+    operation: pi
+    classes:
+      - { name: Pi, kind: symbol }
+  relation1/approx:
+    operation: approx
+    classes:
+      - { name: Approx, kind: symbol }
+  relation1/eq:
+    operation: eq
+    classes:
+      - { name: Equal, kind: symbol }
+  relation1/geq:
+    operation: geq
+    classes:
+      - { name: Geq, kind: symbol }
+  relation1/gt:
+    operation: gt
+    classes:
+      - { name: Greater, kind: symbol }
+  relation1/leq:
+    operation: leq
+    classes:
+      - { name: Leq, kind: symbol }
+  relation1/lt:
+    operation: lt
+    classes:
+      - { name: Less, kind: symbol }
+  relation1/neq:
+    operation: neq
+    classes:
+      - { name: Ne, kind: symbol }
+  rounding1/ceiling:
+    operation: ceiling
+    classes:
+      - { name: Ceil, kind: function }
+  rounding1/floor:
+    operation: floor
+    classes:
+      - { name: Floor, kind: function }
+  set1/emptyset:
+    operation: emptyset
+    classes:
+      - { name: Emptyset, kind: symbol }
+      - { name: Varnothing, kind: symbol }
+  set1/in:
+    operation: in
+    classes:
+      - { name: In, kind: symbol }
+  set1/intersect:
+    operation: intersect
+    classes:
+      - { name: Cap, kind: symbol }
+  set1/notin:
+    operation: notin
+    classes:
+      - { name: Notin, kind: symbol }
+  set1/subset:
+    operation: subset
+    classes:
+      - { name: Subset, kind: symbol }
+  set1/union:
+    operation: union
+    classes:
+      - { name: Cup, kind: symbol }
+  transc1/arccos:
+    operation: arccos
+    classes:
+      - { name: Arccos, kind: function }
+  transc1/arcsin:
+    operation: arcsin
+    classes:
+      - { name: Arcsin, kind: function }
+  transc1/arctan:
+    operation: arctan
+    classes:
+      - { name: Arctan, kind: function }
+  transc1/cos:
+    operation: cos
+    classes:
+      - { name: Cos, kind: function }
+  transc1/cosh:
+    operation: cosh
+    classes:
+      - { name: Cosh, kind: function }
+  transc1/cot:
+    operation: cot
+    classes:
+      - { name: Cot, kind: function }
+  transc1/coth:
+    operation: coth
+    classes:
+      - { name: Coth, kind: function }
+  transc1/csc:
+    operation: csc
+    classes:
+      - { name: Csc, kind: function }
+  transc1/csch:
+    operation: csch
+    classes:
+      - { name: Csch, kind: function }
+  transc1/exp:
+    operation: exp
+    classes:
+      - { name: Exp, kind: function }
+  transc1/ln:
+    operation: ln
+    classes:
+      - { name: Ln, kind: function }
+  transc1/sec:
+    operation: sec
+    classes:
+      - { name: Sec, kind: function }
+  transc1/sech:
+    operation: sech
+    classes:
+      - { name: Sech, kind: function }
+  transc1/sin:
+    operation: sin
+    classes:
+      - { name: Sin, kind: function }
+  transc1/sinh:
+    operation: sinh
+    classes:
+      - { name: Sinh, kind: function }
+  transc1/tan:
+    operation: tan
+    classes:
+      - { name: Tan, kind: function }
+  transc1/tanh:
+    operation: tanh
+    classes:
+      - { name: Tanh, kind: function }
+aliases:
+  arith1/divided_by: arith1/divide
+  arith1/max: minmax1/max
+  arith1/min: minmax1/min
+  linalg1/vector_product: linalg1/vectorproduct
+  linalg3/determinant: linalg1/determinant
+binding_keys:
+  arith1/divide: arith1/divided_by
+  linalg1/determinant: linalg3/determinant
+  linalg1/vectorproduct: linalg1/vector_product
+  minmax1/max: arith1/max
+  minmax1/min: arith1/min
