@@ -97,7 +97,7 @@ RSpec.describe Plurimath::PresentationProfile do
     expect(identifiers(output)).to include(["L", "normal"], ["T", "normal"])
   end
 
-  ["Pi(n,varphi,k)", "F(x)", "G(x)", "H(x)"].each do |input|
+  ["Pi(n,varphi,k)", "F(x)", "P(x)", "K(x)", "E(x)", "I(x)"].each do |input|
     it "treats #{input} as a context-free function (#142)" do
       formula = parse(input)
       name = input.start_with?("Pi") ? "Π" : input[0]
@@ -105,6 +105,29 @@ RSpec.describe Plurimath::PresentationProfile do
       expect(runs(formula.to_omml(profile: profile)).first).to eq([name, "p"])
       expect(identifiers(formula.to_mathml(profile: profile)).drop(1).map(&:last)).to all(eq("italic"))
     end
+  end
+
+  it "declares the ISO 80000-2 context-free function list" do
+    expect(described_class::ISO_80000_2_CONTEXT_FREE_FUNCTIONS)
+      .to include("sin", "exp", "ln", "arcsin", "sinh", "arsinh", "Re", "erf",
+                  "erfc", "Γ", "F", "E", "Π", "K", "P", "J", "Ai", "Bi")
+
+    gamma = Plurimath::Math.parse("\\Gamma(x)", :latex)
+    expect(identifiers(gamma.to_mathml(profile: profile)).first).to eq(["Γ", "normal"])
+
+    erf = Plurimath::Math.parse("\\operatorname{erf}(x)", :latex)
+    expect(identifiers(erf.to_mathml(profile: profile)).first).to eq(["erf", "normal"])
+
+    expect(identifiers(parse("P(x)").to_mathml(profile: profile)).first).to eq(["P", "normal"])
+    expect(identifiers(parse("G(x)").to_mathml(profile: profile)).first).to eq(["G", "italic"])
+  end
+
+  it "encodes a role on one occurrence with explicit source font markup" do
+    formula = Plurimath::Math.parse("\\mathit{e} + e", :latex)
+    xml = formula.to_mathml(profile: profile)
+    expect(xml).to include('<mrow mathvariant="italic">')
+    expect(xml).to include('<mi mathvariant="normal">e</mi>')
+    expect(runs(formula.to_omml(profile: profile))).to include(["e", "i"], ["e", "p"])
   end
 
   it "puts bare single-letter identifiers on the italic variable fallback" do

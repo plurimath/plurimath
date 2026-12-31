@@ -28,6 +28,24 @@ module Plurimath
       uppergreek: true,
       lowergreek: true,
     }.freeze
+    # ISO 80000-2:2019, clause 2: the explicitly defined functions that do
+    # not depend on the context are set upright (2-1 and Tables 9-16 and 20):
+    # exponential and logarithmic (13), circular and hyperbolic (14), complex
+    # (15), Heaviside (19.4) and special functions (20). Multi-letter names
+    # are upright by the MathML identifier rule already; the single-letter
+    # function symbols (F, E, Pi, Gamma, K, P, Y, H, L, T, U, J, N, I, S, C,
+    # B, j, n, h) are the ones this list keeps upright when written as calls.
+    ISO_80000_2_CONTEXT_FREE_FUNCTIONS = %w[
+      exp log ln lg lb
+      sin cos tan cot sec csc
+      arcsin arccos arctan arccot arcsec arccsc
+      sinh cosh tanh coth sech csch
+      arsinh arcosh artanh arcoth arsech arcsch
+      Re Im arg sgn
+      H
+      Γ ζ B Ei li Si S C erf erfc
+      F E Π P Y L T U J N I K j n h Ai Bi
+    ].freeze
     # ISO 80000-1 7.1.1 / 7.2.4: pi, e and the imaginary unit i are upright
     # constants. The quantifiers are fixed upright symbols. The same letters
     # remain available as variables through explicit `context:` overrides.
@@ -39,7 +57,8 @@ module Plurimath
     def self.resolve(profile)
       return profile if profile.is_a?(self)
       if profile == :iso_80000_2
-        return new(fallback_italics: ISO_80000_2_FALLBACK_ITALICS,
+        return new(context_free_functions: ISO_80000_2_CONTEXT_FREE_FUNCTIONS,
+                   fallback_italics: ISO_80000_2_FALLBACK_ITALICS,
                    function_spacing: :thin,
                    binary_operator_spacing: ISO_80000_2_BINARY_SPACING)
       end
