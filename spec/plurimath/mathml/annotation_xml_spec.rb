@@ -69,6 +69,7 @@ RSpec.describe Plurimath::Mathml::Parser do
     mathml = formula.to_mathml
 
     expect(mathml).not_to include("#<")
-    expect(mathml).to include("<annotation-xml>")
+    expect(mathml).to include('<annotation-xml encoding="MathML-Content">')
+    expect(mathml).to include("<ci>x</ci>")
   end
 end

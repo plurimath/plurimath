@@ -1,0 +1,1108 @@
+{
+  "schema": "plurimath.compile-vectors/1",
+  "profile": "plurimath.compile/1",
+  "note": "expect is a portable subset match over the parsed response (error.message and error.cause are engine-specific and omitted); expected_wire is the exact canonical Ruby response. schema_valid_request: false marks vectors whose request deliberately violates llm-compile.schema.json to exercise contract-level refusals.",
+  "cases": [
+    {
+      "id": "validate-asciimath-ok",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "x^2 + 1",
+        "notation": "asciimath"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "validate",
+        "notation": "asciimath",
+        "output": null,
+        "stats": {
+          "bytes": 7,
+          "depth": 2,
+          "nodes": 6
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"asciimath\",\"ok\":true,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":7,\"depth\":2,\"nodes\":6}}"
+    },
+    {
+      "id": "validate-latex-ok",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "\\frac{a}{b} + \\alpha",
+        "notation": "latex"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "validate",
+        "notation": "latex",
+        "output": null,
+        "stats": {
+          "bytes": 20,
+          "depth": 2,
+          "nodes": 6
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"latex\",\"ok\":true,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":20,\"depth\":2,\"nodes\":6}}"
+    },
+    {
+      "id": "validate-pma-ok",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "ustd(1.230, 0.004)",
+        "notation": "pma"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "validate",
+        "notation": "pma",
+        "output": null,
+        "stats": {
+          "bytes": 18,
+          "depth": 2,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"pma\",\"ok\":true,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":18,\"depth\":2,\"nodes\":4}}"
+    },
+    {
+      "id": "validate-unicode-ok",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "x^2+1",
+        "notation": "unicode"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "validate",
+        "notation": "unicode",
+        "output": null,
+        "stats": {
+          "bytes": 5,
+          "depth": 2,
+          "nodes": 6
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"unicode\",\"ok\":true,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":5,\"depth\":2,\"nodes\":6}}"
+    },
+    {
+      "id": "validate-mathml-ok",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+        "notation": "mathml"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "validate",
+        "notation": "mathml",
+        "output": null,
+        "stats": {
+          "bytes": 91,
+          "depth": 2,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"mathml\",\"ok\":true,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":91,\"depth\":2,\"nodes\":4}}"
+    },
+    {
+      "id": "validate-omml-ok",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f></m:oMath>",
+        "notation": "omml"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "validate",
+        "notation": "omml",
+        "output": null,
+        "stats": {
+          "bytes": 175,
+          "depth": 2,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"omml\",\"ok\":true,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":175,\"depth\":2,\"nodes\":4}}"
+    },
+    {
+      "id": "validate-html-ok",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "&#x3b1;",
+        "notation": "html"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "validate",
+        "notation": "html",
+        "output": null,
+        "stats": {
+          "bytes": 7,
+          "depth": 1,
+          "nodes": 2
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"html\",\"ok\":true,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":7,\"depth\":1,\"nodes\":2}}"
+    },
+    {
+      "id": "validate-unitsml-ok",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "m*s^-2",
+        "notation": "unitsml"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "validate",
+        "notation": "unitsml",
+        "output": null,
+        "stats": {
+          "bytes": 6,
+          "depth": 1,
+          "nodes": 2
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"unitsml\",\"ok\":true,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":6,\"depth\":1,\"nodes\":2}}"
+    },
+    {
+      "id": "validate-openmath-ok",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "<OMOBJ xmlns=\"http://www.openmath.org/OpenMath\" version=\"2.0\"><OMA><OMS cd=\"arith1\" name=\"plus\"/><OMI>1</OMI><OMI>2</OMI></OMA></OMOBJ>",
+        "notation": "openmath"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "validate",
+        "notation": "openmath",
+        "output": null,
+        "stats": {
+          "bytes": 135,
+          "depth": 1,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"openmath\",\"ok\":true,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":135,\"depth\":1,\"nodes\":4}}"
+    },
+    {
+      "id": "validate-content-mathml-ok",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><apply><plus/><cn>1</cn><cn>2</cn></apply></math>",
+        "notation": "content_mathml"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "validate",
+        "notation": "content_mathml",
+        "output": null,
+        "stats": {
+          "bytes": 98,
+          "depth": 1,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"content_mathml\",\"ok\":true,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":98,\"depth\":1,\"nodes\":4}}"
+    },
+    {
+      "id": "parse-error-asciimath",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "α/",
+        "notation": "asciimath"
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": "asciimath",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "parse_error",
+          "byte_offset": 2,
+          "char_offset": 1,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":2,\"category\":null,\"cause\":\"Parslet::ParseFailed\",\"char_offset\":1,\"code\":\"parse_error\",\"message\":\"AsciiMath input rejected at character 1 (byte 2): Expected one of [EXPRESSION_TAIL_CHAIN__DOT, EXPRESSION_TAIL_REC__DOT] at line 1 char 1.\"},\"notation\":\"asciimath\",\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}"
+    },
+    {
+      "id": "parse-error-latex",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": " {\\sin{d}",
+        "notation": "latex"
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": "latex",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "parse_error",
+          "byte_offset": 9,
+          "char_offset": 9,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":9,\"category\":null,\"cause\":\"Parsanol::ParseFailed\",\"char_offset\":9,\"code\":\"parse_error\",\"message\":\"LaTeX input rejected at character 9 (byte 9): Parse failed at offset 8 (line 1, column 9): expected '\\\\limits', '\\\\', '_', '^', '\\\"', '\\\\rceil', '&#x2309;', '\\\\text{P[rceiling]}', '\\\\text{P[~|]}', '\\\\rangle', '&#x232a;', '&#x27e9;', '\\\\text{P[:)]}', '\\\\te\"},\"notation\":\"latex\",\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}"
+    },
+    {
+      "id": "parse-error-unicode",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "√",
+        "notation": "unicode"
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": "unicode",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "parse_error",
+          "byte_offset": 3,
+          "char_offset": 1,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":3,\"category\":null,\"cause\":\"Parsanol::ParseFailed\",\"char_offset\":1,\"code\":\"parse_error\",\"message\":\"UnicodeMath input rejected at character 1 (byte 3): Expected one of [&'\\\\' (ELEMENT__DOT other:OTHER__DOT expr:EXPRESSION__DOT / ELEMENT__DOT RELATIONAL_SYMBOLS expr:EXPRESSION__DOT? / ELEMENT__DOT / ELEMENT__DOT SPACE_OPT expr:EXPRESSION__DOT / SLASHED\"},\"notation\":\"unicode\",\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}"
+    },
+    {
+      "id": "parse-error-pma-reserved",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "quantity",
+        "notation": "pma"
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": "pma",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "parse_error",
+          "byte_offset": 0,
+          "char_offset": 0,
+          "category": "reserved-word"
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":0,\"category\":\"reserved-word\",\"cause\":\"Parslet::ParseFailed\",\"char_offset\":0,\"code\":\"parse_error\",\"message\":\"pma input rejected at character 0 (byte 0): reserved-word\"},\"notation\":\"pma\",\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}"
+    },
+    {
+      "id": "parse-error-mathml-xml",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "<math><mi>x</math>",
+        "notation": "mathml"
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": "mathml",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "parse_error",
+          "byte_offset": null,
+          "char_offset": null,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":\"Moxml::ParseError\",\"char_offset\":null,\"code\":\"parse_error\",\"message\":\"leptris_parse_string failed: XML parse error at byte 18: Opening and ending tag mismatch: expected </mi>, got </math>\\n  Line: 1\\n  Column: 19\\n  Hint: Check XML syntax and ensure all tags are properly closed\"},\"notation\":\"mathml\",\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}"
+    },
+    {
+      "id": "parse-error-omml-xml",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "<m:oMath>",
+        "notation": "omml"
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": "omml",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "parse_error",
+          "byte_offset": null,
+          "char_offset": null,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":\"Moxml::ParseError\",\"char_offset\":null,\"code\":\"parse_error\",\"message\":\"XML parse error at byte 9: namespace prefix m for element m:oMath is not defined (rule: namespace_prefix)\\n  Line: 1\\n  Column: 10\\n  Hint: Check XML syntax and ensure all tags are properly closed\"},\"notation\":\"omml\",\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}"
+    },
+    {
+      "id": "parse-error-unitsml-exponent",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "m^x",
+        "notation": "unitsml"
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": "unitsml",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "parse_error",
+          "byte_offset": null,
+          "char_offset": null,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":\"Plurimath::Math::ParseError\",\"char_offset\":null,\"code\":\"parse_error\",\"message\":\"[plurimath] Invalid formula `m^x`.\\n[plurimath] The use of a variable as an exponent is not valid.\\n[plurimath] If this is a bug, please report the formula at our issue tracker at:\\n[plurimath] https://github.com/plurimath/plurimath/issues\"},\"notation\":\"unitsml\",\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}"
+    },
+    {
+      "id": "limit-max-bytes-asciimath",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "α/",
+        "notation": "asciimath",
+        "options": {
+          "max_bytes": 2
+        }
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": "asciimath",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "input_too_large",
+          "byte_offset": null,
+          "char_offset": null,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":null,\"char_offset\":null,\"code\":\"input_too_large\",\"message\":\"input is 3 bytes, exceeding max_bytes 2\"},\"notation\":\"asciimath\",\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}"
+    },
+    {
+      "id": "options-error-unknown",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "x",
+        "notation": "asciimath",
+        "options": {
+          "bogus": 1
+        }
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": "asciimath",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "invalid_option",
+          "byte_offset": null,
+          "char_offset": null,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":null,\"char_offset\":null,\"code\":\"invalid_option\",\"message\":\"unknown option(s) for validate: :bogus; supported options: strict, max_bytes, max_depth, max_nodes, locale, version\"},\"notation\":\"asciimath\",\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}",
+      "schema_valid_request": false
+    },
+    {
+      "id": "lenient-blank-input",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "   ",
+        "notation": "asciimath",
+        "options": {
+          "strict": false
+        }
+      },
+      "expect": {
+        "ok": true,
+        "operation": "validate",
+        "notation": "asciimath",
+        "output": null,
+        "stats": {
+          "bytes": 3,
+          "depth": 0,
+          "nodes": 1
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"asciimath\",\"ok\":true,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":3,\"depth\":0,\"nodes\":1}}"
+    },
+    {
+      "id": "normalize-latex-dfrac",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "normalize",
+        "text": "\\dfrac{1}{2}",
+        "notation": "latex"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "normalize",
+        "notation": "latex",
+        "output": "\\frac{1}{2}",
+        "stats": {
+          "bytes": 12,
+          "depth": 2,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"latex\",\"ok\":true,\"operation\":\"normalize\",\"output\":\"\\\\frac{1}{2}\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":12,\"depth\":2,\"nodes\":4}}"
+    },
+    {
+      "id": "normalize-asciimath-spacing",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "normalize",
+        "text": "a   +   b",
+        "notation": "asciimath"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "normalize",
+        "notation": "asciimath",
+        "output": "a + b",
+        "stats": {
+          "bytes": 9,
+          "depth": 1,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"asciimath\",\"ok\":true,\"operation\":\"normalize\",\"output\":\"a + b\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":9,\"depth\":1,\"nodes\":4}}"
+    },
+    {
+      "id": "normalize-unicode-spelling",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "normalize",
+        "text": "x^2  +  1",
+        "notation": "unicode"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "normalize",
+        "notation": "unicode",
+        "output": "x^(2) + 1",
+        "stats": {
+          "bytes": 9,
+          "depth": 2,
+          "nodes": 6
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"unicode\",\"ok\":true,\"operation\":\"normalize\",\"output\":\"x^(2) + 1\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":9,\"depth\":2,\"nodes\":6}}"
+    },
+    {
+      "id": "normalize-pma-dialect",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "normalize",
+        "text": "ustd(1.230, 0.004)",
+        "notation": "pma"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "normalize",
+        "notation": "asciimath",
+        "output": "\"ustd(1.230, 0.004)\"",
+        "stats": {
+          "bytes": 18,
+          "depth": 2,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"asciimath\",\"ok\":true,\"operation\":\"normalize\",\"output\":\"\\\"ustd(1.230, 0.004)\\\"\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":18,\"depth\":2,\"nodes\":4}}"
+    },
+    {
+      "id": "normalize-html-entity",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "normalize",
+        "text": "&#x3b1;",
+        "notation": "html"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "normalize",
+        "notation": "html",
+        "output": "&#x3b1;",
+        "stats": {
+          "bytes": 7,
+          "depth": 1,
+          "nodes": 2
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"html\",\"ok\":true,\"operation\":\"normalize\",\"output\":\"&#x3b1;\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":7,\"depth\":1,\"nodes\":2}}"
+    },
+    {
+      "id": "normalize-mathml-document",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "normalize",
+        "text": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>x</mi></math>",
+        "notation": "mathml"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "normalize",
+        "notation": "mathml",
+        "output": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\" displaystyle=\"true\">\n  <mi>x</mi>\n</math>\n",
+        "stats": {
+          "bytes": 66,
+          "depth": 1,
+          "nodes": 2
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"mathml\",\"ok\":true,\"operation\":\"normalize\",\"output\":\"<math xmlns=\\\"http://www.w3.org/1998/Math/MathML\\\" display=\\\"block\\\" displaystyle=\\\"true\\\">\\n  <mi>x</mi>\\n</math>\\n\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":66,\"depth\":1,\"nodes\":2}}"
+    },
+    {
+      "id": "compile-latex-to-asciimath-dfrac",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "\\dfrac{1}{2}",
+        "from": "latex",
+        "to": "asciimath"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "compile",
+        "notation": "asciimath",
+        "output": "frac(1)(2)",
+        "stats": {
+          "bytes": 12,
+          "depth": 2,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"asciimath\",\"ok\":true,\"operation\":\"compile\",\"output\":\"frac(1)(2)\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":12,\"depth\":2,\"nodes\":4}}"
+    },
+    {
+      "id": "compile-latex-to-mathml",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "\\frac{a}{b} + \\alpha",
+        "from": "latex",
+        "to": "mathml"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "compile",
+        "notation": "mathml",
+        "output": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\" displaystyle=\"true\">\n  <mfrac>\n    <mi>a</mi>\n    <mi>b</mi>\n  </mfrac>\n  <mo>+</mo>\n  <mi>&#x3b1;</mi>\n</math>\n",
+        "stats": {
+          "bytes": 20,
+          "depth": 2,
+          "nodes": 6
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"mathml\",\"ok\":true,\"operation\":\"compile\",\"output\":\"<math xmlns=\\\"http://www.w3.org/1998/Math/MathML\\\" display=\\\"block\\\" displaystyle=\\\"true\\\">\\n  <mfrac>\\n    <mi>a</mi>\\n    <mi>b</mi>\\n  </mfrac>\\n  <mo>+</mo>\\n  <mi>&#x3b1;</mi>\\n</math>\\n\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":20,\"depth\":2,\"nodes\":6}}"
+    },
+    {
+      "id": "compile-asciimath-to-omml",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "x^2 + 1",
+        "from": "asciimath",
+        "to": "omml"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "compile",
+        "notation": "omml",
+        "output": "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:mo=\"http://schemas.microsoft.com/office/mac/office/2008/main\" xmlns:mv=\"urn:schemas-microsoft-com:mac:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wpc=\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wpi=\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">\n  <m:oMath>\n    <m:sSup>\n      <m:sSupPr>\n        <m:ctrlPr>\n          <w:rPr>\n            <w:rFonts w:ascii=\"Cambria Math\" w:hAnsi=\"Cambria Math\"/>\n            <w:i/>\n          </w:rPr>\n        </m:ctrlPr>\n      </m:sSupPr>\n      <m:e>\n        <m:r>\n          <m:t>x</m:t>\n        </m:r>\n      </m:e>\n      <m:sup>\n        <m:r>\n          <m:t>2</m:t>\n        </m:r>\n      </m:sup>\n    </m:sSup>\n    <m:r>\n      <m:t>+</m:t>\n    </m:r>\n    <m:r>\n      <m:t>1</m:t>\n    </m:r>\n  </m:oMath>\n</m:oMathPara>\n",
+        "stats": {
+          "bytes": 7,
+          "depth": 2,
+          "nodes": 6
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"omml\",\"ok\":true,\"operation\":\"compile\",\"output\":\"<m:oMathPara xmlns:m=\\\"http://schemas.openxmlformats.org/officeDocument/2006/math\\\" xmlns:mc=\\\"http://schemas.openxmlformats.org/markup-compatibility/2006\\\" xmlns:mo=\\\"http://schemas.microsoft.com/office/mac/office/2008/main\\\" xmlns:mv=\\\"urn:schemas-microsoft-com:mac:vml\\\" xmlns:o=\\\"urn:schemas-microsoft-com:office:office\\\" xmlns:r=\\\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\\\" xmlns:v=\\\"urn:schemas-microsoft-com:vml\\\" xmlns:w=\\\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\\\" xmlns:w10=\\\"urn:schemas-microsoft-com:office:word\\\" xmlns:w14=\\\"http://schemas.microsoft.com/office/word/2010/wordml\\\" xmlns:w15=\\\"http://schemas.microsoft.com/office/word/2012/wordml\\\" xmlns:wne=\\\"http://schemas.microsoft.com/office/word/2006/wordml\\\" xmlns:wp=\\\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\\\" xmlns:wp14=\\\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\\\" xmlns:wpc=\\\"http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas\\\" xmlns:wpg=\\\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\\\" xmlns:wpi=\\\"http://schemas.microsoft.com/office/word/2010/wordprocessingInk\\\" xmlns:wps=\\\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\\\">\\n  <m:oMath>\\n    <m:sSup>\\n      <m:sSupPr>\\n        <m:ctrlPr>\\n          <w:rPr>\\n            <w:rFonts w:ascii=\\\"Cambria Math\\\" w:hAnsi=\\\"Cambria Math\\\"/>\\n            <w:i/>\\n          </w:rPr>\\n        </m:ctrlPr>\\n      </m:sSupPr>\\n      <m:e>\\n        <m:r>\\n          <m:t>x</m:t>\\n        </m:r>\\n      </m:e>\\n      <m:sup>\\n        <m:r>\\n          <m:t>2</m:t>\\n        </m:r>\\n      </m:sup>\\n    </m:sSup>\\n    <m:r>\\n      <m:t>+</m:t>\\n    </m:r>\\n    <m:r>\\n      <m:t>1</m:t>\\n    </m:r>\\n  </m:oMath>\\n</m:oMathPara>\\n\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":7,\"depth\":2,\"nodes\":6}}"
+    },
+    {
+      "id": "compile-asciimath-to-latex",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "x^2",
+        "from": "asciimath",
+        "to": "latex"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "compile",
+        "notation": "latex",
+        "output": "x^{2}",
+        "stats": {
+          "bytes": 3,
+          "depth": 2,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"latex\",\"ok\":true,\"operation\":\"compile\",\"output\":\"x^{2}\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":3,\"depth\":2,\"nodes\":4}}"
+    },
+    {
+      "id": "compile-asciimath-to-unicode",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "x^2 + 1",
+        "from": "asciimath",
+        "to": "unicode"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "compile",
+        "notation": "unicode",
+        "output": "x^(2) + 1",
+        "stats": {
+          "bytes": 7,
+          "depth": 2,
+          "nodes": 6
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"unicode\",\"ok\":true,\"operation\":\"compile\",\"output\":\"x^(2) + 1\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":7,\"depth\":2,\"nodes\":6}}"
+    },
+    {
+      "id": "compile-asciimath-to-html",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "x^2 + 1",
+        "from": "asciimath",
+        "to": "html"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "compile",
+        "notation": "html",
+        "output": "<i>x</i><sup>2</sup> &#x2b; 1",
+        "stats": {
+          "bytes": 7,
+          "depth": 2,
+          "nodes": 6
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"html\",\"ok\":true,\"operation\":\"compile\",\"output\":\"<i>x</i><sup>2</sup> &#x2b; 1\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":7,\"depth\":2,\"nodes\":6}}"
+    },
+    {
+      "id": "compile-asciimath-to-openmath",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "x + 1",
+        "from": "asciimath",
+        "to": "openmath"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "compile",
+        "notation": "openmath",
+        "output": "<OMOBJ xmlns=\"http://www.openmath.org/OpenMath\" version=\"2.0\"><OMA><OMS cd=\"arith1\" name=\"plus\"/><OMV name=\"x\"/><OMI>1</OMI></OMA></OMOBJ>",
+        "stats": {
+          "bytes": 5,
+          "depth": 1,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"openmath\",\"ok\":true,\"operation\":\"compile\",\"output\":\"<OMOBJ xmlns=\\\"http://www.openmath.org/OpenMath\\\" version=\\\"2.0\\\"><OMA><OMS cd=\\\"arith1\\\" name=\\\"plus\\\"/><OMV name=\\\"x\\\"/><OMI>1</OMI></OMA></OMOBJ>\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":5,\"depth\":1,\"nodes\":4}}"
+    },
+    {
+      "id": "compile-asciimath-to-content-mathml",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "x + 1",
+        "from": "asciimath",
+        "to": "content_mathml"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "compile",
+        "notation": "content_mathml",
+        "output": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">\n  <apply>\n    <csymbol cd=\"arith1\" name=\"plus\"/>\n    <ci>x</ci>\n    <cn>1</cn>\n  </apply>\n</math>\n",
+        "stats": {
+          "bytes": 5,
+          "depth": 1,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"content_mathml\",\"ok\":true,\"operation\":\"compile\",\"output\":\"<math xmlns=\\\"http://www.w3.org/1998/Math/MathML\\\">\\n  <apply>\\n    <csymbol cd=\\\"arith1\\\" name=\\\"plus\\\"/>\\n    <ci>x</ci>\\n    <cn>1</cn>\\n  </apply>\\n</math>\\n\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":5,\"depth\":1,\"nodes\":4}}"
+    },
+    {
+      "id": "compile-openmath-version-3",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "x + 1",
+        "from": "asciimath",
+        "to": "openmath",
+        "options": {
+          "version": 3
+        }
+      },
+      "expect": {
+        "ok": true,
+        "operation": "compile",
+        "notation": "openmath",
+        "output": "<OMOBJ xmlns=\"http://www.openmath.org/OpenMath\" version=\"3.0\"><OMA><OMS cd=\"arith1\" name=\"plus\"/><OMV name=\"x\"/><OMI>1</OMI></OMA></OMOBJ>",
+        "stats": {
+          "bytes": 5,
+          "depth": 1,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"openmath\",\"ok\":true,\"operation\":\"compile\",\"output\":\"<OMOBJ xmlns=\\\"http://www.openmath.org/OpenMath\\\" version=\\\"3.0\\\"><OMA><OMS cd=\\\"arith1\\\" name=\\\"plus\\\"/><OMV name=\\\"x\\\"/><OMI>1</OMI></OMA></OMOBJ>\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":5,\"depth\":1,\"nodes\":4}}"
+    },
+    {
+      "id": "compile-mathml-to-latex",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mfrac><mi>a</mi><mi>b</mi></mfrac></math>",
+        "from": "mathml",
+        "to": "latex"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "compile",
+        "notation": "latex",
+        "output": "\\frac{a}{b}",
+        "stats": {
+          "bytes": 91,
+          "depth": 2,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"latex\",\"ok\":true,\"operation\":\"compile\",\"output\":\"\\\\frac{a}{b}\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":91,\"depth\":2,\"nodes\":4}}"
+    },
+    {
+      "id": "compile-pma-to-mathml",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "ustd(1.230, 0.004)",
+        "from": "pma",
+        "to": "mathml"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "compile",
+        "notation": "mathml",
+        "output": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\" displaystyle=\"true\">\n  <mrow intent=\"standard-uncertainty(1.230,0.004)\">\n    <mn>1.230</mn>\n    <mrow>\n      <mo>(</mo>\n      <mn>0.004</mn>\n      <mo>)</mo>\n    </mrow>\n  </mrow>\n</math>\n",
+        "stats": {
+          "bytes": 18,
+          "depth": 2,
+          "nodes": 4
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"mathml\",\"ok\":true,\"operation\":\"compile\",\"output\":\"<math xmlns=\\\"http://www.w3.org/1998/Math/MathML\\\" display=\\\"block\\\" displaystyle=\\\"true\\\">\\n  <mrow intent=\\\"standard-uncertainty(1.230,0.004)\\\">\\n    <mn>1.230</mn>\\n    <mrow>\\n      <mo>(</mo>\\n      <mn>0.004</mn>\\n      <mo>)</mo>\\n    </mrow>\\n  </mrow>\\n</math>\\n\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":18,\"depth\":2,\"nodes\":4}}"
+    },
+    {
+      "id": "compile-unitsml-to-latex",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "m*s^-2",
+        "from": "unitsml",
+        "to": "latex"
+      },
+      "expect": {
+        "ok": true,
+        "operation": "compile",
+        "notation": "latex",
+        "output": "\\mathrm{m} \\cdot \\mathrm{s}^{- 2}",
+        "stats": {
+          "bytes": 6,
+          "depth": 1,
+          "nodes": 2
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"latex\",\"ok\":true,\"operation\":\"compile\",\"output\":\"\\\\mathrm{m} \\\\cdot \\\\mathrm{s}^{- 2}\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":6,\"depth\":1,\"nodes\":2}}"
+    },
+    {
+      "id": "compile-display-style-false",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "x",
+        "from": "asciimath",
+        "to": "mathml",
+        "options": {
+          "display_style": false
+        }
+      },
+      "expect": {
+        "ok": true,
+        "operation": "compile",
+        "notation": "mathml",
+        "output": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\" displaystyle=\"false\">\n  <mi>x</mi>\n</math>\n",
+        "stats": {
+          "bytes": 1,
+          "depth": 1,
+          "nodes": 2
+        },
+        "error": null
+      },
+      "expected_wire": "{\"error\":null,\"notation\":\"mathml\",\"ok\":true,\"operation\":\"compile\",\"output\":\"<math xmlns=\\\"http://www.w3.org/1998/Math/MathML\\\" display=\\\"block\\\" displaystyle=\\\"false\\\">\\n  <mi>x</mi>\\n</math>\\n\",\"schema\":\"plurimath.compile/1\",\"stats\":{\"bytes\":1,\"depth\":1,\"nodes\":2}}"
+    },
+    {
+      "id": "limit-max-bytes",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "x^2 + 1",
+        "notation": "asciimath",
+        "options": {
+          "max_bytes": 3
+        }
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": "asciimath",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "input_too_large",
+          "byte_offset": null,
+          "char_offset": null,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":null,\"char_offset\":null,\"code\":\"input_too_large\",\"message\":\"input is 7 bytes, exceeding max_bytes 3\"},\"notation\":\"asciimath\",\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}"
+    },
+    {
+      "id": "limit-max-depth",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "sqrt(sqrt(sqrt(x)))",
+        "notation": "asciimath",
+        "options": {
+          "max_depth": 3
+        }
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": "asciimath",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "depth_exceeded",
+          "byte_offset": null,
+          "char_offset": null,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":null,\"char_offset\":null,\"code\":\"depth_exceeded\",\"message\":\"formula depth 4 exceeds max_depth 3\"},\"notation\":\"asciimath\",\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}"
+    },
+    {
+      "id": "limit-max-nodes",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "x^2 + 1",
+        "notation": "asciimath",
+        "options": {
+          "max_nodes": 3
+        }
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": "asciimath",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "node_limit_exceeded",
+          "byte_offset": null,
+          "char_offset": null,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":null,\"char_offset\":null,\"code\":\"node_limit_exceeded\",\"message\":\"formula has 6 nodes, exceeding max_nodes 3\"},\"notation\":\"asciimath\",\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}"
+    },
+    {
+      "id": "error-pma-output",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "x",
+        "from": "latex",
+        "to": "pma"
+      },
+      "expect": {
+        "ok": false,
+        "operation": "compile",
+        "notation": "pma",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "unsupported_output_notation",
+          "byte_offset": null,
+          "char_offset": null,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":null,\"char_offset\":null,\"code\":\"unsupported_output_notation\",\"message\":\"notation pma has no writer; writable notations: omml, html, latex, mathml, unitsml, unicode, asciimath, openmath, content_mathml\"},\"notation\":\"pma\",\"ok\":false,\"operation\":\"compile\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}",
+      "schema_valid_request": false
+    },
+    {
+      "id": "error-unknown-notation",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "x",
+        "notation": "nope"
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": null,
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "invalid_notation",
+          "byte_offset": null,
+          "char_offset": null,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":null,\"char_offset\":null,\"code\":\"invalid_notation\",\"message\":\"unknown notation \\\"nope\\\"; valid notations: omml, html, latex, mathml, unitsml, unicode, asciimath, pma, openmath, content_mathml\"},\"notation\":null,\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}",
+      "schema_valid_request": false
+    },
+    {
+      "id": "error-unsupported-option",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "x",
+        "from": "asciimath",
+        "to": "latex",
+        "options": {
+          "display_style": false
+        }
+      },
+      "expect": {
+        "ok": false,
+        "operation": "compile",
+        "notation": "latex",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "unsupported_option",
+          "byte_offset": null,
+          "char_offset": null,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":null,\"char_offset\":null,\"code\":\"unsupported_option\",\"message\":\"display_style is only supported when to is mathml or omml\"},\"notation\":\"latex\",\"ok\":false,\"operation\":\"compile\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}"
+    },
+    {
+      "id": "error-unsupported-output",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "compile",
+        "text": "\\begin{pmatrix}a & b\\\\ c & d\\end{pmatrix}",
+        "from": "latex",
+        "to": "openmath"
+      },
+      "expect": {
+        "ok": false,
+        "operation": "compile",
+        "notation": "openmath",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "unsupported_output",
+          "byte_offset": null,
+          "char_offset": null,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":\"Plurimath::Openmath::UnsupportedError\",\"char_offset\":null,\"code\":\"unsupported_output\",\"message\":\"[plurimath] Error: Failed to parse the following formula with type `openmath`.\\n[plurimath] Please first manually validate the formula.\\n[plurimath] If this is a bug, please report the formula at our issue tracker at:\\n[plurimath] https://github.com/plurimath/plurimath/issues\\n---- FORMULA BEGIN ----\\nPlurimath::Math::Function::Table::Pmatrix\\n---- FORMULA END ----\"},\"notation\":\"openmath\",\"ok\":false,\"operation\":\"compile\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}"
+    },
+    {
+      "id": "error-invalid-option-value",
+      "request": {
+        "schema": "plurimath.compile/1",
+        "operation": "validate",
+        "text": "x",
+        "notation": "asciimath",
+        "options": {
+          "max_bytes": "10"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "operation": "validate",
+        "notation": "asciimath",
+        "output": null,
+        "stats": null,
+        "error": {
+          "code": "invalid_option",
+          "byte_offset": null,
+          "char_offset": null,
+          "category": null
+        }
+      },
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":null,\"char_offset\":null,\"code\":\"invalid_option\",\"message\":\"max_bytes must be a positive integer\"},\"notation\":\"asciimath\",\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}",
+      "schema_valid_request": false
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 module Plurimath
   module Math
     autoload :Core, "#{__dir__}/math/core"
+    autoload :Compile, "#{__dir__}/math/compile"
     autoload :Evaluation, "#{__dir__}/math/evaluation"
     autoload :SemanticTree, "#{__dir__}/math/semantic_tree"
     autoload :Formula, "#{__dir__}/math/formula"

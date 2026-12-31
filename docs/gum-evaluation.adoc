@@ -473,3 +473,11 @@ tolerance, twice-standard-error diagnostics and PRNG state. The implementation
 persists the original Welford recurrence in sample order, avoiding repeated
 historical rescans while retaining the same binary64 prefix moments. Requested
 stopping criteria and meaningful digits are unchanged.
+
+== Series aggregations and constraint evaluation
+
+The PM 1011 series aggregations and type A loop, the PM 1012 constraint
+evaluation and their serialized request profiles are documented in
+link:pm-1011-1012-series-constraints.adoc[the PM 1011/1012 page]. That page
+also states which propagation items (type B distributions, correlated terms,
+GUF2, LPU-adequacy validation and MCM) remain outside the serialized slice.

@@ -136,7 +136,8 @@ module Plurimath
         context: {},
         authority: nil,
         format: nil,
-        legacy_mstyle: false
+        legacy_mstyle: false,
+        semantics: false
       )
         source = presentation_source(profile, context)
         options = {
@@ -160,6 +161,7 @@ module Plurimath
             display: "block",
           }
           content = source.mathml_content(intent, options: options)
+          content = wrap_semantics_annotations(content, source) if semantics
           if options[:legacy_mstyle]
             # The MathML 3 form (plurimath#666, opt-in): the display style
             # rides an <mstyle> wrapper inside <math>, where the released
@@ -181,6 +183,54 @@ module Plurimath
           options[:presentation_profile]&.render_tokens(math, :mathml)
           dump_nodes(math, indent: 2)
         end
+      end
+
+      # Wraps presentation content in <semantics> with the annotations the
+      # model can produce; no convertible annotation leaves content as-is.
+      def wrap_semantics_annotations(content, source)
+        annotations = semantic_annotation_nodes(source)
+        return content if annotations.empty?
+
+        wrapper = xml_element("semantics")
+        XmlHelper.update_nodes(wrapper, content)
+        annotations.each { |node| wrapper << node }
+        [wrapper]
+      end
+
+      # The <annotation-xml> semantic annotations of the presentation form:
+      # application/openmath+xml and the mathmlkeys contentequiv
+      # MathML-Content annotation, each emitted only when the model
+      # converts to that semantic form.
+      def semantic_annotation_nodes(source)
+        nodes = []
+        openmath_xml = begin
+          source.to_openmath(version: 2)
+        rescue Plurimath::Math::ParseError, Plurimath::Openmath::UnsupportedError
+          nil
+        end
+        if openmath_xml
+          annotation = xml_element("annotation-xml",
+                                   attributes: { encoding: "application/openmath+xml" })
+          annotation << Plurimath::XmlNode.parse(openmath_xml)
+          nodes << annotation
+        end
+        content_xml = begin
+          source.to_content_mathml(version: 2)
+        rescue Plurimath::Math::ParseError, Plurimath::Openmath::UnsupportedError
+          nil
+        end
+        if content_xml
+          inner = content_xml
+            .sub(/\A<math[^>]*>/m, "")
+            .sub(%r{</math>\s*\z}, "").strip
+          annotation = xml_element("annotation-xml",
+                                   attributes: { cd: "mathmlkeys",
+                                                 name: "contentequiv",
+                                                 encoding: "MathML-Content" })
+          annotation << Plurimath::XmlNode.parse(inner)
+          nodes << annotation
+        end
+        nodes
       end
 
       def line_breaked_mathml(display_style, intent, options:)
