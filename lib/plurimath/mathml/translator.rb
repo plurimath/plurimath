@@ -61,8 +61,9 @@ module Plurimath
         "Mprescripts" => :mprescripts_to_prescripts,
       }.freeze
 
-      def initialize
+      def initialize(annotations: nil)
         @memoized = {}
+        @annotation_groups = annotations || []
       end
 
       # Main entry point: Mml model → Plurimath model.
@@ -746,8 +747,41 @@ module Plurimath
                                                 :annotation)
         annotations += build_annotation_entries(semantics.annotation_xml_value,
                                                 :"annotation-xml")
-        Plurimath::Math::Function::Semantics.new(content,
-                                                 annotations.empty? ? nil : annotations)
+        metas = captured_annotation_meta
+        unless metas
+          fallback = []
+          fallback += build_annotation_meta(semantics.annotation_value,
+                                            :annotation)
+          fallback += build_annotation_meta(semantics.annotation_xml_value,
+                                            :"annotation-xml")
+          metas = fallback if fallback.any? { |meta| !meta.empty? }
+        end
+        Plurimath::Math::Function::Semantics.new(
+          content,
+          annotations.empty? ? nil : annotations,
+          metas,
+        )
+      end
+
+      # The captured metadata of the next semantics group, reordered to
+      # match the annotation entries (annotation first, then annotation-xml).
+      def captured_annotation_meta
+        group = @annotation_groups&.shift
+        return unless group
+
+        ordered = group.select { |entry| entry["tag"] == "annotation" } +
+          group.select { |entry| entry["tag"] == "annotation-xml" }
+        metas = ordered.map do |entry|
+          meta = entry.fetch("attributes").transform_keys(&:to_s)
+          next {} unless semantic_annotation?(meta, entry["tag"])
+
+          xml = entry["content_xml"]
+          if entry["tag"] == "annotation-xml" && !xml.nil? && !xml.strip.empty?
+            meta["content_xml"] = xml
+          end
+          meta
+        end
+        metas if metas.any? { |meta| !meta.empty? }
       end
 
       # MathML element: <maction> - read as the child it renders.
