@@ -376,7 +376,7 @@ raises Plurimath::Math::ParseError
 // BEGIN GENERATED example type-unknown
 [source,ruby]
 ----
-Plurimath::Math.parse("foo", :unitsml)
+Plurimath::Math.parse("zzz", :unitsml)
 ----
 
 [source]

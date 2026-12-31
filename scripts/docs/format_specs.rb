@@ -126,7 +126,7 @@ module FormatSpecs
       "type" => 'Plurimath::Math.parse("m*s^-2", :unitsml).class',
       "type-write-direct" => 'Plurimath::Math.parse("m*s^-2", :unitsml).to_asciimath',
       "type-variable-exponent" => 'Plurimath::Math.parse("m^x", :unitsml)',
-      "type-unknown" => 'Plurimath::Math.parse("foo", :unitsml)',
+      "type-unknown" => 'Plurimath::Math.parse("zzz", :unitsml)',
       "latex-input" => 'Plurimath::Math.parse("9.8 \\\\unitsml{m}", :latex)',
       "readback-mathml" => 'Plurimath::Math.parse(Plurimath::Math.parse(%q(9.8 "unitsml(m)"), :asciimath).to_mathml, :mathml).to_asciimath',
     },
