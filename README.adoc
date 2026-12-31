@@ -67,6 +67,15 @@ link:docs/llm-compile.adoc[the host-compile guide] and
 link:docs/llm-contract.adoc[the contract specification].
 
 
+== Integration surfaces
+
+Plurimath embeds in document pipelines through a Pandoc JSON filter
+(`plurimath-pandoc`), a Remark plugin for Markdown/MDX/Astro, and a
+`<plurimath-math>` web component. See
+link:docs/integrations.adoc[the integration surfaces guide] for installation,
+usage and the version/compatibility policy.
+
+
 == Installation
 
 Add this line to your application's Gemfile:

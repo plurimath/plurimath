@@ -1,0 +1,39 @@
+{
+  "name": "@plurimath/web-component",
+  "version": "0.1.0",
+  "description": "Self-contained <plurimath-math> custom element: convert and render math in the browser with Plurimath",
+  "license": "BSD-2-Clause",
+  "author": "Ribose Inc.",
+  "type": "module",
+  "main": "src/plurimath-math.js",
+  "exports": {
+    ".": "./src/plurimath-math.js",
+    "./dist": "./dist/plurimath-math.js"
+  },
+  "files": [
+    "src/",
+    "dist/",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "web-component",
+    "custom-element",
+    "mathml",
+    "math",
+    "plurimath"
+  ],
+  "dependencies": {
+    "@plurimath/plurimath": "^1.0.8",
+    "parsanol": "^1.5.25"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node test/smoke.mjs"
+  }
+}

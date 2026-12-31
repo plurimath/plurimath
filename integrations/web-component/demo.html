@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>&lt;plurimath-math&gt; demo</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        line-height: 1.7;
+        margin: 2rem auto;
+        max-width: 44rem;
+        padding: 0 1rem;
+      }
+      plurimath-math[display="block"] {
+        display: block;
+        margin: 1rem 0;
+        text-align: center;
+      }
+    </style>
+    <script type="module" src="./dist/plurimath-math.js"></script>
+  </head>
+  <body>
+    <h1>&lt;plurimath-math&gt; demo</h1>
+    <p>
+      Inline LaTeX:
+      <plurimath-math from="latex">\frac{a}{b} + \sqrt{x^2 + 1}</plurimath-math>
+    </p>
+    <p>
+      Inline AsciiMath:
+      <plurimath-math from="asciimath">sum_(i=1)^n i = (n(n+1))/2</plurimath-math>
+    </p>
+    <p>Display LaTeX:</p>
+    <plurimath-math display="block" from="latex">
+      \int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}
+    </plurimath-math>
+    <p>
+      Value attribute:
+      <plurimath-math value="x^2 + 1" from="asciimath"></plurimath-math>
+    </p>
+    <p>
+      Converted to LaTeX:
+      <plurimath-math to="latex" from="asciimath">x^2 + 1</plurimath-math>
+    </p>
+    <p>
+      Invalid source keeps its text and records the failure on the element:
+      <plurimath-math from="latex">\frac{a}{b</plurimath-math>
+    </p>
+    <p>
+      Build the bundle first with <code>npm run build</code>, then serve this
+      directory (for example <code>python3 -m http.server</code>) and open
+      <code>demo.html</code>.
+    </p>
+  </body>
+</html>
