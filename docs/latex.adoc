@@ -310,7 +310,7 @@ raises Plurimath::Math::ParseError
 == Conformance
 
 // BEGIN GENERATED conformance
-Shared testsuite at `57dac252933c99e4b6de035f34a399673a291771` (the `submodules/plurimath-testsuite` commit):
+Shared testsuite at `d802b965b57138c43e04d820ec71163fe9a90d05` (the `submodules/plurimath-testsuite` commit):
 
 [cols="3,1,3"]
 |===
