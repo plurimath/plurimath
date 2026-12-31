@@ -1,0 +1,304 @@
+{
+  "schema": "plurimath.llm-tools/1",
+  "contract": "plurimath.compile/1",
+  "request_schema": "llm-compile.schema.json",
+  "response_schema": "llm-compile.schema.json#/$defs/response",
+  "guidance": [
+    "Ask the model for compact source notation (latex or asciimath) and compile target markup on the host; do not ask it to emit MathML or OMML directly.",
+    "Call plurimath_validate before compiling untrusted model output, then plurimath_compile when the result is ok.",
+    "On failure, send error.code, error.byte_offset, error.char_offset and error.message back to the model and ask for a corrected source string.",
+    "Keep untrusted output bounded: max_bytes (default 65536), max_depth (default 64) and max_nodes (default 4096) are checked before any large work is done.",
+    "Every call is deterministic: the same text, notation and options always produce the same response bytes."
+  ],
+  "tools": [
+    {
+      "name": "plurimath_validate",
+      "description": "Validate formula text in one math notation (asciimath, latex, unicode, mathml, omml, html, unitsml, pma, openmath, content_mathml, typst). Returns ok with parsed-tree statistics, or a structured diagnostic with code, byte_offset, char_offset, category, message and cause. Never raises for malformed input.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Formula text in the input notation."
+          },
+          "notation": {
+            "type": "string",
+            "description": "Input notation name (Plurimath::Math::VALID_TYPES keys).",
+            "enum": [
+              "omml",
+              "html",
+              "latex",
+              "mathml",
+              "unitsml",
+              "unicode",
+              "asciimath",
+              "pma",
+              "openmath",
+              "content_mathml",
+              "typst"
+            ]
+          },
+          "options": {
+            "type": "object",
+            "description": "Closed options of validate and normalize. Unknown keys and keys that do not apply to the notation are refused with invalid_option or unsupported_option.",
+            "properties": {
+              "strict": {
+                "type": "boolean",
+                "default": true,
+                "description": "Strict profile: refuse blank input and a formula with no content. Set false to admit empty formulas."
+              },
+              "max_bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 65536,
+                "description": "Maximum UTF-8 byte length of text, checked before parsing."
+              },
+              "max_depth": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 64,
+                "description": "Maximum depth of the parsed formula tree; the root formula is depth 0."
+              },
+              "max_nodes": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 4096,
+                "description": "Maximum number of formula tree nodes."
+              },
+              "locale": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Parse locale for asciimath, latex, unicode and html input only."
+              },
+              "version": {
+                "type": "integer",
+                "enum": [
+                  2,
+                  3
+                ],
+                "description": "OpenMath version for openmath and content_mathml input or output only."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "text",
+          "notation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "plurimath_normalize",
+      "description": "Parse formula text in one notation and return canonical bytes of that notation (pma emits canonical AsciiMath; unitsml emits MathML with UnitsML XML; \\dfrac becomes \\frac, spacing normalizes). Returns ok with output and statistics, or the same structured diagnostic as plurimath_validate.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Formula text in the input notation."
+          },
+          "notation": {
+            "type": "string",
+            "description": "Input notation name (Plurimath::Math::VALID_TYPES keys).",
+            "enum": [
+              "omml",
+              "html",
+              "latex",
+              "mathml",
+              "unitsml",
+              "unicode",
+              "asciimath",
+              "pma",
+              "openmath",
+              "content_mathml",
+              "typst"
+            ]
+          },
+          "options": {
+            "type": "object",
+            "description": "Closed options of validate and normalize. Unknown keys and keys that do not apply to the notation are refused with invalid_option or unsupported_option.",
+            "properties": {
+              "strict": {
+                "type": "boolean",
+                "default": true,
+                "description": "Strict profile: refuse blank input and a formula with no content. Set false to admit empty formulas."
+              },
+              "max_bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 65536,
+                "description": "Maximum UTF-8 byte length of text, checked before parsing."
+              },
+              "max_depth": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 64,
+                "description": "Maximum depth of the parsed formula tree; the root formula is depth 0."
+              },
+              "max_nodes": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 4096,
+                "description": "Maximum number of formula tree nodes."
+              },
+              "locale": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Parse locale for asciimath, latex, unicode and html input only."
+              },
+              "version": {
+                "type": "integer",
+                "enum": [
+                  2,
+                  3
+                ],
+                "description": "OpenMath version for openmath and content_mathml input or output only."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "text",
+          "notation"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "plurimath_compile",
+      "description": "Compile formula text from one notation to deterministic target bytes in another (MathML, OMML, LaTeX, AsciiMath, UnicodeMath, HTML, UnitsML MathML, OpenMath, Content MathML). Returns ok with the target output and statistics, or a structured diagnostic. Options select limits, strictness, parse locale or OpenMath version, and MathML/OMML output settings.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Formula text in the from notation."
+          },
+          "from": {
+            "type": "string",
+            "description": "Input notation name (Plurimath::Math::VALID_TYPES keys).",
+            "enum": [
+              "omml",
+              "html",
+              "latex",
+              "mathml",
+              "unitsml",
+              "unicode",
+              "asciimath",
+              "pma",
+              "openmath",
+              "content_mathml",
+              "typst"
+            ]
+          },
+          "to": {
+            "type": "string",
+            "description": "Output notation name: VALID_TYPES minus the input-only pma.",
+            "enum": [
+              "omml",
+              "html",
+              "latex",
+              "mathml",
+              "unitsml",
+              "unicode",
+              "asciimath",
+              "openmath",
+              "content_mathml",
+              "typst"
+            ]
+          },
+          "options": {
+            "type": "object",
+            "description": "Closed options of compile. Output options apply only to the target notations named in each description; any other use is refused with unsupported_option.",
+            "properties": {
+              "strict": {
+                "type": "boolean",
+                "default": true,
+                "description": "Strict profile: refuse blank input and a formula with no content."
+              },
+              "max_bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 65536,
+                "description": "Maximum UTF-8 byte length of text, checked before parsing."
+              },
+              "max_depth": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 64,
+                "description": "Maximum depth of the parsed formula tree; the root formula is depth 0."
+              },
+              "max_nodes": {
+                "type": "integer",
+                "minimum": 1,
+                "default": 4096,
+                "description": "Maximum number of formula tree nodes."
+              },
+              "locale": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Parse locale for asciimath, latex, unicode and html input only."
+              },
+              "version": {
+                "type": "integer",
+                "enum": [
+                  2,
+                  3
+                ],
+                "description": "OpenMath version for openmath and content_mathml input or output only."
+              },
+              "display_style": {
+                "type": "boolean",
+                "description": "DisplayStyle of MathML or OMML output; to mathml or omml only."
+              },
+              "split_on_linebreak": {
+                "type": "boolean",
+                "description": "Split MathML or OMML output on line breaks; to mathml or omml only."
+              },
+              "intent": {
+                "type": "boolean",
+                "description": "Emit MathML intent annotations; to mathml only."
+              },
+              "unary_function_spacing": {
+                "type": "boolean",
+                "description": "Space unary function application in MathML; to mathml only."
+              },
+              "legacy_mstyle": {
+                "type": "boolean",
+                "description": "Emit the MathML 3 mstyle wrapper; to mathml only."
+              },
+              "profile": {
+                "enum": [
+                  "iso_80000_2"
+                ],
+                "description": "Presentation profile; to mathml or omml only. Requires the context option when context is non-empty."
+              },
+              "context": {
+                "type": "object",
+                "description": "Identifier roles for the presentation profile; to mathml or omml only. Requires profile.",
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "constant",
+                    "variable",
+                    "context_free_function"
+                  ]
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "text",
+          "from",
+          "to"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

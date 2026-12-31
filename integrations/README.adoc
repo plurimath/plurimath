@@ -1,0 +1,14 @@
+= Plurimath integrations
+
+Embedding surfaces for Plurimath that are not part of the Ruby gem API:
+
+* link:pandoc/README.adoc[Pandoc filter] (`plurimath-pandoc`, shipped in the
+  gem as `exe/plurimath-pandoc`; fixture in `pandoc/fixtures/sample.json`).
+* link:remark-plurimath/README.md[remark-plurimath] (Remark plugin for
+  Markdown, MDX and Astro).
+* link:web-component/README.md[`<plurimath-math>` web component] (custom
+  element using the native TypeScript build and Parsanol WASM).
+
+The user guide, including installation, usage and the version/compatibility
+policy, is link:../docs/integrations.adoc[docs/integrations.adoc]. The broader
+2027 integration scope is tracked in issue #857; agent/MCP tools in #839.

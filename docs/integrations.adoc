@@ -1,0 +1,306 @@
+= Integration surfaces
+
+Plurimath ships embedding surfaces beyond the Ruby, TypeScript, Python and Rust
+APIs and the `plurimath` command-line tool. This page documents the shipped
+surfaces, how to install and use them, the version and compatibility policy,
+and what remains on the roadmap.
+
+The tracking issue for the wider 2027 integration scope is
+https://github.com/plurimath/plurimath/issues/857[#857]. Agent and LLM tools
+(schema/tool definitions, MCP server) are covered by
+https://github.com/plurimath/plurimath/issues/839[#839]; proof and formal
+workspaces (Lean/doc-gen4/blueprint hooks) are tracked under #846/#848.
+
+== Surface status
+
+[cols="2,2,3",options="header"]
+|===
+| Surface | Location | Status
+| Pandoc JSON-AST filter (`plurimath-pandoc`) | `exe/plurimath-pandoc`,
+  `lib/plurimath/pandoc_filter.rb` | Shipped in the gem; RSpec smoke test.
+| Remark plugin for Markdown/MDX/Astro (`remark-plurimath`) |
+  `integrations/remark-plurimath/` | Shipped source + Node smoke test; not yet
+  published to npm.
+| Web component (`<plurimath-math>`) | `integrations/web-component/` | Shipped
+  source, bundler script, demo and browser-free smoke test; not yet published
+  to npm/CDN.
+| Word/LibreOffice add-in, Quarto/JATS pipelines, React/Vue/Svelte wrappers,
+  per-notation CDN bundle | — | Roadmap, tracked in #857. OMML output can
+  already be produced for Word through Pandoc (see below).
+| Agent/LLM tools and MCP | — | Covered by #839.
+| Proof/formal workspaces | — | Tracked under #846/#848.
+|===
+
+== Pandoc filter
+
+`plurimath-pandoc` is a Pandoc JSON-AST filter that converts every `Math` node
+between Plurimath notations with `Plurimath::Math.parse` and rewrites the
+document JSON. It requires no gem beyond `plurimath` (JSON is stdlib).
+
+=== Installation
+
+The executable is part of the gem (`exe/plurimath-pandoc`):
+
+[source,sh]
+----
+gem install plurimath
+----
+
+From a checkout, run `ruby -Ilib exe/plurimath-pandoc`.
+
+=== Usage
+
+[source,sh]
+----
+# Pandoc Markdown (TeX math) to HTML with native MathML
+pandoc input.md --to html --filter plurimath-pandoc
+
+# Markdown to docx with OMML passed through as raw Open XML
+PLURIMATH_TO=omml pandoc input.md --to docx --filter plurimath-pandoc
+
+# Convert a JSON AST directly (flags only apply when the filter runs standalone)
+plurimath-pandoc --from asciimath --to latex --emit math < document.json
+----
+
+Options: `--from`/`-f` (`PLURIMATH_FROM`, default `latex`), `--to`/`-t`
+(`PLURIMATH_TO`, default `mathml`), `--emit` (`PLURIMATH_EMIT`, one of `auto`,
+`raw`, `math`), `--strict`, and `--help`.
+
+* `auto` (default) writes `RawInline`/`RawBlock` for targets with a Pandoc raw
+  format (`mathml` -> `html`, `omml` -> `openxml`, `html` -> `html`), so the
+  HTML/EPUB and docx writers emit the markup verbatim; other targets replace
+  the `Math` node text in place.
+* `raw` always writes a raw node (using the target notation name as the raw
+  format when it has no Pandoc format).
+* `math` always keeps the `Math` node and replaces its text.
+
+Input notations are the keys of `Plurimath::Math::VALID_TYPES` (`asciimath`,
+`content_mathml`, `html`, `latex`, `mathml`, `omml`, `openmath`, `pma`,
+`unicode`, `unitsml`); output notations are the writable ones (`pma` is input
+only). Aliases `tex`, `unicodemath`/`umath` and `mathml3` are accepted.
+
+Inline math becomes a `RawInline` whose root `<math>` carries
+`display="inline"` and `displaystyle="false"`; display math becomes a
+`RawBlock` with `display="block"`. Plurimath's MathML writer emits
+`display="block"` for every formula, so the filter rewrites only the root
+attributes.
+
+Pandoc's readers put TeX source in `Math` nodes, so `--from latex` is the
+default. Other input notations (e.g. `asciimath`, `mathml`, `omml`) apply to
+JSON ASTs produced by other tools or custom pipelines; the filter does not
+re-parse surrounding document markup.
+
+A formula that fails to convert is left unchanged and reported on stderr;
+`--strict` exits 1 at the first failure instead. Every other node, field and
+metadata entry is preserved.
+
+=== Smoke test
+
+The fixture is link:../integrations/pandoc/fixtures/sample.json[sample.json];
+the spec drives the public `run` entry point with the real Plurimath engine:
+
+[source,sh]
+----
+bundle exec rspec spec/plurimath/pandoc_filter_spec.rb
+----
+
+Details: link:../integrations/pandoc/README.adoc[Pandoc filter README].
+
+== Remark plugin (Markdown / MDX / Astro)
+
+`integrations/remark-plurimath/` is a Remark plugin that converts
+`remark-math` nodes (`inlineMath` from `$...$`, `math` from `$$...$$` and
+fenced ```` ```math ```` blocks) and optionally other fenced `code` nodes to
+MathML through `@plurimath/plurimath`, replacing them with mdast `html` nodes.
+
+=== Installation
+
+The package is not yet published to npm; install it from the repository
+together with `remark-math` in the site that runs the plugin:
+
+[source,sh]
+----
+npm install remark-math
+npm install ./path/to/plurimath/integrations/remark-plurimath
+----
+
+`remark-math` is an optional peer dependency: without it, fenced code blocks
+with the `math` language are still converted.
+
+=== Usage
+
+[source,js]
+----
+// astro.config.mjs
+import { defineConfig } from "astro/config";
+import mdx from "@astrojs/mdx";
+import remarkMath from "remark-math";
+import remarkPlurimath from "remark-plurimath";
+
+export default defineConfig({
+  markdown: { remarkPlugins: [remarkMath, remarkPlurimath] },
+  integrations: [mdx()],
+});
+----
+
+MDX inherits `markdown.remarkPlugins` by default; if `extendMarkdownConfig` is
+off, pass the plugins in the MDX integration options. In a plain unified
+pipeline, enable `allowDangerousHtml` on `remark-rehype` and `rehype-stringify`
+so the generated `html` nodes pass through.
+
+Options: `from` (default `latex`), `to` (default `mathml`, also `html`,
+`omml`, `asciimath`, `latex`, `unicode`), `strict` (default `false`), and
+`fenceLanguages` (default `["math"]`). Markup targets emit `html` nodes; text
+targets emit `text` (inline) or `code` (display) nodes. Inline math gets
+`display="inline"` and `displaystyle="false"` on the root `<math>`; display
+math keeps `display="block"`.
+
+Conversion failures leave the node unchanged and report through the vfile
+(`file.message`) or `console.warn`; `strict: true` throws instead.
+
+The plugin runs at build time in Node, where `@plurimath/plurimath` uses the
+Node parsanol runtime without WASM initialization. The Astro configuration is
+documented; the smoke test exercises the mdast transform with real nodes and
+the real Plurimath engine:
+
+[source,sh]
+----
+cd integrations/remark-plurimath
+npm install
+npm test
+----
+
+Details: link:../integrations/remark-plurimath/README.md[remark-plurimath
+README].
+
+== Web component: `<plurimath-math>`
+
+`integrations/web-component/` provides a custom element that converts its
+source text (or `value` attribute) with the native TypeScript
+`@plurimath/plurimath` engine and renders MathML natively in the browser, with
+no MathJax or KaTeX dependency. It is SSR-friendly: the module imports
+without a DOM, and `convertMath` plus `initialize` work in Node for
+server-side rendering.
+
+=== Build
+
+The npm package is not yet published. Build the browser bundle locally:
+
+[source,sh]
+----
+cd integrations/web-component
+npm install
+npm run build     # dist/plurimath-math.js + dist/parsanol_bg.wasm
+----
+
+Serve both files from the same directory. The parsanol glue fetches
+`parsanol_bg.wasm` relative to the JS module; serve `.wasm` as
+`application/wasm` for streaming instantiation. The bundle is about 15 MB
+minified plus a 2.8 MB wasm file, the same engine that backs the
+plurimath.org demo.
+
+=== Usage
+
+[source,html]
+----
+<script type="module" src="./dist/plurimath-math.js"></script>
+
+<p>Inline LaTeX: <plurimath-math from="latex">\frac{a}{b}</plurimath-math></p>
+<plurimath-math display="block" from="asciimath">x^2 + 1</plurimath-math>
+----
+
+Attributes: `from` (default `latex`, one of the `@plurimath/plurimath` input
+formats), `to` (default `mathml`), `display` (`block`; omit for inline), and
+`value` (source text, useful with server-rendered MathML children). Source is
+read from `value` when present, otherwise from text content. The element
+awaits the WASM engine itself, re-renders on attribute changes, sets
+`data-plurimath-state="ok"` on success and `data-plurimath-state="error"` plus
+`data-plurimath-error` (keeping the source text) on failure.
+
+For SSR or programmatic use:
+
+[source,js]
+----
+import { convertMath, initialize } from "./dist/plurimath-math.js";
+
+await initialize(); // browser: fetches parsanol_bg.wasm next to the module
+// Node: await initialize(await readFile("./dist/parsanol_bg.wasm"));
+const mathml = convertMath("\\frac{a}{b}", { from: "latex" });
+----
+
+`demo.html` is a small interactive page using the built bundle. The
+browser-free smoke test builds the bundle, imports it in Node with a minimal
+DOM shim, initializes the WASM engine from `dist/parsanol_bg.wasm`, and checks
+conversion, element lifecycle, error handling and the DOM-free SSR import:
+
+[source,sh]
+----
+cd integrations/web-component
+npm test
+----
+
+Details: link:../integrations/web-component/README.md[web component README].
+
+== Version and compatibility policy
+
+=== Ruby surfaces
+
+`plurimath-pandoc` ships inside the `plurimath` gem and takes the gem's
+version. It follows the gem's Ruby requirement and supported notation set: a
+notation added to `Plurimath::Math::VALID_TYPES` (and its writer) is accepted
+without a filter change, and the filter never declares dependencies beyond the
+gem's own gemspec. Behavior changes to the filter are released with the gem;
+option names and the filter protocol are additive within a release series.
+
+=== JavaScript surfaces
+
+Both JavaScript packages depend on `@plurimath/plurimath` `^1.0.8`
+(`>=1.0.8 <2`), the published native TypeScript engine. The web component also
+depends on `parsanol` `^1.5.25` (the same range `@plurimath/plurimath`
+declares) because it imports the browser `initialize` entry; the WASM runtime
+(`parsanol_bg.wasm`) must come from the parsanol version resolved for
+`@plurimath/plurimath`'s grammars. Keep one parsanol version in the install
+tree.
+
+* The integration packages are versioned `0.y.z` while unpublished; breaking
+  changes bump the minor version, additive options/attributes bump the patch.
+* A new `@plurimath/plurimath` minor release is the compatibility boundary:
+  re-run each package's smoke test (`npm test`) after upgrading. Patch
+  releases within `1.0.x` are expected to work without changes.
+* The remark plugin and the web component are independent packages; they share
+  the conversion contract (inline math gets `display="inline"` and
+  `displaystyle="false"` on the root `<math>`; the MathML content is
+  Plurimath's output).
+* Node 22 or newer is required for both JavaScript packages (`engines` in
+  each `package.json`). No runtime dependency beyond `@plurimath/plurimath`
+  (and `parsanol` for the web component) is introduced; remark types are not
+  required at runtime, and `remark-math` is an optional peer.
+
+=== Compatibility matrix
+
+[cols="2,2,2,3",options="header"]
+|===
+| Surface | Engine | Runtime | Verified against
+| `plurimath-pandoc` | Ruby `plurimath` (this repo) | Ruby >= 3.2 | The gem's own spec suite (`spec/plurimath/pandoc_filter_spec.rb`).
+| `remark-plurimath` | `@plurimath/plurimath` | Node >= 22 | `@plurimath/plurimath` 1.0.8 (sibling checkout).
+| `<plurimath-math>` | `@plurimath/plurimath` + `parsanol` web WASM | Browser / Node >= 22 | `@plurimath/plurimath` 1.0.8 + parsanol 1.5.25 (sibling checkout).
+|===
+
+The smoke tests run the real Plurimath engines; no mocked conversion is
+used. The JavaScript packages' smoke tests ran locally against the sibling
+`plurimath-ts` build in this change; a fresh `npm install` from the registry
+is the first thing to run when publishing them.
+
+== Not yet shipped (roadmap, tracked in #857)
+
+* Word/LibreOffice add-in or toolbar actions: OMML is available today through
+  the Pandoc filter's `--to omml` raw Open XML output for docx; a native
+  add-in is not shipped.
+* Quarto, JATS/XML pipelines and static-site build steps beyond the Remark
+  plugin.
+* Per-notation code splitting and a published CDN bundle for the web component
+  (the plurimath.org site build already demonstrates per-notation splitting).
+* React, Vue and Svelte wrappers around `<plurimath-math>`; the custom element
+  is directly usable in those frameworks.
+* npm publication for `remark-plurimath` and `@plurimath/web-component`.
+* Agent/LLM tools and MCP: see #839. Proof/formal workspaces: #846/#848.

@@ -21,6 +21,8 @@ through the published https://github.com/plurimath/openmath[openmath] gem.
 See link:docs/openmath.adoc[the supported semantic surface and typed refusals].
 * LaTeX math
 * Microsoft Office Math Markup Language (OMML) https://devblogs.microsoft.com/math-in-office/officemath/["OfficeMath"]
+* https://typst.app/docs/reference/math/[Typst math] (`typst`), read and
+written in Ruby. See link:docs/typst.adoc[Typst math in Plurimath].
 
 Supported units representation languages:
 
@@ -51,9 +53,27 @@ link:docs/catalog.adoc[the Ruby catalog contract] for the entry schema and expor
 An opt-in identifier presentation profile is specified in
 link:docs/presentation-profile.adoc[the presentation profile specification].
 
+Semantic equivalence, canonical forms and structured semantic diffs across
+notations are specified in
+link:docs/semantic-equivalence.adoc[semantic equivalence and canonicalization].
+
 For Ractor and thread-safety rules (per-Ractor configuration, caches, and the
 Ruby 3.2/3.3 warm-up requirement), see
 link:docs/ractor-safety.adoc[Ractor and thread safety].
+
+For the deterministic host-compiled math contract used by agents and LLM
+tool calling (`validate`, `normalize`, `compile`), see
+link:docs/llm-compile.adoc[the host-compile guide] and
+link:docs/llm-contract.adoc[the contract specification].
+
+
+== Integration surfaces
+
+Plurimath embeds in document pipelines through a Pandoc JSON filter
+(`plurimath-pandoc`), a Remark plugin for Markdown/MDX/Astro, and a
+`<plurimath-math>` web component. See
+link:docs/integrations.adoc[the integration surfaces guide] for installation,
+usage and the version/compatibility policy.
 
 
 == Installation
@@ -366,6 +386,14 @@ OMML
 formula = Plurimath::Math.parse(omml, :omml)
 ----
 
+==== Typst Formula example
+
+[source,ruby]
+----
+typst = "sum_(i=1)^n i"
+formula = Plurimath::Math.parse(typst, :typst)
+----
+
 
 === Evaluating formulas
 
@@ -447,7 +475,7 @@ errors subclass `Plurimath::Math::Evaluation::Error`.
 === Converting to other formats
 
 Once you have a `Plurimath::Math::Formula` object, you can convert it to
-AsciiMath, MathML, LaTeX, UnicodeMath, or OMML by calling the respective
+AsciiMath, MathML, LaTeX, UnicodeMath, OMML, or Typst by calling the respective
 conversion function on the `Formula` object.
 
 
@@ -495,6 +523,15 @@ formula.to_unicodemath
 ----
 formula.to_omml
 # => "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:oMath><m:f><m:fPr><m:ctrlPr /></m:fPr><m:num><m:r><m:t>sin</m:t></m:r></m:num><m:den><m:r><m:t>1</m:t></m:r></m:den></m:f></m:oMath></m:oMathPara>"
+----
+
+==== Typst output conversion
+
+[source,ruby]
+----
+formula = Plurimath::Math.parse("sum_(i=1)^n i", :typst)
+formula.to_typst
+# => "sum_(i = 1)^n i"
 ----
 
 

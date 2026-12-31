@@ -3,6 +3,7 @@
 module Plurimath
   module Math
     autoload :Core, "#{__dir__}/math/core"
+    autoload :Compile, "#{__dir__}/math/compile"
     autoload :Evaluation, "#{__dir__}/math/evaluation"
     autoload :SemanticTree, "#{__dir__}/math/semantic_tree"
     autoload :Formula, "#{__dir__}/math/formula"
@@ -34,7 +35,7 @@ module Plurimath
       content_mathml: Plurimath::ContentMathml,
       lean: Plurimath::Lean,
       metamath: Plurimath::Metamath,
-    }.freeze
+      typst: Typst,    }.freeze
     # One minimal expression per notation for Plurimath.warm!. Each sample
     # exercises the notation's grammar and a nontrivial model node so the
     # first real conversion finds the parser, model classes and writer types
@@ -60,7 +61,7 @@ module Plurimath
       lean: "theorem add_comm (a b : Nat) : a + b = b + a := by sorry",
       metamath: "$c wff |- $. $v ph ps $. $f wff ph $. $f wff ps $. " \
                 "$a wff ( ph -> ps ) $. $p ax1 |- ( ph -> ps ) $= ? $.",
-    }.freeze
+      typst: "x^2 + 1/2",    }.freeze
     # Types Plurimath reads but has no writer for.
     INPUT_ONLY_TYPES = %i[pma].freeze
     SUPPORTED_PARSE_OPTIONS = %i[locale version].freeze

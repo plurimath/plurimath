@@ -51,9 +51,37 @@ module Plurimath
           return validated_xml(object.to_xml(indent: 0), version)
         end
 
+        if (annotation = semantics_annotation_xml(formula, version))
+          return annotation
+        end
+
+        @version = version
         xml = %(<OMOBJ xmlns="http://www.openmath.org/OpenMath" version="#{version}.0">#{evaluate_node(formula)}</OMOBJ>)
         validated_xml(xml, version)
         ::Openmath.parse(xml, version: version).to_xml(indent: 0)
+      end
+
+      # A Formula whose single node is a MathML <semantics> carrying a
+      # content-equivalent annotation (application/openmath+xml or
+      # MathML-Content) writes that annotation as the OpenMath object; one
+      # carrying no semantic annotation writes its presentation child.
+      def semantics_annotation_xml(formula, version)
+        return unless formula.is_a?(Math::Formula) && formula.value&.length == 1
+
+        node = formula.value.first
+        return unless node.is_a?(Math::Function::Semantics)
+
+        if (xml = node.to_openmath(version: version))
+          return validated_xml(
+            ::Openmath.parse(xml, version: version).to_xml(indent: 0), version
+          )
+        end
+
+        inner = node.parameter_one
+        inner_formula = inner.is_a?(Math::Formula) ? inner : Math::Formula.new(Array(inner))
+        return if inner_formula.value.empty?
+
+        serialize(inner_formula, version: version)
       end
 
       def evaluate_node(node)
@@ -70,7 +98,7 @@ module Plurimath
           base = node.cdbase ? %( cdbase="#{escape(node.cdbase)}") : ""
           %(<OMS cd="#{escape(node.cd)}" name="#{escape(node.value)}"#{base}/>)
         when Math::Symbols::Pi
-          '<OMS cd="nums1" name="pi"/>'
+          symbol_from_map("pi")
         when Math::Symbols::Symbol
           name = symbol_identifier(node)
           unsupported(node) unless name
@@ -80,9 +108,8 @@ module Plurimath
           divide(evaluate_node(node.parameter_one), evaluate_node(node.parameter_two))
         when Math::Function::Power
           power(evaluate_node(node.parameter_one), evaluate_node(node.parameter_two))
-        when *Converter::UNARY_FUNCTIONS.values
-          cd, name = Converter::UNARY_FUNCTIONS.key(node.class).to_s.split("/")
-          unsupported(node) unless name
+        when Math::Function::Abs, Math::Function::Floor, Math::Function::Ceil
+          cd, name = CdMap.class_key(node).split("/", 2)
           application(cd, name, evaluate_node(node.parameter_one))
         when Math::Function::Max, Math::Function::Min
           function_arguments(node)
@@ -100,9 +127,25 @@ module Plurimath
         when Plurimath::Lean::Application then application_xml(node)
         when Plurimath::Lean::TypeName then type_name_xml(node)
         when Plurimath::Metamath::Theorem then metatheorem_xml(node)
-        else
+        when Math::Function::Semantics
+          semantics_fragment(node)        else
           unsupported(node)
         end
+      end
+
+      def semantics_fragment(node)
+        object = node.semantic_object(version: @version || 2)
+        if object
+          child = ::Openmath::Evaluation::Evaluator.ordered_children(object).first
+          return ::Openmath::Canonical.xml(child) if child
+        end
+
+        evaluate_node(node.parameter_one)
+      end
+
+      def symbol_from_map(operation)
+        cd, name = CdMap.writer_pair(operation) || %w[nums1 pi]
+        %(<OMS cd="#{escape(cd)}" name="#{escape(name)}"/>)
       end
 
       def normalize_tokens(tokens)
@@ -170,28 +213,29 @@ module Plurimath
       end
 
       def add(left, right)
-        application("arith1", "plus", left, right)
+        apply_operation("plus", "arith1", "plus", left, right)
       end
 
       def subtract(left, right)
-        application("arith1", "minus", left, right)
+        apply_operation("minus", "arith1", "minus", left, right)
       end
 
       def multiply(left, right, **_options)
         # ExpressionParser supplies the spelling; OpenMath times is explicit.
-        application("arith1", "times", left, right)
+        apply_operation("times", "arith1", "times", left, right)
       end
 
       def divide(left, right)
-        application("arith1", "divided_by", left, right)
+        apply_operation("divide", "arith1", "divide", left, right)
       end
 
       def power(left, right)
-        application("arith1", "power", left, right)
+        apply_operation("power", "arith1", "power", left, right)
       end
 
       def negate(value)
-        application("arith1", "unary_minus", value)
+        cd, name = CdMap.writer_pair("unary_minus") || %w[arith1 unary_minus]
+        application(cd, name, value)
       end
 
       def positive(value)
@@ -237,8 +281,14 @@ module Plurimath
           end
         end
         unsupported(node) if arguments.any?(&:empty?)
-        application("arith1", node.is_a?(Math::Function::Max) ? "max" : "min",
-                    *arguments.map { |argument| evaluate_node(argument) })
+        operation = node.is_a?(Math::Function::Max) ? "max" : "min"
+        cd, name = CdMap.writer_pair(operation) || %w[arith1 #{operation}]
+        application(cd, name, *arguments.map { |argument| evaluate_node(argument) })
+      end
+
+      def apply_operation(operation, default_cd, default_name, left, right)
+        cd, name = CdMap.writer_pair(operation) || [default_cd, default_name]
+        application(cd, name, left, right)
       end
 
       def application(dictionary, name, *operands)

@@ -48,6 +48,7 @@ module RactorSpecNotations
       :content_mathml,
     ],
     pma: ["ustd(1.230, 0.004)", :pma],
+    typst: ["sum_(i=1)^n i + sqrt(x)", :typst],
   }.freeze
 end
 
@@ -75,6 +76,7 @@ RSpec.describe "Ractor safety" do # rubocop:disable RSpec/DescribeClass
       formula.to_html,
       formula.to_openmath,
       formula.to_content_mathml,
+      formula.to_typst,
     ]
   rescue StandardError => e
     [:error, e.class.name, e.message]
@@ -122,6 +124,7 @@ RSpec.describe "Ractor safety" do # rubocop:disable RSpec/DescribeClass
           formula.to_html,
           formula.to_openmath,
           formula.to_content_mathml,
+          formula.to_typst,
         ]
       rescue StandardError => e
         [:error, e.class.name, e.message]

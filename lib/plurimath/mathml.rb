@@ -4,6 +4,7 @@ module Plurimath
   class Mathml
     autoload :Constants, "#{__dir__}/mathml/constants"
     autoload :FormulaTransformation, "#{__dir__}/mathml/formula_transformation"
+    autoload :IntentGrammar, "#{__dir__}/mathml/intent_grammar"
     autoload :Parser, "#{__dir__}/mathml/parser"
     autoload :Translator, "#{__dir__}/mathml/translator"
     autoload :UncertaintyMarker, "#{__dir__}/mathml/uncertainty_marker"
