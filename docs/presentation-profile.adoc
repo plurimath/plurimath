@@ -198,9 +198,6 @@ function list. The following stay outside it and are tracked as follow-ups:
 * *Native Word and browser appearance.* What this API specifies is the XML
   written; how that XML looks in Word and in browsers is not qualified by
   plurimath.
-* *The `\fint` mapping.* It currently maps to U+2A0F (integral average), not
-  the finite-part integral U+2A0D; changing it requires a shared-symbol
-  fixture supersession.
 * *Broader document properties and OMML per-symbol spacing* remain open
   design questions.
 
