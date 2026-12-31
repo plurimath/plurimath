@@ -1,0 +1,454 @@
+{
+  "schema": "plurimath.evaluation-generation/1",
+  "generation": "pm-1012-constraints-v1",
+  "profile": "plurimath.evaluate.constraint/1",
+  "register": [
+    "PM 1012:2026(E) clauses 5-8",
+    "PM 1011:2026(E) clause 6.3"
+  ],
+  "seal": {
+    "cases": 20,
+    "cases_sha256": "sha256:2106cdb7f3a2b87ceaa18d1ed98f8732b61c7ee200a0a84a591b58660c8ac4bd"
+  },
+  "cases": [
+    {
+      "id": "r60-simple-satisfied-upper",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "99.7",
+          "unit": "V"
+        },
+        "rule": {
+          "kind": "simple"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"residual\":{\"canonical_magnitude\":\"-3/10\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"-0.3\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"residual_accuracy\":\"limited\",\"rule\":{\"kind\":\"simple\"},\"verdict\":\"satisfied\"},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r60-simple-boundary-upper",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "100.0",
+          "unit": "V"
+        },
+        "rule": {
+          "kind": "simple"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"residual\":{\"canonical_magnitude\":\"0\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"0.0\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"residual_accuracy\":\"limited\",\"rule\":{\"kind\":\"simple\"},\"verdict\":\"satisfied\"},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r60-simple-not-satisfied-upper",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "100.1",
+          "unit": "V"
+        },
+        "rule": {
+          "kind": "simple"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"residual\":{\"canonical_magnitude\":\"1/10\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"0.1\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"residual_accuracy\":\"limited\",\"rule\":{\"kind\":\"simple\"},\"verdict\":\"not-satisfied\"},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r60-simple-satisfied-lower",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "10.00",
+          "unit": "kOhm",
+          "operator": ">="
+        },
+        "result": {
+          "value": "10.02",
+          "unit": "kOhm"
+        },
+        "rule": {
+          "kind": "simple"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"residual\":{\"canonical_magnitude\":\"20\",\"dimension_id\":\"NISTd20\",\"dimensions\":{\"ElectricCurrent\":\"-2\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"0.02\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":\"NISTp10_3\",\"unit\":\"NISTu18\"}],\"unit\":\"kOhm\"},\"residual_accuracy\":\"limited\",\"rule\":{\"kind\":\"simple\"},\"verdict\":\"satisfied\"},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r60-simple-boundary-lower-exact",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "10",
+          "unit": "kOhm",
+          "operator": ">="
+        },
+        "result": {
+          "value": "10",
+          "unit": "kOhm"
+        },
+        "rule": {
+          "kind": "simple"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"residual\":{\"canonical_magnitude\":\"0\",\"dimension_id\":\"NISTd20\",\"dimensions\":{\"ElectricCurrent\":\"-2\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"0\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":\"NISTp10_3\",\"unit\":\"NISTu18\"}],\"unit\":\"kOhm\"},\"residual_accuracy\":\"exact\",\"rule\":{\"kind\":\"simple\"},\"verdict\":\"satisfied\"},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r60-simple-not-satisfied-lower",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "10.00",
+          "unit": "kOhm",
+          "operator": ">="
+        },
+        "result": {
+          "value": "9.99",
+          "unit": "kOhm"
+        },
+        "rule": {
+          "kind": "simple"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"residual\":{\"canonical_magnitude\":\"-10\",\"dimension_id\":\"NISTd20\",\"dimensions\":{\"ElectricCurrent\":\"-2\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"-0.01\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":\"NISTp10_3\",\"unit\":\"NISTu18\"}],\"unit\":\"kOhm\"},\"residual_accuracy\":\"limited\",\"rule\":{\"kind\":\"simple\"},\"verdict\":\"not-satisfied\"},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r60-guarded-conditional",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "99.7",
+          "unit": "V",
+          "uncertainty": {
+            "category": "expanded",
+            "magnitude": "0.5"
+          }
+        },
+        "rule": {
+          "kind": "guarded",
+          "k": "2"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"expanded_uncertainty\":\"0.5\",\"guard_band\":\"1.0\",\"residual\":{\"canonical_magnitude\":\"-3/10\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"-0.3\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"residual_accuracy\":\"limited\",\"rule\":{\"k\":\"2\",\"kind\":\"guarded\"},\"verdict\":\"conditional\",\"zone\":{\"lower\":\"99.0\",\"upper\":\"100.0\"}},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r60-guarded-edge-conditional",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "99.0",
+          "unit": "V",
+          "uncertainty": {
+            "category": "expanded",
+            "magnitude": "0.5"
+          }
+        },
+        "rule": {
+          "kind": "guarded",
+          "k": "2"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"expanded_uncertainty\":\"0.5\",\"guard_band\":\"1.0\",\"residual\":{\"canonical_magnitude\":\"-1\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"-1.0\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"residual_accuracy\":\"limited\",\"rule\":{\"k\":\"2\",\"kind\":\"guarded\"},\"verdict\":\"conditional\",\"zone\":{\"lower\":\"99.0\",\"upper\":\"100.0\"}},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r60-guarded-satisfied",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "98.9",
+          "unit": "V",
+          "uncertainty": {
+            "category": "expanded",
+            "magnitude": "0.5"
+          }
+        },
+        "rule": {
+          "kind": "guarded",
+          "k": "2"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"expanded_uncertainty\":\"0.5\",\"guard_band\":\"1.0\",\"residual\":{\"canonical_magnitude\":\"-11/10\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"-1.1\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"residual_accuracy\":\"limited\",\"rule\":{\"k\":\"2\",\"kind\":\"guarded\"},\"verdict\":\"satisfied\",\"zone\":{\"lower\":\"99.0\",\"upper\":\"100.0\"}},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r60-guarded-not-satisfied",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "100.2",
+          "unit": "V",
+          "uncertainty": {
+            "category": "expanded",
+            "magnitude": "0.5"
+          }
+        },
+        "rule": {
+          "kind": "guarded",
+          "k": "2"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"expanded_uncertainty\":\"0.5\",\"guard_band\":\"1.0\",\"residual\":{\"canonical_magnitude\":\"1/5\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"0.2\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"residual_accuracy\":\"limited\",\"rule\":{\"k\":\"2\",\"kind\":\"guarded\"},\"verdict\":\"not-satisfied\",\"zone\":{\"lower\":\"99.0\",\"upper\":\"100.0\"}},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r60-guarded-lower-conditional",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "10.00",
+          "unit": "kOhm",
+          "operator": ">="
+        },
+        "result": {
+          "value": "10.05",
+          "unit": "kOhm",
+          "uncertainty": {
+            "category": "expanded",
+            "magnitude": "0.05"
+          }
+        },
+        "rule": {
+          "kind": "guarded",
+          "k": "2"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"expanded_uncertainty\":\"0.05\",\"guard_band\":\"0.10\",\"residual\":{\"canonical_magnitude\":\"50\",\"dimension_id\":\"NISTd20\",\"dimensions\":{\"ElectricCurrent\":\"-2\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"0.05\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":\"NISTp10_3\",\"unit\":\"NISTu18\"}],\"unit\":\"kOhm\"},\"residual_accuracy\":\"limited\",\"rule\":{\"k\":\"2\",\"kind\":\"guarded\"},\"verdict\":\"conditional\",\"zone\":{\"lower\":\"10.00\",\"upper\":\"10.10\"}},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r60-guarded-standard-uncertainty",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "99.7",
+          "unit": "V",
+          "uncertainty": {
+            "category": "standard",
+            "magnitude": "0.5"
+          }
+        },
+        "rule": {
+          "kind": "guarded",
+          "k": "2"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"expanded_uncertainty\":\"1.0\",\"guard_band\":\"2.0\",\"residual\":{\"canonical_magnitude\":\"-3/10\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"-0.3\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"residual_accuracy\":\"limited\",\"rule\":{\"k\":\"2\",\"kind\":\"guarded\"},\"verdict\":\"conditional\",\"zone\":{\"lower\":\"98.0\",\"upper\":\"100.0\"}},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r60-result-in-millivolts",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "99700",
+          "unit": "mV"
+        },
+        "rule": {
+          "kind": "simple"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"residual\":{\"canonical_magnitude\":\"-3/10\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"-0.3\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"residual_accuracy\":\"limited\",\"rule\":{\"kind\":\"simple\"},\"verdict\":\"satisfied\"},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r134-guard-applicable",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "99.7",
+          "unit": "V"
+        },
+        "rule": {
+          "kind": "simple"
+        },
+        "guard": {
+          "name": "regime",
+          "equals": "R 134"
+        },
+        "scope": {
+          "regime": "R 134"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"residual\":{\"canonical_magnitude\":\"-3/10\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"-0.3\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"residual_accuracy\":\"limited\",\"rule\":{\"kind\":\"simple\"},\"verdict\":\"satisfied\"},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r134-guard-inapplicable",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "99.7",
+          "unit": "V"
+        },
+        "rule": {
+          "kind": "simple"
+        },
+        "guard": {
+          "name": "regime",
+          "equals": "R 134"
+        },
+        "scope": {
+          "regime": "R 60"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"inapplicable\",\"rule\":{\"kind\":\"simple\"},\"verdict\":\"inapplicable\"},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "r134-guard-expression",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "99.7",
+          "unit": "V"
+        },
+        "rule": {
+          "kind": "simple"
+        },
+        "guard": {
+          "expression": "x <= 5",
+          "bindings": {
+            "x": "3"
+          }
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"applicability\":\"applicable\",\"residual\":{\"canonical_magnitude\":\"-3/10\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"-0.3\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"residual_accuracy\":\"limited\",\"rule\":{\"kind\":\"simple\"},\"verdict\":\"satisfied\"},\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "constraint-dimension-mismatch",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "10.0",
+          "unit": "s"
+        },
+        "rule": {
+          "kind": "simple"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"error\":{\"class\":\"error\",\"code\":\"DimensionMismatch\",\"expected\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"got\":{\"Time\":\"1\"}},\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":false,\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "constraint-guarded-requires-uncertainty",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "99.7",
+          "unit": "V"
+        },
+        "rule": {
+          "kind": "guarded",
+          "k": "2"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"error\":{\"code\":\"InvalidRequest\"},\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":false,\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "constraint-guard-non-boolean",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "99.7",
+          "unit": "V"
+        },
+        "rule": {
+          "kind": "simple"
+        },
+        "guard": {
+          "expression": "1 + 2"
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"error\":{\"class\":\"error\",\"code\":\"UnsupportedExpressionError\",\"detail\":\"unsupported expression: applicability guard does not evaluate to a boolean\"},\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":false,\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    },
+    {
+      "id": "constraint-guard-missing-name",
+      "request": {
+        "schema": "plurimath.evaluate.constraint/1",
+        "limit": {
+          "value": "100.0",
+          "unit": "V",
+          "operator": "<="
+        },
+        "result": {
+          "value": "99.7",
+          "unit": "V"
+        },
+        "rule": {
+          "kind": "simple"
+        },
+        "guard": {
+          "name": "regime",
+          "equals": "R 134"
+        },
+        "scope": {}
+      },
+      "expected_wire": "{\"engine\":\"plurimath.constraint/1\",\"error\":{\"class\":\"error\",\"code\":\"MissingVariableError\",\"detail\":\"missing value for variable `regime`\"},\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":false,\"schema\":\"plurimath.evaluate.constraint/1\"}"
+    }
+  ]
+}

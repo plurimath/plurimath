@@ -117,6 +117,20 @@ module Plurimath
         end
         # Abs intent end
 
+        # Remainder intent begin
+        def remainder_intent(tag, intent_name, options)
+          first_node, second_node = options[:arguments]
+          unless first_node.respond_to?(:name) && second_node.respond_to?(:name)
+            return tag
+          end
+
+          first_value = node_value(first_node, "a1")
+          second_value = node_value(second_node, "a2")
+          tag["intent"] = "#{intent_name}(#{first_value},#{second_value})"
+          tag
+        end
+        # Remainder intent end
+
         private
 
         def fence_node_value(tag, arg_name)

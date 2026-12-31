@@ -114,16 +114,16 @@ bindings, which amath removes before returning the tree.
 |===
 |Item |Value
 
-|amath revision documented |`59f082108c1a9ddebef55f59622d6bcecfed8421`
+|amath revision documented |`a85085fb6e682a9d625f2112da4dd211a988b5ee`
 |`grammars/asciimath.parg` |`sha256:f10c298b9863ddd7ea460d202351732b23f4b1a36cd26aa14778a96f977b2361`
-|`data/vocabulary.json` |`sha256:4819b5667d1f669427eb7a9a920171330c141aeb5f5d999c912198eab1fe0736`
+|`data/vocabulary.json` |`sha256:7b02f11d842b912171146d50c31966573d74fb04d604873d1a5b0c5e9c5b33bf`
 |vocabulary format |`amath-vocabulary/v2`
 |vocabulary registry edition |`1`
 |vocabulary oracle (Plurimath revision) |`ae20be111a26fdd988c58be0bfb2b7f6fe6e352f`
 |artifact checksum (`artifacts/asciimath.json`) |`sha256:013318a2ab61d9097b87b084d331fbe7c09a71ae02268e6443f415690c17985a`
 |artifact compiler (Parsanol) |`1.8.36.0`
 |artifact entries |`dot comma arabic`
-|runtime amath gem |`0.2.26`
+|runtime amath gem |`0.2.27`
 |runtime artifact checksum |`sha256:013318a2ab61d9097b87b084d331fbe7c09a71ae02268e6443f415690c17985a`
 |runtime grammar source hash |`sha256:f10c298b9863ddd7ea460d202351732b23f4b1a36cd26aa14778a96f977b2361`
 |runtime artifact compiler (Parsanol) |`1.8.36.0`
