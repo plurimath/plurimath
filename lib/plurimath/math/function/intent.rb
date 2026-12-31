@@ -25,10 +25,20 @@ module Plurimath
         # --- end catalog documentation ---
 
         def to_mathml_without_math_tag(intent, options:)
-          first_value = parameter_one.to_mathml_without_math_tag(intent,
-                                                                 options: options)
-          first_value["intent"] = encoded_intent(first_value)
-          first_value
+          first_value = parameter_one&.to_mathml_without_math_tag(intent,
+                                                                  options: options)
+          if first_value.is_a?(Array)
+            first_value = XmlHelper.update_nodes(xml_element("mrow"),
+                                                 first_value)
+          end
+          first_value = xml_element("mrow") if first_value.nil?
+          encoded = encoded_intent(first_value)
+          annotate_mathml(
+            first_value,
+            :intent,
+            encoded,
+            wrap_existing: parameter_one.is_a?(self.class),
+          )
         end
 
         # The intent string is metadata, not content: OMML has no slot for it,
