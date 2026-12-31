@@ -65,6 +65,7 @@ module Plurimath
   autoload :Latex, "plurimath/latex"
   autoload :ParseError, "plurimath/errors/parse_error"
   autoload :PresentationProfile, "plurimath/presentation_profile"
+  autoload :SemanticUnits, "plurimath/semantic_units"
   autoload :InvalidTypeError, "plurimath/errors/invalid_type_error"
   autoload :Math, "plurimath/math"
   autoload :Mathml, "plurimath/mathml"

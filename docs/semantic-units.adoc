@@ -1,0 +1,726 @@
+= Semantic units in formal and semantic math
+:toc:
+
+This page specifies the semantic-units layer (plurimath#850): a pinned
+registry and a mapping API that lift a UnitsML unit expression, a reported
+value and a measurement uncertainty into one JSON-serializable semantic
+record, annotated with OpenMath content-dictionary references and MathML 4
+`intent` names. It is part of the SOTA 2027 phase-2 work and builds on the
+units and quantities track (https://github.com/plurimath/plurimath/issues/842[#842],
+link:unitsml.adoc[UnitsML in Plurimath]). Sibling issues are cross-referenced
+where the boundary matters: MathML 4 intent
+(https://github.com/plurimath/plurimath/issues/853[#853]), the OpenMath CD
+map (https://github.com/plurimath/plurimath/issues/854[#854]) and proof
+interchange (https://github.com/plurimath/plurimath/issues/846[#846],
+https://github.com/plurimath/plurimath/issues/848[#848]).
+
+== Status
+
+[cols="3,1,3"]
+|===
+|Part |Status |Where
+
+|Pinned semantic-units registry (units, prefixes, quantities, dimensions,
+uncertainty, MathML intent, typography)
+|implemented
+|`data/semantic-units/registry-v1.json`;
+`Plurimath::SemanticUnits::Registry`
+
+|Mapping API: record (`plurimath.semantic-units/1`), MathML 4 `:unit`
+annotation, OpenMath XML components
+|implemented
+|`Plurimath::SemanticUnits.record`, `.annotate_mathml`, `.openmath`
+
+|Corpus and checker
+|implemented
+|`spec/fixtures/semantic-units/corpus-v1.json`,
+`scripts/check_semantic_units.rb`
+
+|Proof-language mapping note (Lean 4/Mathlib, Metamath, Coq/Rocq)
+|research note
+|<<proof-languages>> below; typed writers are tracked by #846/#848
+
+|UnitsML ↔ UCUM dual naming, ISQ-SMART alignment tracking
+|documented; upstream tracked
+|<<ucum-isq-smart>> below; https://github.com/unitsml/docs/issues/15[unitsml/docs#15],
+https://github.com/unitsml/docs/issues/16[#16],
+https://github.com/unitsml/docs/issues/28[#28]
+|===
+
+The registry is curated, not exhaustive: 47 UnitsDB units (44 with a
+canonical OpenMath units CD symbol and 3 with only a legacy `units_metric1`
+symbol), 26 of 33 prefixes, 43 quantities, 19 `dimensions1` symbols, 20
+dimension-vector entries and 21 dimension quantity defaults. Every
+unmapped identifier is reported, never guessed; `scripts/check_semantic_units.rb`
+prints the counts against the installed UnitsDB and openmath gems.
+
+[[record]]
+== The semantic-units record
+
+`Plurimath::SemanticUnits.record` accepts a parsed `Plurimath::Math::Formula`,
+a `Unitsml` or `Uncertainty` node, a `Plurimath::Unitsml`, or a String parsed
+with `type:` (default `:unitsml`). It returns a plain Hash tagged
+`"schema" => "plurimath.semantic-units/1"`, directly serializable with
+`JSON.generate`.
+
+[source,ruby]
+----
+formula = Plurimath::Math.parse(%q(9.8 "unitsml(m/s^2)"), :asciimath)
+record = Plurimath::SemanticUnits.record(formula)
+record["value"]                        # => "9.8"
+record["unit"]["ucum"]                 # => "m.s-2"
+record["dimension"]["openmath"]        # => {"cd"=>"dimensions1", "name"=>"acceleration"}
+record["dimension"]["vector"]          # => {"Length"=>"1", "Time"=>"-2"}
+record["quantity_kind"]["unitsml_id"]  # => "q:acceleration"
+record["quantity_kind"]["basis"]       # => "dimension-default"
+record["scale"]                        # => "ratio"
+record["intent"]["unit_property"]      # => ":unit"
+
+Plurimath::SemanticUnits.record("kg*m/s^2")
+# => unit.text "kg*m/s^2", quantity_kind "q:force",
+#    openmath {"cd"=>"SI_DerivedQuantities1", "name"=>"force"}, unmapped []
+
+Plurimath::SemanticUnits.record("m/s^2", quantity_kind: "force")
+# => quantity_kind basis "requested" (an explicit override)
+----
+
+[cols="1,4"]
+|===
+|Field |Content
+
+|`schema` |`plurimath.semantic-units/1`.
+
+|`value` |The reported value text exactly as written (`"9.8"`, `"1.230"`),
+or `nil` for a bare unit expression.
+
+|`unit` |`nil` when the formula has no unit. Otherwise:
+`text` (the UnitsML source text), `normalized` (the unitsml gem's
+`norm_text`), `ucum` (the composed UCUM code, or `nil`), and `terms` (one
+entry per unit or dimension leaf: `kind` `"unit"` or `"dimension"`,
+`symbol`, `unit_id` (UnitsDB `u:` id), `nist_id`, `name`, `prefix`
+(`null` or `{id, nist_id, symbol, name, base, power, openmath}`), `power`
+as exact text, `openmath` (canonical CD symbol reference or `null`) and
+`openmath_legacy` (the `units_metric1` references, if any)).
+
+|`dimension` |`nil` without a unit. Otherwise `vector` (base-dimension
+exponents as exact text strings keyed by the unitsml `DIMS_VECTOR` names,
+e.g. `{"Length" => "1", "Time" => "-2"}`; `{}` for a dimensionless unit,
+`null` when no vector is determinate), `unitsml_id`
+/`unitsdb_id`/`name` (when a named dimension is resolved), `openmath`
+(`dimensions1` symbol or `SI_BaseQuantities/one` for a dimensionless
+vector, or `null`), `base_quantities` (products of powers of SI base
+quantities using `SI_BaseQuantities` symbols), and `openmath_function`
+(`SI_functions1/dim`).
+
+|`quantity_kind` |`nil` when unresolved. Otherwise `unitsml_id`, `nist_id`,
+`name`, `basis`, `ambiguous` and `openmath`. `basis` is one of
+`unit-override` (a registry per-unit override, e.g. degree Celsius),
+`single-unit-primary` (the UnitsDB primary quantity of a single-unit
+expression), `dimension-default` (the pinned default quantity for the
+dimension vector; `ambiguous` is `true` when more than one UnitsDB
+quantity shares that dimension, e.g. `N*m` maps to energy with
+`ambiguous: true`) or `requested` (the caller's `quantity_kind:` override).
+
+|`prefixes` |The distinct prefixes used, each with its UnitsDB `p:` id,
+symbol, name, base, power and OpenMath reference.
+
+|`scale` |The unitsml scale of the unit expression: `ratio`, `interval`
+(degree Celsius, degree Fahrenheit) or `difference`; `nil` without a unit.
+
+|`uncertainty` |`nil` without a measurement result. Otherwise `category`
+(`standard`, `expanded`, `coverage_interval`), `notation` (`absolute` or
+`concise` for standard), `magnitude`, `coverage_factor`,
+`coverage_probability`, `lower`, `upper`, `interval_kind`, `distribution`,
+`marker` (the existing MathML intent marker text, including `$unit` when
+the unit is attached) and `openmath` (`pmquant/ustd`, `uexp` or `ucov`).
+
+|`typography` |`number_unit_spacing` (`space`, or `none` for the plane-angle
+units; `nil` without a unit), `plane_angle_exception`,
+`prefix_attachment`, `multiplication_mark`, `solidus`,
+`scientific_multiplication_sign` and `rule` (see <<si-brochure>>).
+
+|`openmath` |`accessors`: the verified `SI_functions1` references `num`,
+`unit`, `dim`, `kind`; the record's `value`, `unit`, `dimension` and
+`quantity_kind` fields are the results of those accessors.
+
+|`intent` |`unit_property` (`":unit"` when a unit is present, else `null`)
+and `uncertainty_marker` (the measurement-result marker, else `null`).
+
+|`unmapped` |A list of `{field, id, reason}` entries, one for every
+identifier or annotation that has no registry mapping. A fully mapped
+formula such as `kg*m/s^2` has `[]`.
+|===
+
+Only these formula shapes are modelled: a unit expression, a number with a
+unit, and a measurement result (with or without a unit). Any other shape
+raises `Plurimath::SemanticUnits::UnsupportedError`, a
+`Plurimath::Math::ParseError` subclass. A measurement result read from
+MathML, OMML or UnicodeMath carries its unit as a rendered formula; when
+the AsciiMath writer can express that unit as `"unitsml(...)"`, the unit
+text is recovered from that form, otherwise the record leaves `unit` empty
+and adds an `unmapped` entry.
+
+[[registry]]
+== The registry and its sources
+
+`data/semantic-units/registry-v1.json` (schema
+`plurimath.semantic-units.registry/1`, version 1, generated 2027-01-01) is
+the single source of truth. It pins:
+
+* OpenMath content dictionaries: 13 external CDs, the bundled `pmquant` CD
+  and the official `arith1` operators (15 CDs, 165 symbols in total), each
+  with its status, CD base, source URL, SHA-256 of the retrieved `.ocd` file
+  and symbol list;
+* unit, prefix, quantity and dimension mappings keyed by stable UnitsDB
+  `unitsml` identifiers (`u:`, `p:`, `q:`, `d:`), checked against UnitsDB
+  2.2.24 and 2.2.29;
+* 20 dimension-vector entries (19 for `dimensions1` symbols plus plane
+  angle) and 21 dimension quantity defaults;
+* the uncertainty categories (`standard`, `expanded`,
+  `coverage_interval`) with their `pmquant` constructors and MathML intent
+  marker names;
+* MathML 4 intent names and the SI Brochure / ISO 80000 typography rules.
+
+All identifiers were verified on 2027-01-01 against the installed UnitsDB
+data and against the OpenMath CD list (https://www.openmath.org/cdnames/)
+and the OpenMath/CDs repository (https://github.com/OpenMath/CDs).
+
+`scripts/check_semantic_units.rb` checks the registry against the installed
+`unitsdb` and `openmath` gems, reports drift and coverage, and validates the
+corpus shape:
+
+[source,sh]
+----
+bundle exec ruby scripts/check_semantic_units.rb
+----
+
+It exits non-zero when a mapping names a symbol absent from its pinned CD,
+a registry identifier is absent from UnitsDB, the installed openmath gem
+lacks a required `pmquant` or binding-table symbol, or the corpus is
+malformed. It reports:
+
+* `units`: 47 mapped of the installed UnitsDB units (445 with UnitsDB
+  2.2.24, 498 with 2.2.29), all remaining unmapped; 44 with a canonical
+  OpenMath symbol, 3 with legacy-only `units_metric1` mappings;
+* `prefixes`: 26 of 33 with an OpenMath symbol; the 7 unmapped are `none`
+  (identity), `ronna`, `quetta`, `ronto`, `quecto` (adopted 2022, after the
+  2009 `units_siprefix1` CD), `zebi` and `yobi` (absent from
+  `units_binaryprefix1`);
+* `quantities`: 43 mapped of the installed UnitsDB quantities (202 with
+  UnitsDB 2.2.24, 208 with 2.2.29), the rest unmapped;
+* `dimensions`: 19 `dimensions1` symbols mapped of the installed UnitsDB
+  dimensions (93 with UnitsDB 2.2.24, 96 with 2.2.29), 8 base-dimension
+  keys, 20 dimension-vector entries, 21 dimension quantity defaults; the
+  only base dimension without an SI base quantity is `PlaneAngle`
+  (supplementary dimensionless dimension, mapped to
+  `SI_DerivedQuantities1/angle`).
+
+[[openmath]]
+== OpenMath alignment
+
+=== Verified content dictionaries
+
+[cols="2,2,1,3"]
+|===
+|CD |Status (2027-01-01) |Symbols |Plurimath mapping
+
+|`pmquant`
+|experimental, CD base `http://www.plurimath.org/cd`, bundled in the
+openmath gem
+|9
+|`ustd`, `uexp`, `ucov`, `value` (the uncertainty categories); the
+installed gem's `data/pmquant.ocd` is SHA-256-checked against the registry
+
+|`SI_functions1`
+|experimental (contributed)
+|4
+|`dim`, `unit`, `num`, `kind`: the record's dimension, unit, value and
+quantity kind are their semantic results
+
+|`SI_BaseQuantities`
+|experimental (contributed)
+|8
+|`one`, `length`, `mass`, `time`, `current`, `temperature`,
+`amount-of-substance`, `luminous-intensity`: the base-dimension vector
+terms and base quantity kinds
+
+|`SI_BaseUnits1`
+|experimental
+|8
+|`one`, `second`, `metre`, `kilogram`, `ampere`, `kelvin`, `mole`,
+`candela` (plus `gram` from `SI_NamedDerivedUnits1` for prefixed mass)
+
+|`SI_NamedDerivedUnits1`
+|experimental
+|23
+|Named derived units (hertz, newton, pascal, joule, watt, coulomb, volt,
+farad, ohm, siemens, weber, tesla, henry, degree-Celsius, lumen, lux,
+becquerel, gray, sievert, katal, gram, radian, steradian)
+
+|`SI_DerivedQuantities1`
+|experimental
+|31
+|Derived quantity kinds (force, pressure, energy, power, charge, voltage,
+capacitance, resistance, conductance, magnetic flux and density,
+inductance, Celsius-temperature, luminous flux, illuminance,
+radioactivity, absorbed dose, equivalent dose, catalytic activity, area,
+volume, speed, momentum, moment of force, density, concentration, heat,
+entropy, angle, solid angle, frequency)
+
+|`SIUsed_OffSystemUnits1`
+|experimental
+|10
+|minute, hour, day, degree/minute/second of arc, litre, tonne, neper, bel
+
+|`SIUsed_OffSystemMeasuredUnits1`
+|experimental
+|3
+|electronvolt, dalton, astronomical unit
+
+|`dimensions1`
+|experimental
+|21
+|19 physical dimensions (length, area, volume, velocity, acceleration,
+time, mass, force, temperature, pressure, charge, current, voltage,
+resistance, density, energy, concentration, momentum, power); `speed`
+and `displacement` are not mapped (no distinct UnitsDB dimension record;
+they share the velocity and length vectors)
+
+|`units_metric1`
+|experimental
+|18
+|Legacy mappings (`openmath_legacy`): metre, second, gramme, newton,
+joule, watt, celsius/kelvin, pascal (and its deprecated
+`Newton_per_sqr_metre`), coulomb, ampere, volt, litre, square metre,
+metre per second and metre per second squared
+
+|`units_siprefix1`
+|experimental
+|20
+|20 SI prefixes from yotta to yocto (`deka` in the CD)
+
+|`units_binaryprefix1`
+|experimental
+|6
+|kibi, mebi, gibi, tebi, pebi, exbi
+
+|`units_ops1`
+|experimental
+|1
+|`prefix`: prefix composition following the CD's FMP
+`prefix(kilo, unit)` shape
+
+|`units_sts`
+|experimental
+|1
+|`unit_prefix` (small type system)
+|===
+
+`arith1` is the official OpenMath arithmetic CD; only the operators the
+annotations use (`times`, `power`) are pinned, verified against the
+openmath gem's bundled binding table (`data/binding-table-1.yml`).
+
+Two findings are recorded so the mapping does not invent standard symbols:
+
+* **`quant1` is not a quantities CD.** The official `quant1` CD defines
+  only the universal and existential quantifiers (`forall`, `exists`),
+  verified from its `.ocd` on 2027-01-01. There is no official OpenMath CD
+  for SI units or quantities; every unit CD above is experimental or
+  contributed.
+* **The openmath gem bundles only `pmquant`.** The SI and units CDs are
+  external; the registry pins their retrieved symbol lists and SHA-256
+  digests. The checker verifies the installed gem's `pmquant.ocd` against
+  the pinned digest and symbol list and the binding table against the
+  required `arith1` and `pmquant` symbols.
+
+=== OpenMath XML components
+
+`Plurimath::SemanticUnits.openmath` returns a hash of OMOBJ strings, one
+per component; a component whose symbols are unmapped, or whose exponent is
+not an integer, is `nil` instead of a partial term:
+
+[source,ruby]
+----
+Plurimath::SemanticUnits.openmath(
+  Plurimath::Math.parse(%q(9.8 "unitsml(m/s^2)"), :asciimath),
+)
+# value       => <OMOBJ ...><OMF dec="9.8"/></OMOBJ>
+# unit        => <OMOBJ ...><OMA><OMS cd="arith1" name="times"/>
+#                  <OMS cd="SI_BaseUnits1" name="metre"/>
+#                  <OMA><OMS cd="arith1" name="power"/>
+#                       <OMS cd="SI_BaseUnits1" name="second"/><OMI>-2</OMI>
+#                  </OMA></OMA></OMOBJ>
+# dimension   => <OMOBJ ...><OMA><OMS cd="arith1" name="times"/>
+#                  <OMS cd="SI_BaseQuantities" name="length"/>
+#                  <OMA><OMS cd="arith1" name="power"/>
+#                       <OMS cd="SI_BaseQuantities" name="time"/><OMI>-2</OMI>
+#                  </OMA></OMA></OMOBJ>
+# uncertainty => nil
+----
+
+Prefixed units compose through `units_ops1/prefix`, following the CD's
+FMP: `prefix(units_siprefix1/milli, SI_BaseUnits1/metre)` for `mm`. The
+CD's prose says the prefix multiplies by 10^3 while its FMP uses
+`prefix(kilo, unit)` generically; this layer follows the FMP and marks the
+CD experimental.
+
+Uncertainties become `pmquant` applications the openmath gem evaluates:
+
+[source,ruby]
+----
+xml = Plurimath::SemanticUnits.openmath(
+  Plurimath::Math.parse(%q("ustd(1.230, 0.004)"), :asciimath),
+)["uncertainty"]
+# <OMOBJ ...><OMA><OMS cdbase="http://www.plurimath.org/cd" cd="pmquant"
+#   name="ustd"/><OMF dec="1.230"/><OMF dec="0.004"/></OMA></OMOBJ>
+Plurimath::Math.parse(xml, :openmath).evaluate.value  # => 1.23
+----
+
+The openmath gem validates and parses every component (value, unit,
+dimension, uncertainty). Plurimath's OpenMath converter binds only the
+bound core (`nums1`, `arith1`, `relation1`, `logic1`) and `pmquant`, so
+the unit and dimension components are semantic annotations, not
+presentation formulas; parsing them as Plurimath formulas refuses their
+unbound CD symbols by design (plurimath#585).
+
+`uexp` carries value, magnitude, coverage factor and optional coverage
+probability; `ucov` carries value, lower, upper, optional probability and
+the interval kind string (`shortest` or `symmetric`). Limits:
+
+* a measured quantity **with a unit** has no single official OpenMath
+  term: `pmquant` constructors carry value and uncertainty only, not a
+  unit, so the unit is carried by the record's unit expression (and the
+  record-level composition), not inside the `pmquant` application;
+* fractional powers and unmapped terms leave the unit component `nil`;
+* `<semantics>` annotation markup and the full Plurimath symbol → CD map
+  are the scope of https://github.com/plurimath/plurimath/issues/854[#854].
+
+[[intent]]
+== MathML 4 intent alignment
+
+[cols="2,4"]
+|===
+|Intent name |Registry entry and use
+
+|`:unit`
+|Core intent property (W3C `core-properties.yml`, type
+`units-and-currency`, applicable to `mi` or the containing compound-unit
+`mrow`). `Plurimath::SemanticUnits.annotate_mathml` adds `intent=":unit"`
+to the element holding the unit expression; the record's `intent.unit_property`
+carries the name.
+
+|`numerical-part`, `unit-part`
+|Open intent concepts (property `fenced`, subject area "SI units"),
+defined in the W3C intent open concept list for the `{value} [unit]`
+notation. Recorded in the registry, not emitted by this layer.
+
+|Measurement-result markers
+|`standard-uncertainty`, `expanded-uncertainty`, `coverage-interval`
+(already written by Plurimath on the uncertainty mrow, with `$unit` when
+a unit is attached; see link:uncertainty.adoc[Measurement uncertainty]).
+The record mirrors the marker under `uncertainty.marker` and
+`intent.uncertainty_marker`.
+|===
+
+`annotate_mathml` leaves the elements and attributes unchanged and adds
+exactly one `intent=":unit"` attribute; the tree is re-serialized by
+Moxml, so character references such as `&#x2062;` are written as their
+characters:
+
+[source,ruby]
+----
+formula = Plurimath::Math.parse(%q(9.8 "unitsml(m/s^2)"), :asciimath)
+Plurimath::SemanticUnits.annotate_mathml(formula)
+# <math ...>
+#   <mn>9.8</mn>
+#   <mo rspace="0.2778em">&#x2062;</mo>
+#   <mrow intent=":unit">
+#     <mrow mathvariant="normal"><mi>m</mi></mrow>
+#     <mo>&#x22c5;</mo>
+#     <msup>...</msup>
+#   </mrow>
+# </math>
+----
+
+For a measurement result with a unit, the unit `mrow` already carries
+`arg="unit"`; the annotation adds `intent=":unit"` to that same element
+and keeps the outer marker:
+
+[source,xml]
+----
+<mrow intent="standard-uncertainty(1.2,0.1,$unit)">
+  ...
+  <mrow arg="unit" intent=":unit">...</mrow>
+</mrow>
+----
+
+The core and open MathML intent concept lists (retrieved 2027-01-01) name
+no SI base or named derived unit as a concept; only the `:unit` property
+covers SI units generally. The open list contains a few unit concepts
+(`arcminute`, `arcsecond`, `degree`, `turn`, `gauss`, `entropy`, `span`,
+`chain`, `barrel`, `horsepower-metric`, `horsepower-mechanical`, `hvat`,
+`gunter-link`, `ad`, `bc`, `duodecimal`, `hexadecimal`,
+`playing-card-suit`); they are recorded in the registry under
+`intent.unit_open_concepts_not_mapped` and not mapped to UnitsDB symbols,
+because none matches an SI unit symbol token unambiguously. Preserving
+arbitrary `intent` on read-back is the scope of
+https://github.com/plurimath/plurimath/issues/853[#853]; reading annotated
+multi-token unit `mrow`s back may wrap them in an `Intent` node until that
+work lands.
+
+[[si-brochure]]
+== SI Brochure and ISO 80000 alignment
+
+The record carries the composition rules from the SI Brochure (9th
+edition) and ISO 80000-1/-2 that Plurimath implements through
+https://github.com/plurimath/plurimath/issues/644[#644] and
+link:unitsml.adoc[UnitsML in Plurimath]:
+
+[cols="2,4"]
+|===
+|Record field |Rule
+
+|`typography.number_unit_spacing` |A space separates a value and its unit;
+the space is a multiplication sign (SI Brochure 5.4.3; ISO 80000-1 7.1.3).
+For the plane-angle units (`deg`, `arcmin`, `arcsec` and the prime
+symbols) the value is `"none"` and `plane_angle_exception` is `true`
+(30° 22′ 8″); degree Celsius keeps the space (30.2 °C).
+
+|`typography.prefix_attachment` |Attached, with no space between prefix
+and unit symbol.
+
+|`typography.multiplication_mark`, `.solidus` |Half-high dot `⋅`
+(U+22C5) or a space between unit symbols; at most one solidus per unit
+expression.
+
+|`typography.scientific_multiplication_sign` |Multiplication sign `×`
+(U+00D7) between a value and a power of ten, never the half-high dot
+(SI Brochure 5.4.6).
+
+|`scale` and `typography` affine scales |`degC` and `degF` are interval
+scales: `scale` is `"interval"`; Celsius temperature relates to
+thermodynamic temperature by `t = T − T0` and temperature differences are
+kelvin (SI Brochure 2.1.2.5). `degC` maps to the Celsius temperature
+quantity kind (`q:celsius_temperature`, `SI_DerivedQuantities1/Celsius-temperature`).
+
+|`uncertainty.notation` and marker |Concise uncertainty in parentheses at
+the last decimal places of the value (SI Brochure 5.4.5), and the JCGM
+100/101 categories (`ustd`, `uexp`, `ucov`).
+|===
+
+The unit expression is also written correctly in every Plurimath format
+(AsciiMath, LaTeX, UnicodeMath, HTML, MathML, OMML); the corpus exercises
+the record and `spec/plurimath/semantic_units_spec.rb` checks the writer
+outputs for `9.8 "unitsml(m/s^2)"`.
+
+[[ucum-isq-smart]]
+== UnitsML ↔ UCUM dual naming and ISQ-SMART
+
+`unit.ucum` in the record is the UCUM code composed from the UnitsDB
+`ucum` identifiers or informative `ucum:…:code:<CODE>` references of the
+unit and prefix records, joined with `.` and exponents as integers:
+`m/s^2` → `m.s-2`, `kg*m/s^2` → `kg.m.s-2`, `km/h` → `km.h-1`, `degC` →
+`Cel`, `degF` → `[degF]`, `mm^2` → `mm2`. It is `nil` when a term has no
+UCUM code, for dimension expressions, and for fractional exponents.
+`unitsml` 0.6.30 independently provides `Unitsml.to_ucum` and
+`Unitsml.from_ucum`; the record's composition follows the same UnitsDB
+data so the two agree where both cover a formula.
+
+For healthcare consumers that carry two names, keep the UCUM code as the
+machine-readable identifier (`unit.ucum`, or `Unitsml.to_ucum`) and the
+display form as the rendered MathML/LaTeX/plain text (`unit.text`,
+`unit.normalized`, the writer output); round-trip through `from_ucum` when
+the UCUM code is the source of truth. The interoperability vectors and
+the UCUM coverage limits are documented in
+https://github.com/plurimath/plurimath/issues/842[#842] and
+link:semantic-si-brochure.adoc[Semantic SI Brochure].
+
+The UnitsML 2.0 / ISQ-SMART measured-quantity model (Pendrill:
+value + unit + uncertainty + provenance) is tracked upstream at
+https://github.com/unitsml/docs/issues/15[unitsml/docs#15],
+https://github.com/unitsml/docs/issues/16[#16] and
+https://github.com/unitsml/docs/issues/28[#28]. The record aligns with
+that model on the value (`value`), unit (`unit.terms` with UnitsDB ids and
+prefixes), dimension (`dimension.vector` and base quantities), uncertainty
+(`uncertainty` categories from JCGM 100/101 and PM 1002), quantity kind
+(`quantity_kind`) and registry provenance (`schema`, identifiers, `ucum`,
+`text`/`normalized`). Calibration/provenance records beyond identifiers
+are not modelled here; they remain upstream scope.
+
+[[proof-languages]]
+== Proof-language mapping note
+
+No proof assistant ships a canonical SI quantity type in its core: the
+type-level meaning of a unit must be encoded. This section evaluates the
+three target families and states what a proof kernel elaborates versus
+what stays as annotation.
+
+[cols="1.5,2,2,2"]
+|===
+|System |Dimension/unit encoding |Elaborated vs annotated |Assessment
+
+|Lean 4 / Mathlib
+|Dimension-indexed type: a structure of integer exponents over the seven
+SI base dimensions plus a value type, with units as constants whose type
+index is their dimension. Mathlib core provides `Rat`/`Real` and tactic
+support but no SI quantity type as of 2027-01-01; third-party
+dimensional-analysis libraries define similar indices.
+|Elaborated: dimension exponent arithmetic (decidable by `decide`),
+unit definition constants, exact rational conversions, algebraic identities
+and uncertainty formulas over `Rat`/`Real`. Annotated: the lexical unit
+symbol, prefix typography, UnitsDB/OpenMath identifiers, uncertainty
+category and provenance.
+|Strongest fit for statement interchange: dimension equality and
+conversion factors are kernel-checkable; the record's `dimension.vector`,
+`base_quantities`, `value` and `uncertainty` fields are the payload a
+typed writer can consume.
+
+|Coq / Rocq
+|Same dimension-indexed record over `int` exponents with `rat` values
+(MathComp `rat` or the standard library); dimension arithmetic is a
+function, equality checked by `vm_compute`/`reflexivity`. No canonical SI
+units library in the core distribution.
+|Elaborated: dimension arithmetic, exact `rat` conversions and equations.
+Annotated: unit symbols, identifiers and typography as strings or
+notations outside the kernel term.
+|Equally sound; more notation plumbing for records and rationals than
+Lean 4, but the same kernel-checkable core.
+
+|Metamath (`set.mm`)
+|No dependent types: a quantity is an ordinary term (e.g. a real paired
+with a class constant), and dimension consistency is a hypothesis or a
+theorem antecedent, not a typing rule. Units are definitions/notations
+with conversion theorems.
+|Elaborated: the `$p` proof steps and `$e`/`$f` hypotheses in the
+Metamath verifier's substitution semantics. Annotated: dimension vectors,
+unit symbols and quantities, which must be materialised as set/class
+terms and hypotheses by the translator.
+|Statement-level conversion is feasible (tracked by
+https://github.com/plurimath/plurimath/issues/846[#846] and
+https://github.com/plurimath/plurimath/issues/848[#848]); the kernel
+checks proofs, not unit algebra, so dimensional well-formedness becomes
+explicit hypotheses.
+|===
+
+=== Concrete Lean 4 example
+
+The following excerpt is a documented text example (not elaborated by
+Lean in this repository's CI) showing a dimension-indexed quantity, unit
+constants and a decidable dimension statement. `Dim` records the SI base
+dimension exponents L M T I Θ N J (ISO 80000-1); a `Qty d` value is an
+exact rational magnitude in the units named by the constant.
+
+[source,lean]
+----
+import Mathlib.Data.Rat.Defs
+import Mathlib.Tactic
+
+/-- SI base-dimension exponents: length, mass, time, electric current,
+thermodynamic temperature, amount of substance, luminous intensity. -/
+structure Dim where
+  L  : Int
+  M  : Int
+  T  : Int
+  I  : Int
+  Th : Int
+  N  : Int
+  J  : Int
+  deriving DecidableEq, Repr
+
+namespace Dim
+
+def one : Dim := ⟨0, 0, 0, 0, 0, 0, 0⟩
+
+def mul (a b : Dim) : Dim :=
+  ⟨a.L + b.L, a.M + b.M, a.T + b.T, a.I + b.I,
+   a.Th + b.Th, a.N + b.N, a.J + b.J⟩
+
+def pow (a : Dim) (n : Int) : Dim :=
+  ⟨a.L * n, a.M * n, a.T * n, a.I * n,
+   a.Th * n, a.N * n, a.J * n⟩
+
+end Dim
+
+/-- A quantity whose dimension is the index `d` and whose magnitude is the
+exact rational value in the named unit. -/
+structure Qty (d : Dim) where
+  val : Rat
+
+namespace Qty
+
+def mul {d₁ d₂ : Dim} (x : Qty d₁) (y : Qty d₂) : Qty (Dim.mul d₁ d₂) :=
+  ⟨x.val * y.val⟩
+
+end Qty
+
+def metreDim : Dim := ⟨1, 0, 0, 0, 0, 0, 0⟩
+def kilogramDim : Dim := ⟨0, 1, 0, 0, 0, 0, 0⟩
+def secondDim : Dim := ⟨0, 0, 1, 0, 0, 0, 0⟩
+
+/-- Acceleration: length times time to the power minus two. -/
+def accelerationDim : Dim :=
+  Dim.mul metreDim (Dim.pow secondDim (-2))
+
+/-- The unit newton: kilogram metre second to the power minus two. -/
+def forceDim : Dim :=
+  Dim.mul kilogramDim (Dim.mul metreDim (Dim.pow secondDim (-2)))
+
+theorem acceleration_dim_eq :
+    accelerationDim = ⟨1, 0, -2, 0, 0, 0, 0⟩ := by decide
+
+theorem force_dim_eq :
+    forceDim = ⟨1, 1, -2, 0, 0, 0, 0⟩ := by decide
+
+theorem force_dim_equals_mass_times_acceleration :
+    forceDim = Dim.mul kilogramDim accelerationDim := by decide
+
+/-- The semantic-units record's 9.8 m/s^2 as a dimension-indexed value. -/
+def exampleAcceleration : Qty accelerationDim := ⟨49 / 5⟩
+
+/-- A conversion between two units of the same dimension changes only the
+exact rational magnitude; the dimension index is unchanged. -/
+def kilometrePerHourToMetrePerSecond (q : Qty (Dim.mul metreDim (Dim.pow secondDim (-1)))) :
+    Qty (Dim.mul metreDim (Dim.pow secondDim (-1))) :=
+  ⟨q.val * (5 / 18)⟩
+----
+
+What is elaborated by the Lean kernel: the `Dim` exponent arithmetic,
+`theorem ... := by decide` dimension statements, the type index of every
+`Qty`, exact rational arithmetic and unit-conversion equations. What is
+carried only as annotation: the symbol text (`m/s^2`), the prefix
+(`milli`), the UnitsDB/OpenMath identifiers, the quantity kind and its
+`ambiguous` flag, the uncertainty category/coverage and the SI Brochure
+typography. The record supplies all of these fields so a typed writer
+(https://github.com/plurimath/plurimath/issues/846[#846]/[#848]) can emit
+statements without re-deriving them; no Lean writer is added by this
+layer.
+
+[[limits]]
+== Limits
+
+* The registry is curated and pinned, not a full UnitsDB export: 47 units,
+  26 prefixes, 43 quantities, 19 `dimensions1` symbols. Unmapped units
+  (e.g. `percent`, `degF`'s unit symbol, `decibel`), quantities and
+  prefixes are listed in `unmapped` and counted by the checker.
+* `dimension.vector` comes from the unitsml gem, which derives it from
+  UnitsDB `si_derived_bases`. UnitsDB 2.2.24 has wrong derived bases for
+  coulomb, gray, lux and ohm (corrected in UnitsDB 2.2.29); consumers
+  needing those dimensions should use UnitsDB 2.2.29 or later. Named
+  dimension resolution for the 19 `dimensions1` entries uses the pinned
+  vector map instead of the gem's first-match `dimension_id`.
+* Dimension vectors shared by several UnitsDB dimension records (e.g.
+  `Time:-1` matches frequency, activity and symbol rate) have no unique
+  `dimension.unitsml_id` unless the vector is pinned; the quantity kind's
+  dimension default resolves the common case.
+* Fractional powers have exact dimension vectors and package powers, but
+  no OpenMath XML and no UCUM code.
+* The dimensionless identity unit `1` maps to an empty dimension vector and
+  `SI_BaseQuantities/one`; it has no quantity kind (the registry overrides
+  UnitsDB's primary reference, which is rotation).
+* The OpenMath SI/units CDs are experimental or contributed, `quant1` is
+  not a quantities CD, and `pmquant` has no unit argument; the mapping is
+  pinned, verified and reported, not invented.
+* No arithmetic is performed: unit conversion and evaluation stay with the
+  unitsml gem and the quantity request profile
+  (link:quantity-request.md[Serialized quantity requests]). This layer is
+  an interchange and annotation view of the parsed formula.

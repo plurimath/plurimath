@@ -1,0 +1,2428 @@
+{
+  "schema": "plurimath.semantic-units.registry/1",
+  "version": 1,
+  "generated": "2027-01-01",
+  "sources": {
+    "unitsdb": {
+      "gem_version_checked": [
+        "2.2.24",
+        "2.2.29"
+      ],
+      "data_schema_version": "2.3.0",
+      "url": "https://github.com/unitsml/unitsdb",
+      "note": "unit/prefix/quantity/dimension identifiers (u:, p:, q:, d:) are stable UnitsDB unitsml ids; checked against 2.2.24 and 2.2.29."
+    },
+    "unitsml": {
+      "gem_version_checked": [
+        "0.6.28",
+        "0.6.30"
+      ]
+    },
+    "openmath": {
+      "gem_version_checked": [
+        "0.2.8",
+        "0.2.10"
+      ],
+      "bundled_cds": [
+        "pmquant"
+      ],
+      "url": "https://github.com/plurimath/openmath"
+    },
+    "openmath_site": {
+      "retrieved": "2027-01-01",
+      "cd_list": "https://www.openmath.org/cdnames/",
+      "cd_dir": "https://www.openmath.org/cd/",
+      "cds_repository": "https://github.com/OpenMath/CDs"
+    },
+    "mathml_intent": {
+      "spec": "W3C MathML 4, Chapter 5 (Annotating MathML: intent)",
+      "url": "https://www.w3.org/TR/mathml4/#mixing_intent",
+      "lists": "https://github.com/w3c/mathml-docs/tree/main/_data",
+      "retrieved": "2027-01-01"
+    },
+    "iso_80000": [
+      "ISO 80000-1:2022",
+      "ISO 80000-2:2019"
+    ],
+    "si_brochure": "BIPM SI Brochure, 9th edition (2019)"
+  },
+  "dimension_order": [
+    "ThermodynamicTemperature",
+    "AmountOfSubstance",
+    "LuminousIntensity",
+    "ElectricCurrent",
+    "PlaneAngle",
+    "Length",
+    "Mass",
+    "Time"
+  ],
+  "openmath_cds": {
+    "SIUsed_OffSystemMeasuredUnits1": {
+      "cdname": "SIUsed_OffSystemMeasuredUnits1",
+      "status": "experimental",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "https://www.openmath.org/cd/SIUsed_OffSystemMeasuredUnits1.ocd",
+      "sha256": "9fdc9fe60ea4231cecb3146c293c45bdaacaf56e14b90072fcf9349f7269d5da",
+      "symbols": [
+        "electronvolt",
+        "dalton",
+        "astronomical-unit"
+      ]
+    },
+    "SIUsed_OffSystemUnits1": {
+      "cdname": "SIUsed_OffSystemUnits1",
+      "status": "experimental",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "https://www.openmath.org/cd/SIUsed_OffSystemUnits1.ocd",
+      "sha256": "410ee90363273e7686806efa70d311e6d46c0402e2f895d01dc29141926ab228",
+      "symbols": [
+        "minute",
+        "hour",
+        "day",
+        "degree-of-arc",
+        "minute-of-arc",
+        "second-of-arc",
+        "litre",
+        "tonne",
+        "neper",
+        "bel"
+      ]
+    },
+    "SI_BaseQuantities": {
+      "cdname": "SI_BaseQuantities",
+      "status": "experimental (contributed)",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "https://raw.githubusercontent.com/OpenMath/CDs/master/contrib/cd/SI_BaseQuantities1.ocd",
+      "sha256": "14ac8c128c6ecb36a8d27ed27fd3a3c9976f55a721a9fc13572bb4206d969ddf",
+      "symbols": [
+        "one",
+        "length",
+        "mass",
+        "time",
+        "current",
+        "temperature",
+        "amount-of-substance",
+        "luminous-intensity"
+      ],
+      "note": "CD file name SI_BaseQuantities1.ocd; CDName SI_BaseQuantities."
+    },
+    "SI_BaseUnits1": {
+      "cdname": "SI_BaseUnits1",
+      "status": "experimental",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "https://www.openmath.org/cd/SI_BaseUnits1.ocd",
+      "sha256": "e6c018a2851545f7092e1a2f5196ba4c8773642256a4ba0b4a59c4390b9fcae1",
+      "symbols": [
+        "one",
+        "second",
+        "metre",
+        "kilogram",
+        "ampere",
+        "kelvin",
+        "mole",
+        "candela"
+      ]
+    },
+    "SI_DerivedQuantities1": {
+      "cdname": "SI_DerivedQuantities1",
+      "status": "experimental",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "https://www.openmath.org/cd/SI_DerivedQuantities1.ocd",
+      "sha256": "9269460b9857b70f7bc38b626e2d414f09244e2aedece9d9a39ebfa15bb103e8",
+      "symbols": [
+        "angle",
+        "solid-angle",
+        "frequency",
+        "force",
+        "pressure",
+        "energy",
+        "power",
+        "charge",
+        "voltage",
+        "capacitance",
+        "resistance",
+        "conductance",
+        "magnetic-flux",
+        "magnetic-flux-density",
+        "inductance",
+        "Celsius-temperature",
+        "luminous-flux",
+        "illuminance",
+        "radioactivity",
+        "absorbed-dose",
+        "equivalent-dose",
+        "catalytic-activity",
+        "area",
+        "volume",
+        "speed",
+        "momentum",
+        "moment-of-force",
+        "density",
+        "concentration",
+        "heat",
+        "entropy"
+      ]
+    },
+    "SI_NamedDerivedUnits1": {
+      "cdname": "SI_NamedDerivedUnits1",
+      "status": "experimental",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "https://www.openmath.org/cd/SI_NamedDerivedUnits1.ocd",
+      "sha256": "7db1405fffcd47421403475fa523e6424cc1604c32fccfd946f16c48e59e8810",
+      "symbols": [
+        "gram",
+        "radian",
+        "steradian",
+        "hertz",
+        "newton",
+        "pascal",
+        "joule",
+        "watt",
+        "coulomb",
+        "volt",
+        "farad",
+        "ohm",
+        "siemens",
+        "weber",
+        "tesla",
+        "henry",
+        "degree-Celsius",
+        "lumen",
+        "lux",
+        "becquerel",
+        "gray",
+        "sievert",
+        "katal"
+      ]
+    },
+    "SI_functions1": {
+      "cdname": "SI_functions1",
+      "status": "experimental (contributed)",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "https://raw.githubusercontent.com/OpenMath/CDs/master/contrib/cd/SI_Functions1.ocd",
+      "sha256": "d10ff074a05fa6c07f37f7caab3fc946a1c3a5bc01cc76ea3cb706ed0e025ccb",
+      "symbols": [
+        "dim",
+        "unit",
+        "num",
+        "kind"
+      ],
+      "note": "CD file name SI_Functions1.ocd; CDName SI_functions1."
+    },
+    "arith1": {
+      "cdname": "arith1",
+      "status": "official",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "openmath gem data/binding-table-1.yml (bundled official binding table)",
+      "symbols": [
+        "times",
+        "power"
+      ],
+      "note": "Only the referenced operators are pinned; arith1 is a standard OpenMath CD."
+    },
+    "dimensions1": {
+      "cdname": "dimensions1",
+      "status": "experimental",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "https://www.openmath.org/cd/dimensions1.ocd",
+      "sha256": "5d635514eae87bd07ec329941813a4386d78d8fc96ea1c096a1d68a24d3590d7",
+      "symbols": [
+        "length",
+        "area",
+        "volume",
+        "speed",
+        "displacement",
+        "velocity",
+        "acceleration",
+        "time",
+        "mass",
+        "force",
+        "temperature",
+        "pressure",
+        "charge",
+        "current",
+        "voltage",
+        "resistance",
+        "density",
+        "energy",
+        "concentration",
+        "momentum",
+        "power"
+      ]
+    },
+    "pmquant": {
+      "cdname": "pmquant",
+      "status": "experimental",
+      "cdbase": "http://www.plurimath.org/cd",
+      "source": "https://github.com/plurimath/openmath (data/pmquant.ocd, openmath gem 0.2.8)",
+      "sha256": "df45b74d4f8b569a61af240fe9a7ba83fe9ad09fa99a24b26f14ae2af9dc97a8",
+      "symbols": [
+        "ustd",
+        "uexp",
+        "ucov",
+        "value",
+        "upper_limit",
+        "lower_limit",
+        "simple_acceptance",
+        "guarded_acceptance",
+        "constraint"
+      ],
+      "note": "Bundled with the installed openmath gem; CDBase http://www.plurimath.org/cd.",
+      "bundled_in_gem": "openmath"
+    },
+    "units_binaryprefix1": {
+      "cdname": "units_binaryprefix1",
+      "status": "experimental",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "https://www.openmath.org/cd/units_binaryprefix1.ocd",
+      "sha256": "347cdd80580e879f7db90ab790631200ca5fa7fa70f71c257d62dff333be1e86",
+      "symbols": [
+        "exbi",
+        "pebi",
+        "tebi",
+        "gibi",
+        "mebi",
+        "kibi"
+      ]
+    },
+    "units_metric1": {
+      "cdname": "units_metric1",
+      "status": "experimental",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "https://www.openmath.org/cd/units_metric1.ocd",
+      "sha256": "bc8aba59efe7361e733a0a34122b13a69066d764490c2226d1b0e55bb6eada89",
+      "symbols": [
+        "metre",
+        "metre_sqrd",
+        "litre",
+        "litre_pre1964",
+        "metres_per_second",
+        "metres_per_second_sqrd",
+        "second",
+        "gramme",
+        "Newton",
+        "Joule",
+        "Watt",
+        "degree_Kelvin",
+        "degree_Celsius",
+        "Pascal",
+        "Newton_per_sqr_metre",
+        "Coulomb",
+        "amp",
+        "volt"
+      ]
+    },
+    "units_ops1": {
+      "cdname": "units_ops1",
+      "status": "experimental",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "https://www.openmath.org/cd/units_ops1.ocd",
+      "sha256": "4e90a94bd7e84f440b4f467cec324e31fff30d8d8e8521a30115db02697345f4",
+      "symbols": [
+        "prefix"
+      ]
+    },
+    "units_siprefix1": {
+      "cdname": "units_siprefix1",
+      "status": "experimental",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "https://www.openmath.org/cd/units_siprefix1.ocd",
+      "sha256": "598115b44693db639dd3af609e5f7ff940981db70bf11f6941c464c56b86ea53",
+      "symbols": [
+        "yotta",
+        "zetta",
+        "exa",
+        "peta",
+        "tera",
+        "giga",
+        "mega",
+        "kilo",
+        "hecto",
+        "deka",
+        "deci",
+        "centi",
+        "milli",
+        "micro",
+        "nano",
+        "pico",
+        "femto",
+        "atto",
+        "zepto",
+        "yocto"
+      ]
+    },
+    "units_sts": {
+      "cdname": "units_sts",
+      "status": "experimental",
+      "cdbase": "http://www.openmath.org/cd",
+      "source": "https://www.openmath.org/cd/units_sts.ocd",
+      "sha256": "5ca53ada1a555cdefda8f32cd7ab8b92baaf8359810b1d83718fc48d073a749b",
+      "symbols": [
+        "unit_prefix"
+      ]
+    }
+  },
+  "openmath": {
+    "cd_base": "http://www.openmath.org/cd",
+    "accessors": {
+      "num": {
+        "cd": "SI_functions1",
+        "name": "num"
+      },
+      "unit": {
+        "cd": "SI_functions1",
+        "name": "unit"
+      },
+      "dim": {
+        "cd": "SI_functions1",
+        "name": "dim"
+      },
+      "kind": {
+        "cd": "SI_functions1",
+        "name": "kind"
+      }
+    },
+    "operators": {
+      "times": {
+        "cd": "arith1",
+        "name": "times"
+      },
+      "power": {
+        "cd": "arith1",
+        "name": "power"
+      },
+      "prefix": {
+        "cd": "units_ops1",
+        "name": "prefix"
+      }
+    },
+    "notes": {
+      "quant1": "Official OpenMath CD, but it defines only the forall and exists quantifiers, not physical quantities (verified 2027-01-01); it is not a units or quantities CD.",
+      "experimental_status": "Only pmquant is bundled with the openmath gem. SI_functions1, SI_BaseQuantities, SI_BaseUnits1, SI_NamedDerivedUnits1, SI_DerivedQuantities1, SIUsed_OffSystemUnits1, SIUsed_OffSystemMeasuredUnits1, dimensions1, units_metric1, units_ops1, units_sts, units_siprefix1 and units_binaryprefix1 are experimental or contributed OpenMath CDs, verified on openmath.org and OpenMath/CDs on 2027-01-01.",
+      "prefix_operator": "The units_ops1/prefix prose says the following unit is multiplied by 10^3, but its FMP composes prefix(kilo, unit) generically; this registry follows the FMP's prefix(prefix_symbol, unit) shape and marks the CD experimental.",
+      "pmquant_unit_gap": "The pmquant constructors (ustd, uexp, ucov) carry a value and uncertainty fields only, not a unit. A measured quantity with a unit is therefore record-level composition of the pmquant application and the unit expression, not one official OpenMath term.",
+      "si_functions": "SI_functions1 defines the accessor functions dim(Q), unit(Q), num(Q) and kind(Q); the semantic-units record's dimension, unit, value and quantity_kind fields are the results of these accessors."
+    }
+  },
+  "base_dimensions": {
+    "ThermodynamicTemperature": {
+      "unitsdb": "thermodynamic_temperature",
+      "symbol": "Theta",
+      "si_quantity": {
+        "cd": "SI_BaseQuantities",
+        "name": "temperature"
+      }
+    },
+    "AmountOfSubstance": {
+      "unitsdb": "amount_of_substance",
+      "symbol": "N",
+      "si_quantity": {
+        "cd": "SI_BaseQuantities",
+        "name": "amount-of-substance"
+      }
+    },
+    "LuminousIntensity": {
+      "unitsdb": "luminous_intensity",
+      "symbol": "J",
+      "si_quantity": {
+        "cd": "SI_BaseQuantities",
+        "name": "luminous-intensity"
+      }
+    },
+    "ElectricCurrent": {
+      "unitsdb": "electric_current",
+      "symbol": "I",
+      "si_quantity": {
+        "cd": "SI_BaseQuantities",
+        "name": "current"
+      }
+    },
+    "PlaneAngle": {
+      "unitsdb": "plane_angle",
+      "symbol": "phi",
+      "si_quantity": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "angle"
+      },
+      "note": "supplementary dimensionless dimension in the SI (radian is a derived unit); not one of the seven SI base quantities"
+    },
+    "Length": {
+      "unitsdb": "length",
+      "symbol": "L",
+      "si_quantity": {
+        "cd": "SI_BaseQuantities",
+        "name": "length"
+      }
+    },
+    "Mass": {
+      "unitsdb": "mass",
+      "symbol": "M",
+      "si_quantity": {
+        "cd": "SI_BaseQuantities",
+        "name": "mass"
+      }
+    },
+    "Time": {
+      "unitsdb": "time",
+      "symbol": "T",
+      "si_quantity": {
+        "cd": "SI_BaseQuantities",
+        "name": "time"
+      }
+    }
+  },
+  "dimensions": {
+    "d:length": {
+      "short": "length",
+      "nist_id": "NISTd1",
+      "vector": {
+        "Length": 1
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "length"
+      }
+    },
+    "d:area": {
+      "short": "area",
+      "nist_id": "NISTd8",
+      "vector": {
+        "Length": 2
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "area"
+      }
+    },
+    "d:volume": {
+      "short": "volume",
+      "nist_id": "NISTd10",
+      "vector": {
+        "Length": 3
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "volume"
+      }
+    },
+    "d:velocity": {
+      "short": "velocity",
+      "nist_id": "NISTd11",
+      "vector": {
+        "Length": 1,
+        "Time": -1
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "velocity"
+      }
+    },
+    "d:acceleration": {
+      "short": "acceleration",
+      "nist_id": "NISTd28",
+      "vector": {
+        "Length": 1,
+        "Time": -2
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "acceleration"
+      }
+    },
+    "d:time": {
+      "short": "time",
+      "nist_id": "NISTd3",
+      "vector": {
+        "Time": 1
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "time"
+      }
+    },
+    "d:mass": {
+      "short": "mass",
+      "nist_id": "NISTd2",
+      "vector": {
+        "Mass": 1
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "mass"
+      }
+    },
+    "d:force": {
+      "short": "force",
+      "nist_id": "NISTd12",
+      "vector": {
+        "Length": 1,
+        "Mass": 1,
+        "Time": -2
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "force"
+      }
+    },
+    "d:temperature": {
+      "short": "temperature",
+      "nist_id": "NISTd5",
+      "vector": {
+        "ThermodynamicTemperature": 1
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "temperature"
+      }
+    },
+    "d:pressure": {
+      "short": "pressure",
+      "nist_id": "NISTd14",
+      "vector": {
+        "Length": -1,
+        "Mass": 1,
+        "Time": -2
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "pressure"
+      }
+    },
+    "d:electric_charge": {
+      "short": "electric_charge",
+      "nist_id": "NISTd17",
+      "vector": {
+        "ElectricCurrent": 1,
+        "Time": 1
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "charge"
+      }
+    },
+    "d:electric_current": {
+      "short": "electric_current",
+      "nist_id": "NISTd4",
+      "vector": {
+        "ElectricCurrent": 1
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "current"
+      }
+    },
+    "d:electric_potential_difference": {
+      "short": "electric_potential_difference",
+      "nist_id": "NISTd18",
+      "vector": {
+        "ElectricCurrent": -1,
+        "Length": 2,
+        "Mass": 1,
+        "Time": -3
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "voltage"
+      }
+    },
+    "d:electric_resistance": {
+      "short": "electric_resistance",
+      "nist_id": "NISTd20",
+      "vector": {
+        "ElectricCurrent": -2,
+        "Length": 2,
+        "Mass": 1,
+        "Time": -3
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "resistance"
+      }
+    },
+    "d:mass_density": {
+      "short": "mass_density",
+      "nist_id": "NISTd30",
+      "vector": {
+        "Length": -3,
+        "Mass": 1
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "density"
+      }
+    },
+    "d:energy": {
+      "short": "energy",
+      "nist_id": "NISTd15",
+      "vector": {
+        "Length": 2,
+        "Mass": 1,
+        "Time": -2
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "energy"
+      }
+    },
+    "d:concentration": {
+      "short": "concentration",
+      "nist_id": "NISTd34",
+      "vector": {
+        "AmountOfSubstance": 1,
+        "Length": -3
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "concentration"
+      }
+    },
+    "d:momentum": {
+      "short": "momentum",
+      "nist_id": "NISTd61",
+      "vector": {
+        "Length": 1,
+        "Mass": 1,
+        "Time": -1
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "momentum"
+      }
+    },
+    "d:power": {
+      "short": "power",
+      "nist_id": "NISTd16",
+      "vector": {
+        "Length": 2,
+        "Mass": 1,
+        "Time": -3
+      },
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "power"
+      }
+    }
+  },
+  "dimension_vectors": {
+    "Length:1": {
+      "dimension": "d:length",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "length"
+      }
+    },
+    "Length:2": {
+      "dimension": "d:area",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "area"
+      }
+    },
+    "Length:3": {
+      "dimension": "d:volume",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "volume"
+      }
+    },
+    "Length:1,Time:-1": {
+      "dimension": "d:velocity",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "velocity"
+      }
+    },
+    "Length:1,Time:-2": {
+      "dimension": "d:acceleration",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "acceleration"
+      }
+    },
+    "Time:1": {
+      "dimension": "d:time",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "time"
+      }
+    },
+    "Mass:1": {
+      "dimension": "d:mass",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "mass"
+      }
+    },
+    "Length:1,Mass:1,Time:-2": {
+      "dimension": "d:force",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "force"
+      }
+    },
+    "ThermodynamicTemperature:1": {
+      "dimension": "d:temperature",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "temperature"
+      }
+    },
+    "Length:-1,Mass:1,Time:-2": {
+      "dimension": "d:pressure",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "pressure"
+      }
+    },
+    "ElectricCurrent:1,Time:1": {
+      "dimension": "d:electric_charge",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "charge"
+      }
+    },
+    "ElectricCurrent:1": {
+      "dimension": "d:electric_current",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "current"
+      }
+    },
+    "ElectricCurrent:-1,Length:2,Mass:1,Time:-3": {
+      "dimension": "d:electric_potential_difference",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "voltage"
+      }
+    },
+    "ElectricCurrent:-2,Length:2,Mass:1,Time:-3": {
+      "dimension": "d:electric_resistance",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "resistance"
+      }
+    },
+    "Length:-3,Mass:1": {
+      "dimension": "d:mass_density",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "density"
+      }
+    },
+    "Length:2,Mass:1,Time:-2": {
+      "dimension": "d:energy",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "energy"
+      }
+    },
+    "AmountOfSubstance:1,Length:-3": {
+      "dimension": "d:concentration",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "concentration"
+      }
+    },
+    "Length:1,Mass:1,Time:-1": {
+      "dimension": "d:momentum",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "momentum"
+      }
+    },
+    "Length:2,Mass:1,Time:-3": {
+      "dimension": "d:power",
+      "openmath": {
+        "cd": "dimensions1",
+        "name": "power"
+      }
+    },
+    "PlaneAngle:1": {
+      "dimension": "d:plane_angle",
+      "openmath": null,
+      "note": "UnitsDB d:plane_angle and d:solid_angle share this vector; dimensions1 has no plane-angle symbol"
+    }
+  },
+  "dimension_defaults": {
+    "Time:-1": {
+      "quantity": "q:frequency",
+      "ambiguous": true,
+      "matching_quantities": 7
+    },
+    "Length:2": {
+      "quantity": "q:area",
+      "ambiguous": true,
+      "matching_quantities": 2
+    },
+    "Length:3": {
+      "quantity": "q:volume",
+      "ambiguous": true,
+      "matching_quantities": 2
+    },
+    "Length:1,Time:-1": {
+      "quantity": "q:velocity",
+      "ambiguous": true,
+      "matching_quantities": 5
+    },
+    "Length:1,Time:-2": {
+      "quantity": "q:acceleration",
+      "ambiguous": true,
+      "matching_quantities": 2
+    },
+    "Length:1,Mass:1,Time:-2": {
+      "quantity": "q:force",
+      "ambiguous": true,
+      "matching_quantities": 2
+    },
+    "Length:-1,Mass:1,Time:-2": {
+      "quantity": "q:pressure",
+      "ambiguous": true,
+      "matching_quantities": 8
+    },
+    "Length:2,Mass:1,Time:-2": {
+      "quantity": "q:energy",
+      "ambiguous": true,
+      "matching_quantities": 11
+    },
+    "Length:2,Mass:1,Time:-3": {
+      "quantity": "q:power",
+      "ambiguous": true,
+      "matching_quantities": 4
+    },
+    "ElectricCurrent:1,Time:1": {
+      "quantity": "q:electric_charge",
+      "ambiguous": true,
+      "matching_quantities": 2
+    },
+    "ElectricCurrent:-1,Length:2,Mass:1,Time:-3": {
+      "quantity": "q:electric_potential_difference",
+      "ambiguous": true,
+      "matching_quantities": 4
+    },
+    "ElectricCurrent:-2,Length:2,Mass:1,Time:-3": {
+      "quantity": "q:electric_resistance",
+      "ambiguous": false,
+      "matching_quantities": 1
+    },
+    "ElectricCurrent:2,Length:-2,Mass:-1,Time:3": {
+      "quantity": "q:electric_conductance",
+      "ambiguous": false,
+      "matching_quantities": 1
+    },
+    "ElectricCurrent:2,Length:-2,Mass:-1,Time:4": {
+      "quantity": "q:capacitance",
+      "ambiguous": true,
+      "matching_quantities": 2
+    },
+    "ElectricCurrent:-1,Mass:1,Time:-2": {
+      "quantity": "q:magnetic_flux_density",
+      "ambiguous": false,
+      "matching_quantities": 1
+    },
+    "ElectricCurrent:-1,Length:2,Mass:1,Time:-2": {
+      "quantity": "q:magnetic_flux",
+      "ambiguous": false,
+      "matching_quantities": 1
+    },
+    "ElectricCurrent:-2,Length:2,Mass:1,Time:-2": {
+      "quantity": "q:inductance",
+      "ambiguous": true,
+      "matching_quantities": 2
+    },
+    "Length:-3,Mass:1": {
+      "quantity": "q:density",
+      "ambiguous": true,
+      "matching_quantities": 2
+    },
+    "AmountOfSubstance:1,Length:-3": {
+      "quantity": "q:amount_concentration",
+      "ambiguous": false,
+      "matching_quantities": 1
+    },
+    "Length:1,Mass:1,Time:-1": {
+      "quantity": "q:momentum",
+      "ambiguous": true,
+      "matching_quantities": 2
+    },
+    "ThermodynamicTemperature:-1,Length:2,Time:-2": {
+      "quantity": "q:specific_heat_capacity",
+      "ambiguous": true,
+      "matching_quantities": 2
+    }
+  },
+  "quantities": {
+    "q:absorbed_dose": {
+      "name": "absorbed dose",
+      "dimension": "NISTd25",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "absorbed-dose"
+      }
+    },
+    "q:activity_referred_to_a_radionuclide": {
+      "name": "activity referred to a radionuclide",
+      "dimension": "NISTd24",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "radioactivity"
+      }
+    },
+    "q:amount_concentration": {
+      "name": "amount of substance concentration",
+      "dimension": "NISTd34",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "concentration"
+      }
+    },
+    "q:amount_of_electricity": {
+      "name": "amount of electricity",
+      "dimension": "NISTd17",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "charge"
+      }
+    },
+    "q:amount_of_heat": {
+      "name": "amount of heat",
+      "dimension": "NISTd15",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "heat"
+      }
+    },
+    "q:area": {
+      "name": "area",
+      "dimension": "NISTd8",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "area"
+      }
+    },
+    "q:capacitance": {
+      "name": "capacitance",
+      "dimension": "NISTd19",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "capacitance"
+      }
+    },
+    "q:catalytic_activity": {
+      "name": "catalytic activity",
+      "dimension": "NISTd26",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "catalytic-activity"
+      }
+    },
+    "q:celsius_temperature": {
+      "name": "Celsius temperature",
+      "dimension": "NISTd5",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "Celsius-temperature"
+      }
+    },
+    "q:density": {
+      "name": "density",
+      "dimension": "NISTd30",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "density"
+      }
+    },
+    "q:dose_equivalent": {
+      "name": "dose equivalent",
+      "dimension": "NISTd25",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "equivalent-dose"
+      }
+    },
+    "q:electric_capacitance": {
+      "name": "electric capacitance",
+      "dimension": "NISTd19",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "capacitance"
+      }
+    },
+    "q:electric_charge": {
+      "name": "electric charge",
+      "dimension": "NISTd17",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "charge"
+      }
+    },
+    "q:electric_conductance": {
+      "name": "electric conductance",
+      "dimension": "NISTd21",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "conductance"
+      }
+    },
+    "q:electric_current": {
+      "name": "electric current",
+      "dimension": "NISTd4",
+      "openmath": {
+        "cd": "SI_BaseQuantities",
+        "name": "current"
+      }
+    },
+    "q:electric_inductance": {
+      "name": "electric inductance",
+      "dimension": "NISTd23",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "inductance"
+      }
+    },
+    "q:electric_potential": {
+      "name": "electric potential",
+      "dimension": "NISTd18",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "voltage"
+      }
+    },
+    "q:electric_potential_difference": {
+      "name": "electric potential difference",
+      "dimension": "NISTd18",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "voltage"
+      }
+    },
+    "q:electric_resistance": {
+      "name": "electric resistance",
+      "dimension": "NISTd20",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "resistance"
+      }
+    },
+    "q:energy": {
+      "name": "energy",
+      "dimension": "NISTd15",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "energy"
+      }
+    },
+    "q:entropy": {
+      "name": "entropy",
+      "dimension": "NISTd39",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "entropy"
+      }
+    },
+    "q:force": {
+      "name": "force",
+      "dimension": "NISTd12",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "force"
+      }
+    },
+    "q:frequency": {
+      "name": "frequency",
+      "dimension": "NISTd24",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "frequency"
+      }
+    },
+    "q:illuminance": {
+      "name": "illuminance",
+      "dimension": "NISTd27",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "illuminance"
+      }
+    },
+    "q:inductance": {
+      "name": "inductance",
+      "dimension": "NISTd23",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "inductance"
+      }
+    },
+    "q:length": {
+      "name": "length",
+      "dimension": "NISTd1",
+      "openmath": {
+        "cd": "SI_BaseQuantities",
+        "name": "length"
+      }
+    },
+    "q:luminous_flux": {
+      "name": "luminous flux",
+      "dimension": "NISTd7",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "luminous-flux"
+      }
+    },
+    "q:luminous_intensity": {
+      "name": "luminous intensity",
+      "dimension": "NISTd7",
+      "openmath": {
+        "cd": "SI_BaseQuantities",
+        "name": "luminous-intensity"
+      }
+    },
+    "q:magnetic_flux": {
+      "name": "magnetic flux",
+      "dimension": "NISTd22",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "magnetic-flux"
+      }
+    },
+    "q:magnetic_flux_density": {
+      "name": "magnetic flux density",
+      "dimension": "NISTd13",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "magnetic-flux-density"
+      }
+    },
+    "q:mass": {
+      "name": "mass",
+      "dimension": "NISTd2",
+      "openmath": {
+        "cd": "SI_BaseQuantities",
+        "name": "mass"
+      }
+    },
+    "q:moment_of_force": {
+      "name": "moment of force",
+      "dimension": "NISTd15",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "moment-of-force"
+      }
+    },
+    "q:momentum": {
+      "name": "momentum",
+      "dimension": "NISTd61",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "momentum"
+      }
+    },
+    "q:plane_angle": {
+      "name": "plane angle",
+      "dimension": "NISTd9",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "angle"
+      }
+    },
+    "q:potential_difference": {
+      "name": "potential difference",
+      "dimension": "NISTd18",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "voltage"
+      }
+    },
+    "q:power": {
+      "name": "power",
+      "dimension": "NISTd16",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "power"
+      }
+    },
+    "q:pressure": {
+      "name": "pressure",
+      "dimension": "NISTd14",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "pressure"
+      }
+    },
+    "q:solid_angle": {
+      "name": "solid angle",
+      "dimension": "NISTd64",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "solid-angle"
+      }
+    },
+    "q:substance_amount": {
+      "name": "amount of substance",
+      "dimension": "NISTd6",
+      "openmath": {
+        "cd": "SI_BaseQuantities",
+        "name": "amount-of-substance"
+      }
+    },
+    "q:temperature": {
+      "name": "thermodynamic temperature",
+      "dimension": "NISTd5",
+      "openmath": {
+        "cd": "SI_BaseQuantities",
+        "name": "temperature"
+      }
+    },
+    "q:time": {
+      "name": "time",
+      "dimension": "NISTd3",
+      "openmath": {
+        "cd": "SI_BaseQuantities",
+        "name": "time"
+      }
+    },
+    "q:velocity": {
+      "name": "velocity",
+      "dimension": "NISTd11",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "speed"
+      }
+    },
+    "q:volume": {
+      "name": "volume",
+      "dimension": "NISTd10",
+      "openmath": {
+        "cd": "SI_DerivedQuantities1",
+        "name": "volume"
+      }
+    }
+  },
+  "unit_quantity_overrides": {
+    "u:degree_Celsius": {
+      "quantity": "q:celsius_temperature",
+      "note": "SI Brochure 2.1.2.5: the unit degree Celsius is used for Celsius temperature; UnitsDB marks the ITS-90 realisation as the primary reference of u:degree_Celsius."
+    },
+    "u:one": {
+      "quantity": null,
+      "note": "SI base unit one is the dimensionless identity; UnitsDB's primary quantity reference (rotation) does not name a quantity of one."
+    }
+  },
+  "units": {
+    "u:ampere": {
+      "symbols": [
+        "A"
+      ],
+      "name": "ampere",
+      "openmath": {
+        "cd": "SI_BaseUnits1",
+        "name": "ampere"
+      },
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "amp"
+        }
+      ]
+    },
+    "u:arc_degree": {
+      "symbols": [
+        "deg"
+      ],
+      "name": "degree (degree of arc)",
+      "openmath": {
+        "cd": "SIUsed_OffSystemUnits1",
+        "name": "degree-of-arc"
+      }
+    },
+    "u:arc_minute": {
+      "symbols": [
+        "'",
+        "prime"
+      ],
+      "name": "arcminute",
+      "openmath": {
+        "cd": "SIUsed_OffSystemUnits1",
+        "name": "minute-of-arc"
+      }
+    },
+    "u:arc_second": {
+      "symbols": [
+        "\"",
+        "dprime",
+        "as"
+      ],
+      "name": "arcsecond",
+      "openmath": {
+        "cd": "SIUsed_OffSystemUnits1",
+        "name": "second-of-arc"
+      }
+    },
+    "u:astronomical_unit": {
+      "symbols": [
+        "ua"
+      ],
+      "name": "astronomical unit",
+      "openmath": {
+        "cd": "SIUsed_OffSystemMeasuredUnits1",
+        "name": "astronomical-unit"
+      }
+    },
+    "u:becquerel": {
+      "symbols": [
+        "Bq"
+      ],
+      "name": "becquerel",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "becquerel"
+      }
+    },
+    "u:bel": {
+      "symbols": [
+        "bel_B"
+      ],
+      "name": "bel",
+      "openmath": {
+        "cd": "SIUsed_OffSystemUnits1",
+        "name": "bel"
+      }
+    },
+    "u:candela": {
+      "symbols": [
+        "cd"
+      ],
+      "name": "candela",
+      "openmath": {
+        "cd": "SI_BaseUnits1",
+        "name": "candela"
+      }
+    },
+    "u:coulomb": {
+      "symbols": [
+        "C"
+      ],
+      "name": "coulomb",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "coulomb"
+      },
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "Coulomb"
+        }
+      ]
+    },
+    "u:dalton": {
+      "symbols": [
+        "Da"
+      ],
+      "name": "dalton",
+      "openmath": {
+        "cd": "SIUsed_OffSystemMeasuredUnits1",
+        "name": "dalton"
+      }
+    },
+    "u:day": {
+      "symbols": [
+        "d"
+      ],
+      "name": "day",
+      "openmath": {
+        "cd": "SIUsed_OffSystemUnits1",
+        "name": "day"
+      }
+    },
+    "u:degree_Celsius": {
+      "symbols": [
+        "degC"
+      ],
+      "name": "degree Celsius",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "degree-Celsius"
+      },
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "degree_Celsius"
+        }
+      ]
+    },
+    "u:electronvolt": {
+      "symbols": [
+        "eV"
+      ],
+      "name": "electronvolt",
+      "openmath": {
+        "cd": "SIUsed_OffSystemMeasuredUnits1",
+        "name": "electronvolt"
+      }
+    },
+    "u:farad": {
+      "symbols": [
+        "F"
+      ],
+      "name": "farad",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "farad"
+      }
+    },
+    "u:gram": {
+      "symbols": [
+        "g"
+      ],
+      "name": "gram",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "gram"
+      },
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "gramme"
+        }
+      ]
+    },
+    "u:gray": {
+      "symbols": [
+        "Gy"
+      ],
+      "name": "gray",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "gray"
+      }
+    },
+    "u:henry": {
+      "symbols": [
+        "H"
+      ],
+      "name": "henry",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "henry"
+      }
+    },
+    "u:hertz": {
+      "symbols": [
+        "Hz"
+      ],
+      "name": "hertz",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "hertz"
+      }
+    },
+    "u:hour": {
+      "symbols": [
+        "h"
+      ],
+      "name": "hour",
+      "openmath": {
+        "cd": "SIUsed_OffSystemUnits1",
+        "name": "hour"
+      }
+    },
+    "u:joule": {
+      "symbols": [
+        "J"
+      ],
+      "name": "joule",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "joule"
+      },
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "Joule"
+        }
+      ]
+    },
+    "u:katal": {
+      "symbols": [
+        "kat"
+      ],
+      "name": "katal",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "katal"
+      }
+    },
+    "u:kelvin": {
+      "symbols": [
+        "K",
+        "degK"
+      ],
+      "name": "kelvin",
+      "openmath": {
+        "cd": "SI_BaseUnits1",
+        "name": "kelvin"
+      },
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "degree_Kelvin"
+        }
+      ]
+    },
+    "u:kilogram": {
+      "symbols": [
+        "kg"
+      ],
+      "name": "kilogram",
+      "openmath": {
+        "cd": "SI_BaseUnits1",
+        "name": "kilogram"
+      }
+    },
+    "u:liter": {
+      "symbols": [
+        "l",
+        "L"
+      ],
+      "name": "litre",
+      "openmath": {
+        "cd": "SIUsed_OffSystemUnits1",
+        "name": "litre"
+      },
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "litre"
+        }
+      ]
+    },
+    "u:lumen": {
+      "symbols": [
+        "lm"
+      ],
+      "name": "lumen",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "lumen"
+      }
+    },
+    "u:lux": {
+      "symbols": [
+        "lx"
+      ],
+      "name": "lux",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "lux"
+      }
+    },
+    "u:meter": {
+      "symbols": [
+        "m"
+      ],
+      "name": "metre",
+      "openmath": {
+        "cd": "SI_BaseUnits1",
+        "name": "metre"
+      },
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "metre"
+        }
+      ]
+    },
+    "u:meter_per_second": {
+      "symbols": [
+        "m*s^-1"
+      ],
+      "name": "meter per second",
+      "openmath": null,
+      "openmath_unmapped": "no SI/units OpenMath CD symbol; listed only in units_metric1",
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "metres_per_second"
+        }
+      ]
+    },
+    "u:meter_per_second_squared": {
+      "symbols": [
+        "m*s^-2"
+      ],
+      "name": "meter per second squared",
+      "openmath": null,
+      "openmath_unmapped": "no SI/units OpenMath CD symbol; listed only in units_metric1",
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "metres_per_second_sqrd"
+        }
+      ]
+    },
+    "u:metric_ton": {
+      "symbols": [
+        "t"
+      ],
+      "name": "tonne",
+      "openmath": {
+        "cd": "SIUsed_OffSystemUnits1",
+        "name": "tonne"
+      }
+    },
+    "u:minute": {
+      "symbols": [
+        "min"
+      ],
+      "name": "minute",
+      "openmath": {
+        "cd": "SIUsed_OffSystemUnits1",
+        "name": "minute"
+      }
+    },
+    "u:mole": {
+      "symbols": [
+        "mol"
+      ],
+      "name": "mole",
+      "openmath": {
+        "cd": "SI_BaseUnits1",
+        "name": "mole"
+      }
+    },
+    "u:neper": {
+      "symbols": [
+        "Np"
+      ],
+      "name": "neper",
+      "openmath": {
+        "cd": "SIUsed_OffSystemUnits1",
+        "name": "neper"
+      }
+    },
+    "u:newton": {
+      "symbols": [
+        "N"
+      ],
+      "name": "newton",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "newton"
+      },
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "Newton"
+        }
+      ]
+    },
+    "u:ohm": {
+      "symbols": [
+        "Ohm"
+      ],
+      "name": "ohm",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "ohm"
+      }
+    },
+    "u:one": {
+      "symbols": [
+        "1"
+      ],
+      "name": "one",
+      "openmath": {
+        "cd": "SI_BaseUnits1",
+        "name": "one"
+      }
+    },
+    "u:pascal": {
+      "symbols": [
+        "Pa"
+      ],
+      "name": "pascal",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "pascal"
+      },
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "Pascal"
+        },
+        {
+          "cd": "units_metric1",
+          "name": "Newton_per_sqr_metre"
+        }
+      ]
+    },
+    "u:radian": {
+      "symbols": [
+        "rad"
+      ],
+      "name": "radian",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "radian"
+      }
+    },
+    "u:second": {
+      "symbols": [
+        "s"
+      ],
+      "name": "second",
+      "openmath": {
+        "cd": "SI_BaseUnits1",
+        "name": "second"
+      },
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "second"
+        }
+      ]
+    },
+    "u:siemens": {
+      "symbols": [
+        "S"
+      ],
+      "name": "siemens",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "siemens"
+      }
+    },
+    "u:sievert": {
+      "symbols": [
+        "Sv"
+      ],
+      "name": "sievert",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "sievert"
+      }
+    },
+    "u:square_meter": {
+      "symbols": [
+        "m^2"
+      ],
+      "name": "square meter",
+      "openmath": null,
+      "openmath_unmapped": "no SI/units OpenMath CD symbol; listed only in units_metric1",
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "metre_sqrd"
+        }
+      ]
+    },
+    "u:steradian": {
+      "symbols": [
+        "sr"
+      ],
+      "name": "steradian",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "steradian"
+      }
+    },
+    "u:tesla": {
+      "symbols": [
+        "T"
+      ],
+      "name": "tesla",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "tesla"
+      }
+    },
+    "u:volt": {
+      "symbols": [
+        "V"
+      ],
+      "name": "volt",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "volt"
+      },
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "volt"
+        }
+      ]
+    },
+    "u:watt": {
+      "symbols": [
+        "W"
+      ],
+      "name": "watt",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "watt"
+      },
+      "openmath_legacy": [
+        {
+          "cd": "units_metric1",
+          "name": "Watt"
+        }
+      ]
+    },
+    "u:weber": {
+      "symbols": [
+        "Wb"
+      ],
+      "name": "weber",
+      "openmath": {
+        "cd": "SI_NamedDerivedUnits1",
+        "name": "weber"
+      }
+    }
+  },
+  "prefixes": {
+    "p:atto": {
+      "short": "atto",
+      "base": 10,
+      "power": -18,
+      "symbol": {
+        "ascii": "a",
+        "unicode": "a"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "atto"
+      }
+    },
+    "p:centi": {
+      "short": "centi",
+      "base": 10,
+      "power": -2,
+      "symbol": {
+        "ascii": "c",
+        "unicode": "c"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "centi"
+      }
+    },
+    "p:deci": {
+      "short": "deci",
+      "base": 10,
+      "power": -1,
+      "symbol": {
+        "ascii": "d",
+        "unicode": "d"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "deci"
+      }
+    },
+    "p:deka": {
+      "short": "deka",
+      "base": 10,
+      "power": 1,
+      "symbol": {
+        "ascii": "da",
+        "unicode": "da"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "deka"
+      }
+    },
+    "p:exa": {
+      "short": "exa",
+      "base": 10,
+      "power": 18,
+      "symbol": {
+        "ascii": "E",
+        "unicode": "E"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "exa"
+      }
+    },
+    "p:exbi": {
+      "short": "exbi",
+      "base": 2,
+      "power": 60,
+      "symbol": {
+        "ascii": "Ei",
+        "unicode": "Ei"
+      },
+      "openmath": {
+        "cd": "units_binaryprefix1",
+        "name": "exbi"
+      }
+    },
+    "p:femto": {
+      "short": "femto",
+      "base": 10,
+      "power": -15,
+      "symbol": {
+        "ascii": "f",
+        "unicode": "f"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "femto"
+      }
+    },
+    "p:gibi": {
+      "short": "gibi",
+      "base": 2,
+      "power": 30,
+      "symbol": {
+        "ascii": "Gi",
+        "unicode": "Gi"
+      },
+      "openmath": {
+        "cd": "units_binaryprefix1",
+        "name": "gibi"
+      }
+    },
+    "p:giga": {
+      "short": "giga",
+      "base": 10,
+      "power": 9,
+      "symbol": {
+        "ascii": "G",
+        "unicode": "G"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "giga"
+      }
+    },
+    "p:hecto": {
+      "short": "hecto",
+      "base": 10,
+      "power": 2,
+      "symbol": {
+        "ascii": "h",
+        "unicode": "h"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "hecto"
+      }
+    },
+    "p:kibi": {
+      "short": "kibi",
+      "base": 2,
+      "power": 10,
+      "symbol": {
+        "ascii": "Ki",
+        "unicode": "Ki"
+      },
+      "openmath": {
+        "cd": "units_binaryprefix1",
+        "name": "kibi"
+      }
+    },
+    "p:kilo": {
+      "short": "kilo",
+      "base": 10,
+      "power": 3,
+      "symbol": {
+        "ascii": "k",
+        "unicode": "k"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "kilo"
+      }
+    },
+    "p:mebi": {
+      "short": "mebi",
+      "base": 2,
+      "power": 20,
+      "symbol": {
+        "ascii": "Mi",
+        "unicode": "Mi"
+      },
+      "openmath": {
+        "cd": "units_binaryprefix1",
+        "name": "mebi"
+      }
+    },
+    "p:mega": {
+      "short": "mega",
+      "base": 10,
+      "power": 6,
+      "symbol": {
+        "ascii": "M",
+        "unicode": "M"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "mega"
+      }
+    },
+    "p:micro": {
+      "short": "micro",
+      "base": 10,
+      "power": -6,
+      "symbol": {
+        "ascii": "u",
+        "unicode": "μ"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "micro"
+      }
+    },
+    "p:milli": {
+      "short": "milli",
+      "base": 10,
+      "power": -3,
+      "symbol": {
+        "ascii": "m",
+        "unicode": "m"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "milli"
+      }
+    },
+    "p:nano": {
+      "short": "nano",
+      "base": 10,
+      "power": -9,
+      "symbol": {
+        "ascii": "n",
+        "unicode": "n"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "nano"
+      }
+    },
+    "p:none": {
+      "short": "none",
+      "base": 10,
+      "power": 0,
+      "symbol": {
+        "ascii": "1",
+        "unicode": "1"
+      },
+      "openmath": null,
+      "unmapped_reason": "identity prefix (power 0); no OpenMath symbol"
+    },
+    "p:pebi": {
+      "short": "pebi",
+      "base": 2,
+      "power": 50,
+      "symbol": {
+        "ascii": "Pi",
+        "unicode": "Pi"
+      },
+      "openmath": {
+        "cd": "units_binaryprefix1",
+        "name": "pebi"
+      }
+    },
+    "p:peta": {
+      "short": "peta",
+      "base": 10,
+      "power": 15,
+      "symbol": {
+        "ascii": "P",
+        "unicode": "P"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "peta"
+      }
+    },
+    "p:pico": {
+      "short": "pico",
+      "base": 10,
+      "power": -12,
+      "symbol": {
+        "ascii": "p",
+        "unicode": "p"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "pico"
+      }
+    },
+    "p:quecto": {
+      "short": "quecto",
+      "base": 10,
+      "power": -30,
+      "symbol": {
+        "ascii": "q",
+        "unicode": "q"
+      },
+      "openmath": null,
+      "unmapped_reason": "adopted by the CGPM in 2022; the units_siprefix1 CD (2009-01-10) predates them"
+    },
+    "p:quetta": {
+      "short": "quetta",
+      "base": 10,
+      "power": 30,
+      "symbol": {
+        "ascii": "Q",
+        "unicode": "Q"
+      },
+      "openmath": null,
+      "unmapped_reason": "adopted by the CGPM in 2022; the units_siprefix1 CD (2009-01-10) predates them"
+    },
+    "p:ronna": {
+      "short": "ronna",
+      "base": 10,
+      "power": 27,
+      "symbol": {
+        "ascii": "R",
+        "unicode": "R"
+      },
+      "openmath": null,
+      "unmapped_reason": "adopted by the CGPM in 2022; the units_siprefix1 CD (2009-01-10) predates them"
+    },
+    "p:ronto": {
+      "short": "ronto",
+      "base": 10,
+      "power": -27,
+      "symbol": {
+        "ascii": "r",
+        "unicode": "r"
+      },
+      "openmath": null,
+      "unmapped_reason": "adopted by the CGPM in 2022; the units_siprefix1 CD (2009-01-10) predates them"
+    },
+    "p:tebi": {
+      "short": "tebi",
+      "base": 2,
+      "power": 40,
+      "symbol": {
+        "ascii": "Ti",
+        "unicode": "Ti"
+      },
+      "openmath": {
+        "cd": "units_binaryprefix1",
+        "name": "tebi"
+      }
+    },
+    "p:tera": {
+      "short": "tera",
+      "base": 10,
+      "power": 12,
+      "symbol": {
+        "ascii": "T",
+        "unicode": "T"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "tera"
+      }
+    },
+    "p:yobi": {
+      "short": "yobi",
+      "base": 2,
+      "power": 80,
+      "symbol": {
+        "ascii": "Yi",
+        "unicode": "Yi"
+      },
+      "openmath": null,
+      "unmapped_reason": "not defined in units_binaryprefix1"
+    },
+    "p:yocto": {
+      "short": "yocto",
+      "base": 10,
+      "power": -24,
+      "symbol": {
+        "ascii": "y",
+        "unicode": "y"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "yocto"
+      }
+    },
+    "p:yotta": {
+      "short": "yotta",
+      "base": 10,
+      "power": 24,
+      "symbol": {
+        "ascii": "Y",
+        "unicode": "Y"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "yotta"
+      }
+    },
+    "p:zebi": {
+      "short": "zebi",
+      "base": 2,
+      "power": 70,
+      "symbol": {
+        "ascii": "Zi",
+        "unicode": "Zi"
+      },
+      "openmath": null,
+      "unmapped_reason": "not defined in units_binaryprefix1"
+    },
+    "p:zepto": {
+      "short": "zepto",
+      "base": 10,
+      "power": -21,
+      "symbol": {
+        "ascii": "z",
+        "unicode": "z"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "zepto"
+      }
+    },
+    "p:zetta": {
+      "short": "zetta",
+      "base": 10,
+      "power": 21,
+      "symbol": {
+        "ascii": "Z",
+        "unicode": "Z"
+      },
+      "openmath": {
+        "cd": "units_siprefix1",
+        "name": "zetta"
+      }
+    }
+  },
+  "uncertainty": {
+    "standard": {
+      "openmath": {
+        "cd": "pmquant",
+        "name": "ustd"
+      },
+      "intent": "standard-uncertainty",
+      "reference": "JCGM 100:2008 7.2.1 / PM 1002",
+      "arguments": [
+        "value",
+        "magnitude"
+      ]
+    },
+    "expanded": {
+      "openmath": {
+        "cd": "pmquant",
+        "name": "uexp"
+      },
+      "intent": "expanded-uncertainty",
+      "reference": "JCGM 100:2008 6.2.1, 7.2.3 / PM 1002",
+      "arguments": [
+        "value",
+        "magnitude",
+        "coverage_factor",
+        "coverage_probability"
+      ]
+    },
+    "coverage_interval": {
+      "openmath": {
+        "cd": "pmquant",
+        "name": "ucov"
+      },
+      "intent": "coverage-interval",
+      "reference": "JCGM 101:2008 5.3, 5.5 / PM 1002",
+      "arguments": [
+        "value",
+        "lower",
+        "upper",
+        "coverage_probability",
+        "interval_kind"
+      ],
+      "interval_kind_openmath_strings": {
+        "shortest": "shortest",
+        "probabilistically_symmetric": "symmetric"
+      }
+    },
+    "value_accessor": {
+      "openmath": {
+        "cd": "pmquant",
+        "name": "value"
+      }
+    }
+  },
+  "intent": {
+    "spec": "W3C MathML 4, section 5",
+    "source": "https://www.w3.org/TR/mathml4/#mixing_intent",
+    "unit_property": {
+      "name": ":unit",
+      "list": "core-properties",
+      "type": "units-and-currency",
+      "applies_to": [
+        "mi",
+        "mrow"
+      ],
+      "example": "<mrow intent=':unit'><mi mathvariant='normal'>m</mi><mo>/</mo><msup><mi mathvariant='normal'>s</mi><mn>2</mn></msup></mrow>"
+    },
+    "concepts": {
+      "numerical-part": {
+        "list": "open",
+        "property": "fenced",
+        "subject_area": "SI units",
+        "arity": 1
+      },
+      "unit-part": {
+        "list": "open",
+        "property": "fenced",
+        "subject_area": "SI units",
+        "arity": 1
+      }
+    },
+    "unit_open_concepts_not_mapped": [
+      "ad",
+      "arcminute",
+      "arcsecond",
+      "barrel",
+      "bc",
+      "chain",
+      "degree",
+      "duodecimal",
+      "entropy",
+      "gauss",
+      "gunter-link",
+      "hexadecimal",
+      "horsepower-mechanical",
+      "horsepower-metric",
+      "hvat",
+      "playing-card-suit",
+      "span",
+      "turn"
+    ],
+    "note": "No core or open MathML intent concept names an SI base or named derived unit in the lists retrieved 2027-01-01. ':unit' is a core property, not a concept; it is the annotation Plurimath applies to a unit expression. The open concepts numerical-part and unit-part exist for the SI {value} [unit] notation; the listed unit-named open concepts are mostly historical or non-SI units and are not mapped to UnitsDB symbols here."
+  },
+  "typography": {
+    "sources": [
+      "BIPM SI Brochure 9th ed. (2019) section 5.4",
+      "ISO 80000-1:2022 clause 7.1-7.2",
+      "ISO 80000-2:2019"
+    ],
+    "number_unit_separator": "space (U+0020); the space between a value and a unit is a multiplication sign (SI Brochure 5.4.3)",
+    "plane_angle_attached_symbols": [
+      "deg",
+      "arcmin",
+      "arcsec",
+      "'",
+      "''",
+      "prime",
+      "double_prime"
+    ],
+    "plane_angle_note": "SI Brochure 5.4.3: the degree, minute and second of plane angle attach to the number without a space (30° 22′ 8″); degree Celsius keeps the space (30.2 °C).",
+    "prefix_attachment": "no space between a prefix and a unit symbol",
+    "multiplication_mark": "half-high dot (U+22C5) or a space between unit symbols (ISO 80000-1 7.1.3)",
+    "solidus": "at most one solidus per unit expression (ISO 80000-1 7.1.3)",
+    "scientific_multiplication_sign": "multiplication sign (U+00D7) between a value and a power of ten, never the half-high dot (SI Brochure 5.4.6)",
+    "uncertainty_concise": "digits in parentheses at the last decimal places of the value (SI Brochure 5.4.5)",
+    "affine_scales": {
+      "u:degree_Celsius": {
+        "scale": "interval",
+        "note": "Celsius temperature t = T - T0; temperature differences are kelvin (SI Brochure 2.1.2.5); degF is also interval-scaled"
+      }
+    }
+  }
+}
