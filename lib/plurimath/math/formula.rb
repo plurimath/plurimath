@@ -76,6 +76,19 @@ module Plurimath
         Plurimath::Openmath::Writer.new.serialize(self, version: version)
       end
 
+      # Writes the Formula as Lean 4 source: a Statement node (or a list of
+      # them) becomes a declaration with `by sorry` proofs unless
+      # proof: :preserve; any other tree becomes a Lean expression.
+      def to_lean(**options)
+        Plurimath::Lean::Writer.new.serialize(self, **options)
+      end
+
+      # Writes the Formula as Metamath tokens, or a Metamath Theorem node
+      # as a self-contained $c/$v/$f/$e/$d/$p database snippet.
+      def to_metamath(**options)
+        Plurimath::Metamath::Writer.new.serialize(self, **options)
+      end
+
       def to_content_mathml(version: 2)
         ::Openmath::ContentMathML.generate(to_openmath(version: version),
                                           version: version)

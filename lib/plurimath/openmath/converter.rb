@@ -29,6 +29,20 @@ module Plurimath
         "logic1/or" => Math::Symbols::Lor,
         "logic1/xor" => Math::Symbols::Veebar,
         "logic1/implies" => Math::Symbols::UpcaseRightarrow,
+        "logic1/equivalent" => Math::Symbols::Leftrightarrow,
+        "set1/in" => Math::Symbols::In,
+      }.freeze
+
+      # Binder heads the converter reads: quant1/forall and quant1/exists
+      # over an OMBVAR with optionally typed variables. Other binders,
+      # including fns1/lambda, keep their retained Semantic XML.
+      BINDERS = {
+        "quant1/forall" => :forall,
+        "quant1/exists" => :exists,
+      }.freeze
+      SETNAME_TYPES = {
+        "N" => :nat, "Z" => :int, "Q" => :rat,
+        "R" => :real, "C" => :complex
       }.freeze
 
       # logic1 constants: the truth values the Evaluator reads from top/bot.
@@ -92,6 +106,8 @@ module Plurimath
             Math::Symbols::Pi.new
           elsif node.cd == "logic1" && LOGIC_CONSTANTS.key?(node.name) && standard
             LOGIC_CONSTANTS.fetch(node.name).new
+          elsif node.cd == "setname1" && SETNAME_TYPES.key?(node.name) && standard
+            Plurimath::Lean::TypeName.new(SETNAME_TYPES.fetch(node.name))
           else
             Symbol.new(node.name, cd: node.cd, cdbase: node.cdbase)
           end
@@ -101,8 +117,9 @@ module Plurimath
           Math::Function::Text.new(node.value.join)
         when ::Openmath::V2::Oma, ::Openmath::V3::Oma
           application(node)
-        when ::Openmath::V2::Ome, ::Openmath::V3::Ome,
-             ::Openmath::V2::Ombind, ::Openmath::V3::Ombind
+        when ::Openmath::V2::Ombind, ::Openmath::V3::Ombind
+          binding(node)
+        when ::Openmath::V2::Ome, ::Openmath::V3::Ome
           Semantic.new(node.to_xml(indent: 0))
         else
           raise UnsupportedError.new(node.class.name, :openmath)
@@ -133,7 +150,7 @@ module Plurimath
         children = ::Openmath::Evaluation::Evaluator.ordered_children(node)
         operator = children.first
         unless operator.is_a?(::Openmath::V2::Oms) || operator.is_a?(::Openmath::V3::Oms)
-          raise UnsupportedError.new(node.to_s, :openmath)
+          return variable_application(children)
         end
 
         key = "#{operator.cd}/#{operator.name}"
@@ -259,7 +276,8 @@ module Plurimath
       end
 
       def check_binding(operator, key)
-        unless ::Openmath::Evaluation::BindingTable.default.lookup(operator.cd, operator.name)
+        unless ::Openmath::Evaluation::BindingTable.default.lookup(operator.cd, operator.name) ||
+            key == "logic1/equivalent"
           raise UnsupportedError.new(key, :openmath)
         end
 
@@ -268,6 +286,79 @@ module Plurimath
         return if operator.cd == "pmquant" && base == "http://www.plurimath.org/cd"
 
         raise UnsupportedError.new(key, :openmath)
+      end
+
+      def binding(node)
+        children = ::Openmath::Evaluation::Evaluator.ordered_children(node)
+        kind = binding_kind(children.first)
+        return Semantic.new(node.to_xml(indent: 0)) unless kind
+
+        ombvar = children[1]
+        body_nodes = children.drop(2)
+        unless ombvar && body_nodes.size == 1
+          raise UnsupportedError.new(node.to_xml(indent: 0), :openmath)
+        end
+
+        binders = ::Openmath::Evaluation::Evaluator.ordered_children(ombvar).map do |var|
+          binder_from(var)
+        end
+        body = formula_node(convert(body_nodes.first))
+        Plurimath::Lean::Quantifier.new(kind, binders, body)
+      end
+
+      def binding_kind(head)
+        return nil unless head.is_a?(::Openmath::V2::Oms) || head.is_a?(::Openmath::V3::Oms)
+
+        BINDERS["#{head.cd}/#{head.name}"]
+      end
+
+      def binder_from(var)
+        case var
+        when ::Openmath::V2::Omv, ::Openmath::V3::Omv
+          Plurimath::Lean::Binder.new(:bare, [var.name], nil)
+        when ::Openmath::V2::Omattr, ::Openmath::V3::Omattr
+          attributed_binder(var)
+        else
+          raise UnsupportedError.new(var.class.name, :openmath)
+        end
+      end
+
+      def attributed_binder(node)
+        children = ::Openmath::Evaluation::Evaluator.ordered_children(node)
+        variable = children.last
+        unless variable.is_a?(::Openmath::V2::Omv) || variable.is_a?(::Openmath::V3::Omv)
+          raise UnsupportedError.new(node.to_xml(indent: 0), :openmath)
+        end
+
+        pairs = ::Openmath::Evaluation::Evaluator.ordered_children(children.first)
+        type = attribute_type(pairs)
+        Plurimath::Lean::Binder.new(:bare, [variable.name], type)
+      end
+
+      def attribute_type(pairs)
+        pairs.each_slice(2) do |key, value|
+          next unless key.is_a?(::Openmath::V2::Oms) || key.is_a?(::Openmath::V3::Oms)
+          next unless key.cd == "sts" && key.name == "type" && value
+
+          return formula_node(convert(value))
+        end
+        nil
+      end
+
+      def variable_application(children)
+        head = node_value(convert(children.first))
+        arguments = children.drop(1).map { |child| node_value(convert(child)) }
+        Plurimath::Lean::Application.new(head, arguments)
+      end
+
+      def node_value(value)
+        return value unless value.is_a?(Math::Formula)
+
+        value.value.size == 1 ? value.value.first : value
+      end
+
+      def formula_node(value)
+        value.is_a?(Math::Formula) ? value : Math::Formula.new([value])
       end
 
       def operand(node)

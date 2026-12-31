@@ -30,14 +30,28 @@ module Plurimath
 
         attr_reader :evaluator, :tokens
 
-        # logic1 ladder, loosest first: implies (right-associative), or,
-        # xor, and, not; each operand is a relation. Backends without
-        # connectives report logic_operator? false and never enter it.
+        # logic1 ladder, loosest first: equivalence, implies
+        # (right-associative), or, xor, and, not; each operand is a relation.
+        # Backends without connectives report connective nil and never enter
+        # the logic levels.
         def parse_logic
+          parse_equivalence
+        end
+
+        def parse_equivalence
+          result = parse_implication
+          while connective?(:iff)
+            operator = next_token
+            result = evaluator.logic(operator, result, parse_implication)
+          end
+          result
+        end
+
+        def parse_implication
           result = parse_disjunction
           if connective?(:implies)
             operator = next_token
-            result = evaluator.logic(operator, result, parse_logic)
+            result = evaluator.logic(operator, result, parse_implication)
           end
           result
         end

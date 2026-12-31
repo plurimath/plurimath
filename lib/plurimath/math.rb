@@ -32,6 +32,8 @@ module Plurimath
       pma: Pma,
       openmath: Plurimath::Openmath,
       content_mathml: Plurimath::ContentMathml,
+      lean: Plurimath::Lean,
+      metamath: Plurimath::Metamath,
     }.freeze
     # One minimal expression per notation for Plurimath.warm!. Each sample
     # exercises the notation's grammar and a nontrivial model node so the
@@ -55,6 +57,9 @@ module Plurimath
                 "<OMI>1</OMI><OMI>2</OMI></OMA></OMOBJ>",
       content_mathml: '<math xmlns="http://www.w3.org/1998/Math/MathML">' \
                       "<apply><plus/><cn>1</cn><cn>2</cn></apply></math>",
+      lean: "theorem add_comm (a b : Nat) : a + b = b + a := by sorry",
+      metamath: "$c wff |- $. $v ph ps $. $f wff ph $. $f wff ps $. " \
+                "$a wff ( ph -> ps ) $. $p ax1 |- ( ph -> ps ) $= ? $.",
     }.freeze
     # Types Plurimath reads but has no writer for.
     INPUT_ONLY_TYPES = %i[pma].freeze
