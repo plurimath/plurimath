@@ -107,6 +107,7 @@ module Plurimath
         intent = attribute_of(mml_node, :intent)
         return result unless present_attr?(intent)
         return result if result.is_a?(Plurimath::Math::Function::Uncertainty)
+        return result if result.is_a?(Plurimath::Math::Function::Intent)
 
         Plurimath::Math::Function::Intent.new(
           result,
@@ -207,6 +208,13 @@ module Plurimath
         preserve_explicit_nary_body!(mrow_obj.value)
         fill_ternary_third_values(mrow_obj.value)
         return mrow_obj.value.first if mrow_obj.value.length == 1
+
+        if mrow.respond_to?(:intent) && present_attr?(mrow.intent)
+          return Plurimath::Math::Function::Intent.new(
+            mrow_obj,
+            Plurimath::Math::Function::Text.new(mrow.intent),
+          )
+        end
 
         Plurimath::Math::Formula.new(mrow_obj.value)
       end
