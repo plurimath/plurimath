@@ -29,6 +29,11 @@ hold them. The `performance` jobs fail when a figure goes past its gate (see
   `Plurimath` namespace).
 | `scripts/measure_require.rb`
 
+| Notation benchmark
+| Cold `Plurimath.warm!`, parse and MathML render wall time per notation, and
+  the regression check against `scripts/benchmark_baseline.json`.
+| `scripts/benchmark.rb`
+
 | Full-suite wall time
 | One run of the whole suite on a fixed runner, with example counts and the
   summed example time per spec area.
@@ -84,6 +89,74 @@ ruby scripts/check_suite_budget.rb suite --rspec-json rspec.json -- \
 `--enforce` makes `check_suite_budget.rb` exit 1 when a budget is exceeded, and
 `measure_require.rb --baseline FILE --enforce` exit 1 when a gate check fails.
 The workflows pass both.
+
+[[notation-benchmark]]
+== Notation benchmark
+
+`scripts/benchmark.rb` records what a cold caller pays for each notation. A
+parent process requires `plurimath` and forks one child per notation, so every
+notation starts from the same clean post-require state. The child measures
+`Plurimath.warm!(types: [notation])` once (`warm_ms`), the median of
+`--iterations` (default 3) `Plurimath::Math.parse` calls on that notation's
+`Plurimath::Math::WARM_SAMPLES` input (`parse_ms`), and the median of
+`--iterations` `Formula#to_mathml` calls on the parsed formula (`render_ms`).
+`--samples` (default 1) repeats the measurement. Where `Process.fork` is not
+available each sample is a fresh Ruby process that also pays the require.
+The report records the load average, Ruby and dependency versions beside the
+numbers.
+
+[source,sh]
+----
+bundle exec ruby scripts/benchmark.rb --output benchmark.json
+bundle exec ruby scripts/benchmark.rb \
+  --baseline scripts/benchmark_baseline.json --check
+----
+
+`--check` compares every measured median with the baseline using the same
+time allowance as the require gate, `limit = baseline * 3 + 500 ms`, and
+exits 1 when a value is over its limit or the baseline has no entry for a
+notation. `--budget-multiplier` and `--budget-floor-ms` override the
+allowance. The baseline file is the output of a benchmark run at the commit
+it records; a change that intentionally costs more updates the baseline in
+the same pull request. The `notation-benchmark` job in
+`.github/workflows/performance.yml` runs the same `--check` on `ubuntu-22.04`
+with Ruby 4.1.
+
+=== Baseline (recorded 2027-01-01 under heavy shared-host load)
+
+The figures below are the medians of one sample (`--samples 1`, three
+iterations) measured on the branch working tree based on commit `f6ddbd3b`,
+before the branch was committed, with Ruby 4.0.7 (arm64-darwin23),
+`plurimath` 0.12.47, `amath` 0.2.26, `latexmath` 1.0.18, `umath` 0.2.18,
+`mml` 2.4.24, `omml` 0.2.20, `lutaml` 0.12.74 and `parsanol` 1.8.41.0. The
+shared host was under load averages 334.81 / 301.39 / 286.11 (1 / 5 / 15
+minutes) throughout, so the wall times are an upper-bound ceiling on a
+heavily contended machine, not a speed claim: warm-up dominates (12.5 s to
+183 s wall under contention), while parse and render are milliseconds except
+UnicodeMath parse (484 ms) and UnitsML render (841 ms) under the same
+contention. They show the shape across notations and give the gate a loose
+ceiling. Refresh `scripts/benchmark_baseline.json` on a quiet reference
+runner before relying on absolute numbers.
+
+[cols="1,1,1,1",options="header"]
+|===
+| Notation | `warm_ms` | `parse_ms` | `render_ms`
+| asciimath | 38743.78 | 5.73 | 0.27
+| content_mathml | 32697.82 | 2.54 | 0.65
+| html | 20073.58 | 2.85 | 1.08
+| latex | 23907.14 | 29.54 | 0.32
+| mathml | 129762.24 | 1.82 | 0.18
+| omml | 182751.56 | 1.81 | 0.18
+| openmath | 12532.69 | 2.29 | 0.33
+| pma | 14963.78 | 0.53 | 0.56
+| unicode | 38300.68 | 483.96 | 1.61
+| unitsml | 156771.58 | 5.48 | 840.86
+|===
+
+The `notation-benchmark` job compares the same metrics against this file
+with `baseline * 3 + 500 ms`; a quiet CI runner's values sit far below these
+ceilings, so the gate catches only gross regressions until the baseline is
+refreshed on a reference runner.
 
 == Parser dependency loading
 
@@ -359,6 +432,12 @@ The require footprint has no absolute number in #537.
 
 | `ci-legs`
 | a leg of the `rake` run on `main` took longer than 1800 s, or has no time.
+
+| `notation-benchmark`
+| a notation's median `warm_ms`, `parse_ms` or `render_ms` is over
+  `scripts/benchmark_baseline.json` * 3 + 500 ms, or the baseline has no
+  entry for it. The baseline is recorded in the
+  <<notation-benchmark,notation benchmark>> section.
 |===
 
 == Display-tree staging

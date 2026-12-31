@@ -1,0 +1,148 @@
+{
+  "schema": "plurimath-conformance/engines/1",
+  "sources": {
+    "plurimath-ts": {
+      "ref": "origin/main",
+      "commit": "19d9b226fe4c569fced214cdf3ea9c29599b3ae3"
+    },
+    "plurimath-rs": {
+      "ref": "origin/main",
+      "commit": "f7faaaa1b50b1220685a7dc95f325076f4607ae6"
+    },
+    "plurimath-python": {
+      "ref": "origin/main",
+      "commit": "218ddf3a4d76badee5cfc769e4040b5db75d53d3"
+    },
+    "amath-rs": {
+      "ref": "origin/main",
+      "commit": "2f778b9b89c1e940888876970b8f3fbf67431a25"
+    }
+  },
+  "engines": {
+    "typescript": {
+      "package": "@plurimath/plurimath",
+      "version": "1.0.12",
+      "registry": "npm",
+      "manifest": "plurimath-ts/package.json",
+      "requirements": "node >=22",
+      "repository": "https://github.com/plurimath/plurimath-ts",
+      "release_workflow": ".github/workflows/publish.yml",
+      "trusted_publishing": true,
+      "wasm_parity_docs": "docs/wasm-text-parsing.md",
+      "alias": {
+        "package": "plurimath",
+        "version": "1.0.0",
+        "manifest": "plurimath-ts/npm/plurimath-alias/package.json",
+        "owner_registration_required": true
+      }
+    },
+    "rust": {
+      "package": "plurimath",
+      "version": "0.1.10",
+      "registry": "crates.io",
+      "manifest": "plurimath-rs/plurimath/Cargo.toml",
+      "requirements": "edition 2021",
+      "repository": "https://github.com/plurimath/plurimath-rs",
+      "release_workflow": ".github/workflows/release.yml",
+      "trusted_publishing": true,
+      "binary_workflow": ".github/workflows/release-binary.yml",
+      "binary_targets": [
+        "aarch64-apple-darwin",
+        "aarch64-unknown-linux-gnu",
+        "x86_64-pc-windows-msvc",
+        "x86_64-unknown-linux-gnu"
+      ]
+    },
+    "python": {
+      "package": "plurimath",
+      "version": "0.1.5",
+      "registry": "PyPI",
+      "manifest": "plurimath-python/pyproject.toml",
+      "requirements": "python >=3.10",
+      "repository": "https://github.com/plurimath/plurimath-python",
+      "wheels_workflow": ".github/workflows/wheels.yml",
+      "wheel_targets": [
+        "macos-universal",
+        "manylinux-aarch64",
+        "manylinux-armv7l",
+        "manylinux-i686",
+        "manylinux-ppc64le",
+        "manylinux-s390x",
+        "manylinux-x86_64",
+        "musllinux-aarch64",
+        "musllinux-armv7l",
+        "musllinux-i686",
+        "musllinux-x86_64",
+        "win-amd64",
+        "win-arm64",
+        "win-x86"
+      ],
+      "publish_workflow": ".github/workflows/publish.yml",
+      "pending_publisher_required": true,
+      "manual_dispatch_only": true
+    },
+    "wasm": {
+      "package": "plurimath-facade-wasm-runtime",
+      "version": null,
+      "registry": "none (CI artifact)",
+      "manifest": "plurimath-ts/assets/facade/manifest.json",
+      "repository": "https://github.com/plurimath/plurimath-rs",
+      "workflow": ".github/workflows/wasm.yml",
+      "published": false,
+      "artifact": "plurimath-facade-wasm-runtime",
+      "runtime_docs": "docs/wasm-runtime.md",
+      "vendored_asset": {
+        "file": "plurimath_facade.wasm",
+        "bytes": 19457727,
+        "sha256": "f9c480c8aadb51dc4faef7b5a2562bb2b206b24099ca2ea456f256a8c488ff8c",
+        "abi": 1,
+        "max_request_bytes": 16777216,
+        "source_revision": "7f1226364033e69075586d3f43a1a696dfa5f35b",
+        "crate": "plurimath-facade",
+        "wasm_target": "wasm32-unknown-unknown",
+        "manifest": "plurimath-ts/assets/facade/manifest.json"
+      }
+    }
+  },
+  "safety": {
+    "plurimath-rs": {
+      "commit": "f7faaaa1b50b1220685a7dc95f325076f4607ae6",
+      "proptest_paths": [
+        "plurimath/Cargo.toml",
+        "plurimath/tests/property_no_panic.rs"
+      ],
+      "catch_unwind_paths": [
+        "plurimath/src/lib.rs",
+        "plurimath/src/numeric/mod.rs",
+        "plurimath/src/xml_parse/stage.rs"
+      ],
+      "resource_limit_paths": [
+        "plurimath/src/html_parse.rs",
+        "plurimath/src/json.rs",
+        "plurimath/src/parser.rs",
+        "plurimath/src/writer/formatter_context.rs",
+        "plurimath/tests/deep_roundtrip.rs",
+        "plurimath/tests/formatter_request.rs"
+      ],
+      "native_depth_script": null,
+      "text_parse_depth_limit": 128,
+      "json_max_depth": 1024,
+      "json_max_nodes": 1000000,
+      "native_depth_probe_depths": null
+    },
+    "amath-rs": {
+      "commit": "2f778b9b89c1e940888876970b8f3fbf67431a25",
+      "proptest_paths": [],
+      "catch_unwind_paths": [
+        "src/ffi.rs"
+      ],
+      "resource_limit_paths": [],
+      "native_depth_script": ".github/scripts/check-native-depth.py",
+      "native_depth_probe_depths": [
+        64,
+        128,
+        256
+      ]
+    }
+  }
+}
