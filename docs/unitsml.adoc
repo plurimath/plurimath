@@ -381,7 +381,7 @@ Plurimath::Math.parse("foo", :unitsml)
 
 [source]
 ----
-raises Plurimath::Math::UnitsmlParseError
+#<Plurimath::Math::Formula @value=(1 items), @left_right_wrapper=true, @displaystyle=true, @input_string="foo", @__mutated_after_parse__=true>
 ----
 // END GENERATED example type-unknown
 
