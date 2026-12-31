@@ -33,6 +33,9 @@
 * `Function::Lim`
 ** `:function`
 
+* `Function::Mod`
+** `remainder`
+
 * `Function::Abs`
 ** `absolute-value`
 
