@@ -358,6 +358,18 @@ formatter: nil, unitsml: {}, profile: nil, context: {}, authority: nil, format: 
         end
       end
 
+      # Typst math source for the formula (bare equation content, without
+      # `$` delimiters). See docs/typst.adoc.
+      def to_typst(formatter: nil, unitsml: {}, options: nil, authority: nil, format: nil)
+        options ||= { formatter: formatter, unitsml: unitsml }.compact
+        options[:authority] = authority if authority
+        options[:format] = format if format
+        options[:formula] ||= self
+        wrap_render_error(:typst) do
+          Typst::Writer.new.serialize(self, options: options)
+        end
+      end
+
       def to_display(type = nil, formatter: nil, unitsml: {},
 unary_function_spacing: true, tree: :display, authority: nil, format: nil)
         Formula.include(DisplayTreeMethods) unless Formula < DisplayTreeMethods

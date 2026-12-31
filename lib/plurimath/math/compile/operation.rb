@@ -227,6 +227,7 @@ module Plurimath
             formula.to_openmath(version: options.fetch(:version, 2))
           when :content_mathml
             formula.to_content_mathml(version: options.fetch(:version, 2))
+          when :typst then formula.to_typst
           end
         end
 

@@ -72,7 +72,9 @@ module Plurimath
   autoload :Math, "plurimath/math"
   autoload :Mathml, "plurimath/mathml"
   autoload :NumberFormatter, "plurimath/number_formatter"
+  autoload :PandocFilter, "plurimath/pandoc_filter"
   autoload :Omml, "plurimath/omml"
+  autoload :Typst, "plurimath/typst"
   autoload :UnicodeMath, "plurimath/unicode_math"
   autoload :Unitsml, "plurimath/unitsml"
   autoload :Utility, "plurimath/utility"
@@ -193,9 +195,12 @@ module Plurimath
       Errors::AccessibilityEngineUnavailable,
       Errors::AccessibilityEngineFailed,
       Errors::UnsupportedAccessibilityEngine,
-      Errors::UnsupportedAccessibilityOption
+      Errors::UnsupportedAccessibilityOption,
+      Typst, Typst::Constants, Typst::SymbolTable, Typst::Ast, Typst::Lexer,
+      Typst::Parser, Typst::Mapper, Typst::Writer, Typst::ParseError,
+      Typst::UnsupportedError
     ]
-    %i[asciimath latex unicodemath].each { |lang| Utility.publish_symbol_tables!(lang) }
+    %i[asciimath latex unicodemath mathml].each { |lang| Utility.publish_symbol_tables!(lang) }
     UnicodeMath::Mapper::Rules.candidate_rules(nil)
     Math::Function::Nary.new.intent_names
     self

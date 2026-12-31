@@ -21,7 +21,8 @@
         "asciimath",
         "pma",
         "openmath",
-        "content_mathml"
+        "content_mathml",
+        "typst"
       ]
     },
     "outputNotation": {
@@ -36,7 +37,8 @@
         "unicode",
         "asciimath",
         "openmath",
-        "content_mathml"
+        "content_mathml",
+        "typst"
       ]
     },
     "errorCode": {
@@ -260,7 +262,8 @@
             "asciimath",
             "pma",
             "openmath",
-            "content_mathml"
+            "content_mathml",
+            "typst"
           ]
         },
         "output": {
@@ -297,6 +300,7 @@
             "pma",
             "openmath",
             "content_mathml",
+            "typst",
             null
           ]
         },
