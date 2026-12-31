@@ -1,0 +1,121 @@
+= Pandoc filter: `plurimath-pandoc`
+
+`plurimath-pandoc` is a Pandoc JSON-AST filter, shipped with the `plurimath`
+gem as `exe/plurimath-pandoc`. It converts every `Math` node in a Pandoc JSON
+document between Plurimath notations using `Plurimath::Math.parse`, and writes
+the transformed JSON back. It adds no gem dependency beyond Plurimath itself
+(JSON comes from the Ruby standard library).
+
+See link:../../docs/integrations.adoc[the integration surfaces guide] for the
+overall compatibility policy.
+
+== Installation
+
+The executable ships with the gem:
+
+[source,sh]
+----
+gem install plurimath
+which plurimath-pandoc
+----
+
+From a checkout, run it through the local `lib` directory:
+
+[source,sh]
+----
+ruby -Ilib exe/plurimath-pandoc --help
+----
+
+== Usage with Pandoc
+
+Pandoc passes the JSON AST on stdin (or as a temporary file argument) and reads
+the transformed JSON from stdout:
+
+[source,sh]
+----
+pandoc input.md --to html --filter plurimath-pandoc
+----
+
+By default the filter reads LaTeX math (`--from latex`, Pandoc's TeX math
+notation) and writes MathML. For `mathml` and `omml` targets the default
+`--emit auto` mode produces Pandoc `RawInline`/`RawBlock` nodes (format `html`
+for MathML, `openxml` for OMML), so the HTML/EPUB and docx writers pass the
+markup through verbatim instead of escaping it.
+
+For OMML output from Markdown to docx, set the target through the environment
+variable (Pandoc consumes its own `--to` flag):
+
+[source,sh]
+----
+PLURIMATH_TO=omml pandoc input.md --to docx --filter plurimath-pandoc
+----
+
+To convert a JSON AST directly, pass the flags on the command line:
+
+[source,sh]
+----
+plurimath-pandoc --from asciimath --to latex --emit math < document.json
+----
+
+== Options
+
+[cols="1,2,3",options="header"]
+|===
+| Option | Environment | Meaning
+| `-f`, `--from NOTATION` | `PLURIMATH_FROM` | Input notation, default `latex`.
+| `-t`, `--to NOTATION` | `PLURIMATH_TO` | Output notation, default `mathml`.
+| `--emit MODE` | `PLURIMATH_EMIT` | `auto` (default), `raw`, or `math`.
+| `--strict` | | Exit 1 on the first formula that fails to convert.
+| `-h`, `--help` | | Print usage and exit 0.
+|===
+
+Input notations are the keys of `Plurimath::Math::VALID_TYPES`: `asciimath`,
+`content_mathml`, `html`, `latex`, `mathml`, `omml`, `openmath`, `pma`,
+`unicode`, `unitsml`. Output notations are the writable ones: the same list
+without `pma`. Aliases `tex` (LaTeX), `unicodemath`/`umath` (UnicodeMath) and
+`mathml3` (MathML) are accepted.
+
+`--emit` controls the shape of a converted node:
+
+[cols="1,3",options="header"]
+|===
+| Mode | Output
+| `auto` | `RawInline`/`RawBlock` for targets with a Pandoc raw format
+  (`mathml` -> `html`, `omml` -> `openxml`, `html` -> `html`); otherwise the
+  `Math` node text is replaced in place.
+| `raw` | Always write `RawInline`/`RawBlock` with the target notation name as
+  the raw format.
+| `math` | Always keep the `Math` node and replace its text with the converted
+  notation.
+|===
+
+`Math` nodes are converted as follows: `DisplayMath` becomes a `RawBlock` (or
+keeps a display `Math` type), `InlineMath` becomes a `RawInline` with the
+outer `<math>` root's `display` set to `inline` and `displaystyle` passed as
+`false`. Display math keeps `display="block"` and `displaystyle="true"`.
+
+== Input assumptions
+
+Pandoc's Markdown/TeX readers put the source TeX into `Math` nodes, so
+`--from latex` is the default. Notations such as `asciimath`, `mathml`, `omml`
+or `html` apply to JSON ASTs produced by other tools or custom pipelines; the
+filter does not re-parse document markup around `Math` nodes. Every other
+node, field, metadata entry and the `pandoc-api-version` are preserved.
+
+== Errors
+
+A formula that fails to parse or convert is left unchanged, a warning is
+written to stderr, and the rest of the document is still converted. With
+`--strict` the filter exits 1 at the first failure and writes no JSON. Invalid
+notations, unknown flags and malformed JSON exit 1 with a message on stderr.
+
+== Smoke test
+
+`spec/plurimath/pandoc_filter_spec.rb` drives the filter with the fixture
+link:fixtures/sample.json[`fixtures/sample.json`] through its public `run`
+entry point, using the real Plurimath parsers and writers:
+
+[source,sh]
+----
+bundle exec rspec spec/plurimath/pandoc_filter_spec.rb
+----

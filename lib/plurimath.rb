@@ -69,6 +69,7 @@ module Plurimath
   autoload :Math, "plurimath/math"
   autoload :Mathml, "plurimath/mathml"
   autoload :NumberFormatter, "plurimath/number_formatter"
+  autoload :PandocFilter, "plurimath/pandoc_filter"
   autoload :Omml, "plurimath/omml"
   autoload :UnicodeMath, "plurimath/unicode_math"
   autoload :Unitsml, "plurimath/unitsml"

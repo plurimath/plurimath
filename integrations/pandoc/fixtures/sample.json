@@ -1,0 +1,31 @@
+{
+  "pandoc-api-version": [1, 23, 1],
+  "meta": {
+    "title": {
+      "t": "MetaInlines",
+      "c": [{ "t": "Str", "c": "Integration smoke fixture" }]
+    }
+  },
+  "blocks": [
+    {
+      "t": "Para",
+      "c": [
+        { "t": "Str", "c": "The" },
+        { "t": "Space" },
+        { "t": "Str", "c": "identity" },
+        { "t": "Space" },
+        { "t": "Math", "c": [{ "t": "InlineMath" }, "\\frac{a}{b}"] },
+        { "t": "Space" },
+        { "t": "Str", "c": "is" },
+        { "t": "Space" },
+        { "t": "Str", "c": "inline." }
+      ]
+    },
+    {
+      "t": "Para",
+      "c": [
+        { "t": "Math", "c": [{ "t": "DisplayMath" }, "x^2 + 1"] }
+      ]
+    }
+  ]
+}
