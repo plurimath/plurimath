@@ -34,9 +34,12 @@ RSpec.describe Plurimath::Mathml::Parser do
     br = parse('<math><mspace linebreak="newline"/></math>').value.first
     expect(br).to be_a(Plurimath::Math::Function::Linebreak)
 
-    mathml = parse('<math><mspace width="50px" height="20px"/></math>').to_mathml
+    formula = parse('<math><mspace width="50px" height="20px"/></math>')
+    mathml = formula.to_mathml
     expect(mathml).to include("<mspace")
     expect(mathml).to include('width="50px"')
     expect(mathml).to include('height="20px"')
+    expect(formula.to_latex).to include("\\hspace{50px}")
+    expect(parse('<math><mspace height="3ex"/></math>').to_latex).not_to include("hspace")
   end
 end
