@@ -81,7 +81,8 @@ exists; nothing on this page changes until that happens.
 == Grammar source of truth
 
 Plurimath has no AsciiMath grammar of its own. `Plurimath::Asciimath::Parser`
-calls `Amath.parse_model(text, dialect: :legacy, engine: :ruby, decimal:
+calls `Amath.parse_model(text, dialect: :legacy, engine:
+Plurimath.configuration.asciimath_engine, decimal:
 Plurimath.configuration.decimal)`, and `Plurimath::Asciimath::Mapper` turns
 the returned typed model (`Amath::Model::Document`) into a Formula with the
 rule table `Plurimath::Asciimath::Mapper::Rules`. The `:pma` input type
@@ -130,6 +131,48 @@ bindings, which amath removes before returning the tree.
 |uncertainty rules, runtime vs documented revision |`byte-identical`
 |===
 // END GENERATED provenance
+
+[[parse-cache-and-engine]]
+== Parse cache and engine
+
+Standards repeat formulas heavily: a stem set can be hundreds of distinct
+expressions where the same short expressions (`p`, `G_1`, `x`, `a`) recur
+within one document and across standards. `Plurimath::Asciimath::Parser`
+memoises the typed model that `Amath.parse_model` returns in a per-Ractor,
+bounded LRU cache (`Plurimath::Asciimath::ParseCache`), keyed by dialect,
+decimal marker, engine, amath artifact path and the preprocessed text. A hit
+skips the grammar and maps a fresh `Formula` from the cached document, so
+every caller receives its own formula tree and refusals are never cached.
+The cache is Ractor state on `Context::Runtime` and is never shared across
+Ractors or published in a Context snapshot.
+
+The cache is configured with `Plurimath::Configuration#asciimath_cache_size`
+(default 256 entries; `0` disables it):
+
+[source,ruby]
+----
+Plurimath.configure do |config|
+  config.asciimath_cache_size = 1024
+end
+----
+
+The engine is configured with `Plurimath::Configuration#asciimath_engine`:
+`:ruby` (the default, whose refusal positions the testsuite corpus records),
+`:native` (the amath native tier, where available) or `:auto` (`:native`
+where available, else `:ruby`). The typed-model engine choice does not change
+the `Formula` a valid expression produces. The native engine is currently
+slower than the Ruby engine for AsciiMath (an issue #884 measurement on
+arm64-darwin found about 43 ms/expression against 5.2 ms/expression), so the
+default stays `:ruby`; the option exists so callers can measure and tune
+their own workload. The tree-level `Plurimath::Asciimath::Parse` path uses
+the same configured engine and decimal marker.
+
+[source,ruby]
+----
+Plurimath.configure do |config|
+  config.asciimath_engine = :ruby
+end
+----
 
 == Whitespace and numbers
 

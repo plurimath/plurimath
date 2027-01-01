@@ -29,6 +29,12 @@ module Plurimath
       when :unknown_number_format
         "unknown number format #{@value.inspect} for authority " \
         "#{@option.inspect}; known formats: #{@supported.inspect}"
+      when :unsupported_asciimath_engine
+        "unsupported AsciiMath engine #{@value.inspect}; " \
+        "expected one of #{@supported.inspect}"
+      when :invalid_asciimath_cache_size
+        "invalid AsciiMath parse cache size #{@value.inspect}; " \
+        "expected a non-negative Integer (0 disables the cache)"
       else
         "invalid Plurimath configuration"
       end

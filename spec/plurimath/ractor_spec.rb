@@ -317,6 +317,27 @@ RSpec.describe "Ractor safety" do # rubocop:disable RSpec/DescribeClass
     expect(Plurimath::Deprecation.notices).to be_empty
   end
 
+  it "keeps the AsciiMath parse cache on the worker Context" do
+    Plurimath::Math.parse("x^2 + sqrt(y)", :asciimath)
+    main_cache = Plurimath::Context.current.runtime.derived(
+      Plurimath::Asciimath::ParseCache,
+    ) { Plurimath::Asciimath::ParseCache.new }
+    before_size = main_cache.size
+
+    actual = ractor_value(Ractor.new do
+      first = Plurimath::Math.parse("x^2 + sqrt(y)", :asciimath)
+      second = Plurimath::Math.parse("x^2 + sqrt(y)", :asciimath)
+      cache = Plurimath::Context.current.runtime.derived(
+        Plurimath::Asciimath::ParseCache,
+      ) { Plurimath::Asciimath::ParseCache.new }
+      [first.to_mathml, second.to_mathml, cache.size]
+    end, :asciimath_parse_cache)
+
+    expect(actual[0]).to eq(actual[1])
+    expect(actual[2]).to eq(1)
+    expect(main_cache.size).to eq(before_size)
+  end
+
   it "publishes the deprecation behavior to worker Ractors" do
     previous = Plurimath::Deprecation.behavior
     Plurimath::Deprecation.behavior = :raise
