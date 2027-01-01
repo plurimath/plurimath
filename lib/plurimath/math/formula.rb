@@ -44,6 +44,13 @@ module Plurimath
         "xmlns:wpi": "http://schemas.microsoft.com/office/word/2010/wordprocessingInk",
         "xmlns:wps": "http://schemas.microsoft.com/office/word/2010/wordprocessingShape",
       }.freeze
+      # A standalone m:oMath declares the prefixes its own subtree uses: the
+      # Math namespace and the WordprocessingML namespace of the w:rPr run
+      # properties a m:ctrlPr carries.
+      OMML_FRAGMENT_NAMESPACES = {
+        "xmlns:m": OMML_NAMESPACES.fetch(:"xmlns:m"),
+        "xmlns:w": OMML_NAMESPACES.fetch(:"xmlns:w"),
+      }.freeze
 
       def initialize(
         value = [],
@@ -74,6 +81,19 @@ module Plurimath
 
       def to_openmath(version: 2)
         Plurimath::Openmath::Writer.new.serialize(self, version: version)
+      end
+
+      # Writes the Formula as Lean 4 source: a Statement node (or a list of
+      # them) becomes a declaration with `by sorry` proofs unless
+      # proof: :preserve; any other tree becomes a Lean expression.
+      def to_lean(**options)
+        Plurimath::Lean::Writer.new.serialize(self, **options)
+      end
+
+      # Writes the Formula as Metamath tokens, or a Metamath Theorem node
+      # as a self-contained $c/$v/$f/$e/$d/$p database snippet.
+      def to_metamath(**options)
+        Plurimath::Metamath::Writer.new.serialize(self, **options)
       end
 
       def to_content_mathml(version: 2)
@@ -288,29 +308,73 @@ module Plurimath
         end
       end
 
+      # Accessibility handoff (plurimath#838). See Plurimath::Accessibility
+      # and docs/accessibility.adoc.
+      #
+      # Presentation MathML for assistive technology with MathML 4 `intent`
+      # annotations where derivable (intent: true by default). Other keyword
+      # options are forwarded to #to_mathml.
+      def to_accessible_mathml(intent: true, **options)
+        Plurimath::Accessibility.mathml(self, intent: intent, **options)
+      end
+
+      # Deterministic ClearSpeak-style speech text from the local generator,
+      # or from the optional MathCAT external engine (engine: :mathcat /
+      # :auto). See Plurimath::Accessibility.speech.
+      def to_speech(**options)
+        Plurimath::Accessibility.speech(self, **options)
+      end
+
+      # Deterministic Nemeth/UEB-style braille from the local generator, or
+      # from the optional MathCAT external engine. See
+      # Plurimath::Accessibility.braille.
+      def to_braille(**options)
+        Plurimath::Accessibility.braille(self, **options)
+      end
+
       def to_omml(display_style: displaystyle, split_on_linebreak: false,
 formatter: nil, unitsml: {}, profile: nil, context: {}, authority: nil, format: nil)
         source = presentation_source(profile, context)
         wrap_render_error(:omml) do
           objects = split_on_linebreak ? source.new_line_support : [source]
-          options = { formatter: formatter, unitsml: unitsml,
-                      presentation_profile: profile && PresentationProfile.resolve(profile),
-                      authority: authority, format: format }.compact
+          options = omml_options(formatter: formatter, unitsml: unitsml,
+                                 profile: profile, authority: authority,
+                                 format: format)
           options[:formula] ||= source
           para_element = XmlHelper.xml_element("oMathPara",
                                             attributes: OMML_NAMESPACES, namespace: "m")
           objects.each.with_index(1) do |object, index|
-            para_element << XmlHelper.update_nodes(
-              XmlHelper.xml_element("oMath", namespace: "m"),
-              object.omml_content(boolean_display_style(display_style),
-                                  options: options),
+            para_element << omml_math_element(
+              object, boolean_display_style(display_style), options
             )
             next if objects.length == index
 
             para_element << omml_br_tag
           end
           options[:presentation_profile]&.render_tokens(para_element, :omml)
-          dump_nodes(para_element, indent: 2)
+          dump_nodes(para_element, indent: 2, mixed_content: false)
+        end
+      end
+
+      # The equation Word stores directly in a paragraph: one `m:oMath` that
+      # declares the namespaces its subtree uses on its own root. Unlike
+      # `to_omml`, which returns an `m:oMathPara` (a display equation), the
+      # fragment is namespace-well-formed on its own and is the inline
+      # equation shape of a `w:p`.
+      def to_omml_fragment(display_style: displaystyle,
+formatter: nil, unitsml: {}, profile: nil, context: {}, authority: nil, format: nil)
+        source = presentation_source(profile, context)
+        wrap_render_error(:omml) do
+          options = omml_options(formatter: formatter, unitsml: unitsml,
+                                 profile: profile, authority: authority,
+                                 format: format)
+          options[:formula] ||= source
+          math = omml_math_element(
+            source, boolean_display_style(display_style), options,
+            attributes: OMML_FRAGMENT_NAMESPACES
+          )
+          options[:presentation_profile]&.render_tokens(math, :omml)
+          dump_nodes(math, indent: 2, mixed_content: false)
         end
       end
 
@@ -580,6 +644,25 @@ options:)
       def omml_br_tag
         r_tag = xml_element("r", namespace: "m")
         r_tag << xml_element("br")
+      end
+
+      def omml_options(formatter:, unitsml:, profile:, authority:, format:)
+        { formatter: formatter, unitsml: unitsml,
+          presentation_profile: profile && PresentationProfile.resolve(profile),
+          authority: authority, format: format }.compact
+      end
+
+      def omml_math_element(source, display_style, options, attributes: nil)
+        math = if attributes
+                 XmlHelper.xml_element("oMath",
+                                       attributes: attributes,
+                                       namespace: "m")
+               else
+                 XmlHelper.xml_element("oMath", namespace: "m")
+               end
+        XmlHelper.update_nodes(math,
+                               source.omml_content(display_style,
+                                                   options: options))
       end
 
       # `container` is the element holding the formula's nodes: the `mstyle`

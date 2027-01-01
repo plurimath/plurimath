@@ -1,0 +1,405 @@
+= Accessibility pipeline
+
+`Plurimath::Accessibility` (plurimath#838) is the handoff layer for
+assistive technology: it produces Presentation MathML with MathML 4
+`intent` annotations where the shared model derives them, and it converts
+the shared model to speech and braille text through a deterministic local
+generator or an optional MathCAT-compatible external engine. Nothing in
+this layer adds a gem dependency, and no external engine is loaded into the
+Ruby process.
+
+The `intent` annotations themselves are produced by the existing intent
+stage (plurimath#493, see
+link:../intent_supported_classes.adoc[intent supported classes]); the
+round-trip of arbitrary `intent` values through the model is specified separately
+(plurimath#853). This page specifies the accessibility API, the generated
+MathML contract, the local speech/braille vocabularies and their limits,
+the external engine adapter, and the WCAG 2.2 AA checklist that host pages
+must satisfy around this output.
+
+== Public API
+
+All three entry points accept either a `Plurimath::Math::Formula` (or any
+single `Plurimath::Math::Core` node), or a `String` together with its
+notation type, exactly as `Plurimath::Math.parse` takes it.
+
+[source,ruby]
+----
+formula = Plurimath::Math.parse("x^2 + 1/2", :asciimath)
+
+# Presentation MathML for assistive technology (intent: true by default)
+Plurimath.to_accessible_mathml("x^2 + 1/2", :asciimath)
+Plurimath.to_accessible_mathml("\\frac{a}{b}", :latex)
+formula.to_accessible_mathml
+
+# Deterministic local speech (ClearSpeak style)
+Plurimath.to_speech("x^2 + 1/2", :asciimath)
+# => "x Superscript 2 plus StartFraction 1 Over 2 EndFraction"
+formula.to_speech
+
+# Deterministic local braille (Nemeth-style subset by default, or :ueb)
+Plurimath.to_braille("x+1", :asciimath)
+# => "⠭ ⠐⠖ ⠼⠁"
+Plurimath.to_braille("a/b", :asciimath, code: :ueb)
+# => "⠁ ⠸⠌ ⠃"
+formula.to_braille(code: :nemeth)
+----
+
+The module behind these methods is also usable directly:
+
+[source,ruby]
+----
+Plurimath::Accessibility.mathml(formula, intent: true)
+Plurimath::Accessibility.speech(formula, engine: :local, style: :clearspeak)
+Plurimath::Accessibility.braille(formula, engine: :local, code: :nemeth)
+Plurimath::Accessibility.engines            # => [:local, :mathcat, :auto]
+Plurimath::Accessibility.available_engines  # e.g. [:local] or [:local, :mathcat]
+Plurimath::Accessibility.engine_available?(:mathcat)
+Plurimath::Accessibility.engine_available?(:mathcat, command: "/path/to/mathcat")
+----
+
+`.to_accessible_mathml` accepts the same keyword options as
+`Formula#to_mathml` (`profile:`, `context:`, `formatter:`, `unitsml:`,
+`display_style:`, `split_on_linebreak:`, `unary_function_spacing:`,
+`legacy_mstyle:` and so on) and adds `intent:` (default `true`; pass
+`intent: false` to omit intent annotations).
+
+=== Engine modes
+
+|===
+| `engine:` | Behaviour
+| `:local` (default) | Deterministic local generator (`LocalSpeech`, `LocalBraille`). No subprocess, no optional dependency.
+| `:mathcat` | Runs the external MathCAT-compatible command. Raises `Plurimath::Errors::AccessibilityEngineUnavailable` when it is absent, and `Plurimath::Errors::AccessibilityEngineFailed` when it fails.
+| `:auto` | Uses MathCAT when its executable is found; otherwise falls back to the local generator. Output therefore depends on the host environment.
+|===
+
+A `Plurimath::Accessibility::MathcatEngine` instance may also be passed as
+`engine:` to use a configured adapter directly.
+
+`style:` selects the speech style. The local generator implements
+`:clearspeak` only; `:mathcat` and `:auto` pass the style name through to
+the external command (`:clearspeak` is sent as `ClearSpeak`). `code:`
+selects the braille code: the local generator accepts `:nemeth` (default)
+and `:ueb`; else `Plurimath::Errors::UnsupportedAccessibilityOption` is
+raised.
+
+== Generated MathML contract
+
+`to_accessible_mathml` returns a Presentation MathML 4 document produced by
+the existing MathML writer with `intent: true`:
+
+* the root is `<math xmlns="http://www.w3.org/1998/Math/MathML">` with
+  `display="block"` and, unless `legacy_mstyle: true`, `displaystyle`;
+* the elements are presentation MathML (`mi`, `mn`, `mo`, `mtext`, `mfrac`,
+  `msqrt`, `mroot`, `msub`, `msup`, `msubsup`, `munder`, `mover`,
+  `munderover`, `mrow`, `mtable`, `mtr`, `mtd`, `semantics`, …); the writer
+  never emits images or SVG. Foreign markup appears only when the input
+  MathML itself carried it;
+* `intent` attributes are added where the intent stage derives them (for
+  example `:function` on `sin(x)`, `:sum($l,n,$naryand)` on a summation,
+  `:matrix(2,2)` on a matrix, and the uncertainty markers of plurimath#493).
+  Constructs the intent stage does not annotate are emitted without
+  `intent`;
+* `arg` attributes accompany intent expressions where the writer emits
+  them (for example `arg="l"`, `arg="naryand"`, `arg="f"`).
+
+The document is valid, well-formed XML; the spec suite parses it with Moxml
+(`spec/plurimath/accessibility_spec.rb`) and asserts the root namespace,
+structure and derived `intent` attributes. The external engine adapter sends
+this same intent-annotated MathML to MathCAT, so future intent round-trip
+work (plurimath#853) flows into speech and braille without changing the
+accessibility API.
+
+[NOTE]
+====
+`intent` derivation is not a Content MathML conversion. An expression whose
+intent the model does not derive is still valid Presentation MathML; the
+speech and braille generators read the model directly rather than inferring
+meaning from missing intent.
+====
+
+== Local speech generator
+
+`LocalSpeech` walks the shared `Plurimath::Math` model and renders
+ClearSpeak-style English text. It is deterministic: the same model always
+produces the same string, with no locale or environment input.
+
+|===
+| Construct | Output shape | Example
+| Number | digits; `.` is spoken as `point` | `2.5` -> `2 point 5`
+| Identifier | the identifier; Greek letters by name; known function words expanded | `x` -> `x`, `alpha` -> `alpha`, `sin` -> `sine`
+| Operators | spoken operator words | `+` -> `plus`, `<=` -> `less than or equal to`, `!=` -> `not equal to`
+| Fraction | `StartFraction <num> Over <den> EndFraction` | `a/b` -> `StartFraction a Over b EndFraction`
+| Square root | `StartRoot <radicand> EndRoot` | `sqrt(x)` -> `StartRoot x EndRoot`
+| Nth root | `RootIndex <index> StartRoot <radicand> EndRoot` | `root(3)(x)` -> `RootIndex 3 StartRoot x EndRoot`
+| Superscript | `<base> Superscript <exp>` | `x^2` -> `x Superscript 2`
+| Subscript | `<base> Subscript <sub>` | `x_1` -> `x Subscript 1`
+| Sub- and superscript | `<base> Subscript <sub> Superscript <sup>` | `x_1^2` -> `x Subscript 1 Superscript 2`
+| Fences | spoken open/close words around the content | `(a+b)` -> `left parenthesis a plus b right parenthesis`
+| Function | `<name> of <argument>`; a fenced argument is unwrapped | `sin(x)` -> `sine of x`; `abs(x)` -> `absolute value of x`
+| N-ary | `<kind> [from <lower>] [to <upper>] [of <operand>]` | `sum_(i=1)^n i` -> `sum from i equals 1 to n of i`
+| Limit | `limit as <subscript> approaches <value> [Superscript <sup>]` | `lim_(x->0) f(x)` -> `limit as x approaches 0 f left parenthesis x right parenthesis`
+| Matrix | `[<open fence>] StartMatrix <rows> by <cols> Row <i>: <cells> … EndMatrix [<close fence>]` | `[[1,2],[3,4]]` -> `left square bracket StartMatrix 2 by 2 Row 1: 1, 2 Row 2: 3, 4 EndMatrix right square bracket`
+| Text | the text content | `"hello world"` -> `hello world`
+| Line break | `NewLine` | |
+| Uncertainty | `value plus or minus magnitude[, coverage factor …][, coverage probability …]`, or `value with coverage interval from lower to upper …`, optionally followed by the unit | `ustd(1.230, 0.004)` data -> `1 point 230 plus or minus 0 point 004`
+| Other nodes | the node's AsciiMath linear form (UnicodeMath if AsciiMath is unavailable), never silently dropped | |
+|===
+
+Text nodes render their content; `\left`/`\right` delimiters render the
+corresponding spoken delimiter (`left parenthesis`, `right parenthesis`,
+and so on). Formatting wrappers that carry no mathematical meaning
+(`\color`, `\mathbf`, `\textcolor`, `\operatorname` wrappers, intent or
+semantics annotations) render their visible content only.
+
+=== Limits
+
+* English only; there is no locale or translation table.
+* ClearSpeak wording is the fixed vocabulary above, not the full ClearSpeak
+  rule set or any of its rule variants (no `ClearSpeak.Prefix`/
+  `ClearSpeak.ImpliedTimes`-style modes, no `squared`/`cubed` shorthand,
+  no SSML or prosody).
+* Nested fractions, roots and scripts are not parenthesized beyond the
+  `Start…`/`End…` markers; the flat reading is the model order.
+* Greek letters and function names are spelled by the tables in
+  `Plurimath::Accessibility::Vocabulary`.
+* Nodes outside the supported set (for example units, custom MathML
+  elements, or unusual layout primitives) fall back to their linear
+  AsciiMath form within the sentence.
+* This generator is not a certified implementation of ClearSpeak or any
+  other speech standard. For production speech quality, run MathCAT with
+  `engine: :mathcat` and treat the local generator as the offline fallback.
+
+== Local braille generator
+
+`LocalBraille` emits Unicode Braille Patterns (U+2800–U+28FF) as a linear
+subset: Grade 1 (uncontracted) letters and digits, dot-5 prefixed operator
+signs, and construct indicators modeled on Nemeth and UEB conventions.
+Tokens are separated by ASCII spaces for readability.
+
+Letters use standard Grade 1 cells (`a` = ⠁ … `z` = ⠵), with `⠠` (dot 6)
+before a capital. A digit run starts with the number sign `⠼` (dots 3456)
+followed by `a`–`j` cells (`1` = ⠁ … `9` = ⠊, `0` = ⠚); a decimal point is
+`⠨` (dots 46) and does not restart the number sign.
+
+|===
+| Element | Cell(s) | Dots
+| Capital indicator | ⠠ | 6
+| Number sign | ⠼ | 3456
+| Decimal point | ⠨ | 46
+| Superscript indicator | ⠘ | 45
+| Subscript indicator | ⠰ | 56
+| Baseline indicator | ⠐ | 5
+| Fraction line (`:nemeth`) | ⠌ | 34
+| Fraction separator (`:ueb`) | ⠸⠌ | 456, 34
+| Radical | ⠜ | 345
+| Radical termination | ⠻ | 12456
+| Plus | ⠐⠖ | 5, 235
+| Minus | ⠐⠤ | 5, 36
+| Times | ⠐⠦ | 5, 236
+| Dot operator | ⠐⠲ | 5, 256
+| Divided by | ⠐⠌ | 5, 34
+| Equals | ⠐⠶ | 5, 2356
+| Less than | ⠈⠣ | 4, 126
+| Greater than | ⠘⠜ | 45, 345
+| Plus or minus | ⠐⠖⠐⠤ | |
+| Left/right parenthesis | ⠷ / ⠾ | 12356 / 23456
+| Left/right square bracket | ⠪ / ⠻ | 246 / 12456
+| Cell separator (comma) | ⠂ | 2
+|===
+
+Scripts put the script cell before the script and the baseline indicator
+after it: `x^2` -> `⠭ ⠘ ⠼⠃ ⠐`; `x_1^2` ->
+`⠭ ⠰ ⠼⠁ ⠐ ⠘ ⠼⠃ ⠐`. A fraction joins numerator and denominator with the
+fraction line (`:nemeth`) or the UEB slash (`:ueb`): `a/b` is `⠁ ⠌ ⠃` or
+`⠁ ⠸⠌ ⠃`. Roots are `⠜ radicand ⠻` with the index first for an nth root
+(`⠼⠉ ⠜ ⠭ ⠻`). Fences wrap the body in the parenthesis or bracket cells.
+Function names, n-ary operator names, matrix boundaries (`start matrix`,
+`by`, `row`, `end matrix`) and uncertainty wording are spelled in Grade 1
+letters and cells, e.g. `sin(x)` -> `⠎⠊⠝⠑ ⠭`. Matrix rows use `⠂` between
+cells. Any token without a cell in the table is spelled as its spoken word
+in Grade 1 cells (so `≤` becomes the cells for `less than or equal to`,
+and `α` becomes `alpha`).
+
+=== Limits
+
+* This is a documented linear subset, not a certified Nemeth or UEB
+  technical translation. It has no contractions (Grade 2), no Nemeth/UEB
+  grade-transition or numeric-mode indicators beyond the number sign
+  above, and no spatial layout (fractions, roots and matrices are linear).
+* Braille mathematics rules for complex material (nested fractions,
+  radicals with complex indices, matrices, symbols outside the table) are
+  not implemented; unmapped symbols and non-core nodes are spelled out or
+  fall back to the linear AsciiMath form in braille letters.
+* Greek letters are spelled by name rather than a Greek-letter indicator.
+* For certified Nemeth or UEB braille use `engine: :mathcat` with MathCAT
+  (or another compatible engine); the local generator is the offline
+  fallback.
+
+== External MathCAT adapter
+
+No speech/braille engine is a gem dependency. `MathcatEngine` runs a
+MathCAT-compatible command-line executable as a subprocess, piping the
+intent-annotated Presentation MathML on standard input and reading the
+result from standard output:
+
+----
+mathcat --speech ClearSpeak --mathml -
+mathcat --braille nemeth --mathml -
+----
+
+The executable is selected by, in order: `command:` on the call or on
+`MathcatEngine`, the `PLURIMATH_MATHCAT` environment variable, then
+`mathcat` on `PATH`. `available_engines` and `engine_available?` probe the
+same resolution without running the program. A command that exits non-zero
+or prints nothing raises `Plurimath::Errors::AccessibilityEngineFailed`
+(with `engine`, `status`, `stderr`/`reason` attributes); a missing command
+raises `Plurimath::Errors::AccessibilityEngineUnavailable` (with `engine`
+and `executable` attributes).
+
+If your MathCAT build uses a different command-line surface, pass
+`command:` naming a wrapper script that follows the contract above, or
+pass `speech_argv:` / `braille_argv:` callables that receive the style
+(`ClearSpeak`, …) or braille code (`nemeth`, `ueb`, …) and return the full
+argv array:
+
+[source,ruby]
+----
+engine = Plurimath::Accessibility::MathcatEngine.new(
+  command: "/opt/mathcat/bin/mathcat",
+  speech_argv: ->(style) { ["/opt/mathcat/bin/mathcat", "-s", style] },
+)
+Plurimath::Accessibility.speech("x^2", :asciimath, engine: engine)
+----
+
+No engine is bundled or downloaded, and `require "plurimath"` never starts
+a subprocess. The adapter contract is stable for future intent work
+(plurimath#853): the MathML handed to the engine is always the
+intent-annotated Presentation MathML produced by
+`Accessibility.mathml`.
+
+== WCAG 2.2 AA checklist for MathML/HTML output
+
+Plurimath produces math markup — a MathML document (`to_accessible_mathml`)
+or an HTML fragment (`to_html`). WCAG conformance belongs to the complete
+page the host publishes, not to a fragment in isolation. The checklist
+below separates what the generated output provides from what the host page
+must provide. This checklist is a guidance document, not a conformance
+claim; see <<qualification>> for what has and has not been verified.
+
+=== Language (WCAG 3.1.1, 3.1.2)
+
+* [ ] The host page declares its language, e.g. `<html lang="en">`, and
+  sets `lang` on any embedded MathML/HTML fragment whose language differs
+  from the page. Plurimath's MathML output carries no `lang` attribute and
+  inherits the host's document language.
+* [ ] The host sets the `lang` attribute on the page that contains speech
+  text, braille text and any `<button>`/control that triggers them, so
+  assistive technology pronounces the text with the right language.
+* [ ] Text alternatives and `mtext` prose are in the page language;
+  `\text{...}` content is emitted verbatim and is not translated by
+  Plurimath.
+* [ ] Local speech is English only (`LocalSpeech`); for other languages,
+  supply an external engine (`engine: :mathcat`) or localized surrounding
+  page text and mark the speech text language accordingly.
+
+=== MathML usage (WCAG 1.1.1, 1.3.1, 1.3.2, 1.3.3)
+
+* [ ] Use `to_accessible_mathml` (native Presentation MathML, ideally with
+  `intent: true`) as the primary representation of a formula. Do not
+  replace it with a bitmap or SVG image alone, and do not mark it
+  `aria-hidden="true"`.
+* [ ] Keep the MathML structure intact: do not flatten it into plain text
+  unless a plain-text alternative is required (for example a copy/paste
+  plain-text fallback), and never expose only `to_html` as the math
+  representation.
+* [ ] The reading order of the MathML document is meaningful without
+  relying on visual layout (tables use `mtable`/`mtr`/`mtd`; multi-part
+  expressions keep their sequence).
+* [ ] Do not rely on `intent` alone: constructs without a derived `intent`
+  are still valid MathML that screen readers read presentationally.
+  Where intent is required for a specific expression, verify it in the
+  output (link:../intent_supported_classes.adoc[intent supported classes],
+  plurimath#853).
+* [ ] Color and font-style markup (`\color`, `\mathbf`, `mathcolor`) must
+  not be the only carrier of meaning (WCAG 1.4.1); restate any semantic
+  distinction in text or intent.
+
+=== No reliance on images (WCAG 1.1.1, 1.4.5)
+
+* [ ] Do not render a formula as an image and rely on `alt` text for
+  meaning; embed MathML instead. If a host must use an image (for example a
+  legacy viewer), provide the formula text in the image's text alternative
+  or an adjacent `<details>`/description, and keep the MathML available.
+* [ ] If the host embeds an SVG produced by the optional image renderer,
+  the SVG must not be the only representation: pair it with MathML or a
+  text alternative and mark decorative copies appropriately.
+* [ ] `to_html` is a linear display fragment (for example for
+  human-readable fallbacks); it is not a substitute for MathML or speech
+  output for assistive technology.
+
+=== Keyboard and assistive-technology notes (WCAG 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.4.11)
+
+* [ ] Static MathML requires no keyboard interaction to read; ensure the
+  MathML/HTML output itself does not trap keyboard focus or capture key
+  events.
+* [ ] If the host adds interactive math navigation (tree navigation,
+  collapsible subexpressions, zoom, speech/braille toggles), every control
+  must be keyboard operable (Tab/Shift+Tab, arrow keys, Enter/Space,
+  Escape), have a visible focus indicator, and must not trap focus.
+* [ ] Reflow and zoom (WCAG 1.4.4, 1.4.10, 1.4.12): MathML with complex
+  fractions or matrices may scroll horizontally on narrow viewports; put it
+  in a scrollable container that remains reachable by keyboard, and do not
+  disable user zoom.
+* [ ] Contrast (WCAG 1.4.3, 1.4.11): use the page's text color for MathML
+  and interactive controls; MathML Core inherits `currentColor`.
+* [ ] Announce dynamic speech/braille updates (if the host toggles them)
+  through a live region or an explicit user action; do not rely on focus
+  movement alone (WCAG 4.1.3).
+* [ ] Provide a text equivalent for the formula in the page where the
+  page's purpose requires it (for example an exercise statement or a
+  description of a diagram), not only the raw speech string.
+
+=== WCAG 2.2 AA additions (WCAG 2.4.11, 2.5.8, 3.2.6, 3.3.7, 3.3.8)
+
+* [ ] Focus not obscured: sticky headers or overlays must not cover focused
+  math controls or links adjacent to formulas.
+* [ ] Target size: keyboard/pointer controls for speech, braille and math
+  navigation meet the 24×24 CSS px minimum (or the documented spacing
+  exception).
+* [ ] Help and authentication, if the page provides them, are consistent
+  and accessible; these are host-page concerns, not generated by Plurimath.
+
+== Conformance vectors and verification
+
+The spec suite provides deterministic vectors for the API contract,
+MathML validity, speech and braille output:
+
+* `spec/plurimath/accessibility_spec.rb` — public API (module-level and
+  `Formula` methods), MathML well-formedness (Moxml parse), namespace and
+  `intent` assertions, input across notations, exact speech/braille
+  vectors for the core constructs, determinism, engine fallback and
+  structured errors, option validation.
+* `spec/plurimath/accessibility/mathcat_engine_spec.rb` — executable
+  resolution, the external command contract (args, stdin MathML, stdout),
+  failure and empty-output errors, and a real subprocess round trip using a
+  Ruby command.
+
+[[qualification]]
+== Qualification
+
+Verified programmatically: MathML output parses as well-formed XML with
+Moxml; the root element, namespace, presentation elements and derived
+`intent` attributes match the contract above; the local speech and braille
+generators produce non-empty, deterministic output for the core vectors;
+the external adapter passes the intent-annotated MathML to a subprocess and
+surfaces structured errors.
+
+Not verified in this repository: speech or braille rendering in specific
+screen readers (NVDA, JAWS, VoiceOver, TalkBack, Orca), browser-native
+MathML rendering quality, MathCAT's own speech/braille quality for a given
+build, and the host page's WCAG conformance. Applications should qualify
+those in their own environments; the presentation-profile page records the
+same position for browser/Word appearance
+(link:presentation-profile.adoc#qualification[presentation profile,
+Qualification]).

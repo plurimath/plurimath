@@ -1,0 +1,92 @@
+schema: plurimath-omml/word-roundtrip/1
+description: >-
+  Equations the Word package harness (Plurimath::Omml::WordHarness) packs
+  into a minimal .docx and reads back. Each case names its input notation,
+  the OMML constructs it exercises, and, where the read-back is known,
+  whether reading the extracted equation gives the formula the input parsed
+  to (roundtrip: lossless) or a text-valued model with identifiers read as
+  runs (roundtrip: lossy) - the loss every OMML round trip has. Cases with
+  inline: true are written with Formula#to_omml_fragment (a bare m:oMath);
+  the rest are display equations written with Formula#to_omml.
+cases:
+  - id: superscript
+    input: "x^2"
+    format: asciimath
+    constructs: [sSup]
+  - id: fraction
+    input: "(a + b)/(c + d)"
+    format: asciimath
+    constructs: [f]
+  - id: roots
+    input: "sqrt(x^2 + y^2)"
+    format: asciimath
+    constructs: [rad]
+  - id: nary-sum
+    input: "sum_(i=1)^n i^2"
+    format: asciimath
+    constructs: [nary]
+  - id: function
+    input: "sin x"
+    format: asciimath
+    constructs: [func]
+  - id: limit
+    input: "lim_(x->0) sin(x)/x"
+    format: asciimath
+    constructs: [limLow, limUpp, func, f]
+  - id: overset
+    input: '\overset{a}{b}'
+    format: latex
+    constructs: [limUpp]
+  - id: underset
+    input: '\underset{a}{b}'
+    format: latex
+    constructs: [limLow]
+  - id: equation-array
+    input: '\begin{pmatrix} a \\ b + c \end{pmatrix}'
+    format: latex
+    constructs: [d, eqArr]
+  - id: matrix
+    input: "[[a, b], [c, d]]"
+    format: asciimath
+    constructs: [m]
+  - id: phantom-number
+    input: '<math xmlns="http://www.w3.org/1998/Math/MathML"><mphantom><mn>2</mn></mphantom></math>'
+    format: mathml
+    constructs: [phant]
+    roundtrip: lossless
+  - id: phantom-content
+    input: '<math xmlns="http://www.w3.org/1998/Math/MathML"><mphantom><mi>x</mi></mphantom></math>'
+    format: mathml
+    constructs: [phant]
+  - id: border-box
+    input: '<math xmlns="http://www.w3.org/1998/Math/MathML"><menclose notation="box"><mi>x</mi></menclose></math>'
+    format: mathml
+    constructs: [borderBox]
+  - id: styled-run
+    input: '\mathbf{x} + \mathbb{R}'
+    format: latex
+    constructs: [rPr]
+  - id: delimiter
+    input: "(a + b) [c + d]"
+    format: asciimath
+    constructs: [d]
+  - id: uncertainty
+    input: '"ustd(1.230, 0.004)"'
+    format: asciimath
+    constructs: [box, phant]
+    roundtrip: lossless
+  - id: inline-quadratic
+    input: "x = (-b +- sqrt(b^2 - 4ac))/(2a)"
+    format: asciimath
+    inline: true
+    constructs: [m, f, sSup, rad]
+  - id: inline-function
+    input: "sin(x)^2 + cos(y)"
+    format: asciimath
+    inline: true
+    constructs: [func, sSup]
+  - id: inline-matrix
+    input: "[[1, 2], [3, 4]]"
+    format: asciimath
+    inline: true
+    constructs: [m]

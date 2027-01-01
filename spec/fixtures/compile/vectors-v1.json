@@ -999,7 +999,7 @@
           "category": null
         }
       },
-      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":null,\"char_offset\":null,\"code\":\"unsupported_output_notation\",\"message\":\"notation pma has no writer; writable notations: omml, html, latex, mathml, unitsml, unicode, asciimath, openmath, content_mathml, typst\"},\"notation\":\"pma\",\"ok\":false,\"operation\":\"compile\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}",
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":null,\"char_offset\":null,\"code\":\"unsupported_output_notation\",\"message\":\"notation pma has no writer; writable notations: omml, html, latex, mathml, unitsml, unicode, asciimath, openmath, content_mathml, lean, typst\"},\"notation\":\"pma\",\"ok\":false,\"operation\":\"compile\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}",
       "schema_valid_request": false
     },
     {
@@ -1023,7 +1023,7 @@
           "category": null
         }
       },
-      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":null,\"char_offset\":null,\"code\":\"invalid_notation\",\"message\":\"unknown notation \\\"nope\\\"; valid notations: omml, html, latex, mathml, unitsml, unicode, asciimath, pma, openmath, content_mathml, typst\"},\"notation\":null,\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}",
+      "expected_wire": "{\"error\":{\"byte_offset\":null,\"category\":null,\"cause\":null,\"char_offset\":null,\"code\":\"invalid_notation\",\"message\":\"unknown notation \\\"nope\\\"; valid notations: omml, html, latex, mathml, unitsml, unicode, asciimath, pma, openmath, content_mathml, lean, metamath, typst\"},\"notation\":null,\"ok\":false,\"operation\":\"validate\",\"output\":null,\"schema\":\"plurimath.compile/1\",\"stats\":null}",
       "schema_valid_request": false
     },
     {

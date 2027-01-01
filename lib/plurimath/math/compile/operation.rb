@@ -228,6 +228,8 @@ module Plurimath
           when :content_mathml
             formula.to_content_mathml(version: options.fetch(:version, 2))
           when :typst then formula.to_typst
+          when :lean then formula.to_lean
+          when :metamath then formula.to_metamath
           end
         end
 

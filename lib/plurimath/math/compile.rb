@@ -28,9 +28,11 @@ module Plurimath
       DEFAULT_MAX_DEPTH = 64
       DEFAULT_MAX_NODES = 4096
 
-      # Input notation names, in Math::VALID_TYPES order. pma is input-only.
+      # Input notation names, in Math::VALID_TYPES order. pma is input-only;
+      # metamath is a statement-level notation, so it is accepted as input but
+      # not offered as a general compile target.
       INPUT_NOTATIONS = VALID_TYPES.keys.map { |key| key.to_s.freeze }.freeze
-      OUTPUT_NOTATIONS = (VALID_TYPES.keys - INPUT_ONLY_TYPES)
+      OUTPUT_NOTATIONS = (VALID_TYPES.keys - INPUT_ONLY_TYPES - %i[metamath])
         .map { |key| key.to_s.freeze }.freeze
 
       # Stable diagnostic codes of the contract. invalid_request is raised

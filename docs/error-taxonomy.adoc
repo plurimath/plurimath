@@ -20,6 +20,10 @@ are part of the public surface.
 | `Plurimath::Errors::UnsupportedRenderFormat` | `Plurimath::Error` | Writer/format pair not supported |
 | `Plurimath::Errors::RenderingUnavailable` | `Plurimath::Error` | Optional rendering backend unavailable |
 | `Plurimath::Errors::RenderingFailed` | `Plurimath::Error` | Renderer failed to produce an image |
+| `Plurimath::Errors::AccessibilityEngineUnavailable` | `Plurimath::Error` | Optional external accessibility engine executable not found |
+| `Plurimath::Errors::AccessibilityEngineFailed` | `Plurimath::Error` | External accessibility engine failed or produced no output |
+| `Plurimath::Errors::UnsupportedAccessibilityEngine` | `Plurimath::Error` | Unknown accessibility engine name |
+| `Plurimath::Errors::UnsupportedAccessibilityOption` | `Plurimath::Error` | Unsupported speech style or braille code |
 | `Plurimath::Errors::UnsupportedSerialization` | `Plurimath::Error` | Node cannot be serialized in this form |
 
 == ParseError diagnostics
