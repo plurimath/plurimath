@@ -17,6 +17,8 @@ on:
       - "scripts/require_baseline.json"
       - "scripts/measure_optional_stages.rb"
       - "scripts/check_suite_budget.rb"
+      - "scripts/benchmark.rb"
+      - "scripts/benchmark_baseline.json"
       - ".github/workflows/performance.yml"
   workflow_dispatch:
 
@@ -91,5 +93,30 @@ jobs:
         if: always()
         with:
           name: performance-suite
+          path: tmp/performance/
+          retention-days: 90
+
+  notation-benchmark:
+    # Per-notation warm!, parse and render timings against the recorded
+    # baseline. Each measurement is a forked child of one cold require, so
+    # the job records the same figures as scripts/benchmark_baseline.json.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.1"
+          bundler-cache: true
+      - name: Check per-notation timings against the baseline
+        run: |
+          mkdir -p tmp/performance
+          bundle exec ruby scripts/benchmark.rb \
+            --baseline scripts/benchmark_baseline.json --check \
+            --output tmp/performance/benchmark.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-benchmark
           path: tmp/performance/
           retention-days: 90

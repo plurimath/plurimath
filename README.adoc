@@ -2820,6 +2820,12 @@ configuration, identity and extension-hook tests remain native. Missing cases,
 unsupported schemas and unknown recipe operations fail rather than silently
 skipping coverage.
 
+The generated link:docs/conformance-report.adoc[conformance and provenance
+report] records the pinned corpus counts, stage generations, reference catalog
+counts, byte-determinism checks, safe-parsing limits and the engine and
+release matrix. Regenerate it with
+`bundle exec ruby scripts/conformance_report.rb`; `--check` verifies it.
+
 == Copyright and license
 
 Copyright Ribose. BSD 2-clause license.

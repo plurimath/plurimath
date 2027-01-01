@@ -1,0 +1,193 @@
+{
+  "environment": {
+    "gems": {
+      "amath": "0.2.26",
+      "latexmath": "1.0.18",
+      "lutaml": "0.12.74",
+      "mml": "2.4.24",
+      "omml": "0.2.20",
+      "parsanol": "1.8.41.0",
+      "umath": "0.2.18"
+    },
+    "load_average": [
+      334.81,
+      301.39,
+      286.11
+    ],
+    "platform": "arm64-darwin23",
+    "plurimath_version": "0.12.47",
+    "processors": 10,
+    "ruby": "ruby 4.0.7 (2026-09-15 revision 229531a6cf) +PRISM [arm64-darwin23]"
+  },
+  "isolation": "fork",
+  "iterations": 3,
+  "measurements": {
+    "notations": {
+      "asciimath": {
+        "parse_ms": 5.73,
+        "parse_ms_max": 5.73,
+        "parse_ms_min": 5.73,
+        "render_ms": 0.27,
+        "render_ms_max": 0.27,
+        "render_ms_min": 0.27,
+        "warm_ms": 38743.78,
+        "warm_ms_max": 38743.78,
+        "warm_ms_min": 38743.78
+      },
+      "content_mathml": {
+        "parse_ms": 2.54,
+        "parse_ms_max": 2.54,
+        "parse_ms_min": 2.54,
+        "render_ms": 0.65,
+        "render_ms_max": 0.65,
+        "render_ms_min": 0.65,
+        "warm_ms": 32697.82,
+        "warm_ms_max": 32697.82,
+        "warm_ms_min": 32697.82
+      },
+      "html": {
+        "parse_ms": 2.85,
+        "parse_ms_max": 2.85,
+        "parse_ms_min": 2.85,
+        "render_ms": 1.08,
+        "render_ms_max": 1.08,
+        "render_ms_min": 1.08,
+        "warm_ms": 20073.58,
+        "warm_ms_max": 20073.58,
+        "warm_ms_min": 20073.58
+      },
+      "latex": {
+        "parse_ms": 29.54,
+        "parse_ms_max": 29.54,
+        "parse_ms_min": 29.54,
+        "render_ms": 0.32,
+        "render_ms_max": 0.32,
+        "render_ms_min": 0.32,
+        "warm_ms": 23907.14,
+        "warm_ms_max": 23907.14,
+        "warm_ms_min": 23907.14
+      },
+      "lean": {
+        "parse_ms": 0.11,
+        "parse_ms_max": 0.11,
+        "parse_ms_min": 0.11,
+        "render_ms": 0.87,
+        "render_ms_max": 0.87,
+        "render_ms_min": 0.87,
+        "warm_ms": 5675.7,
+        "warm_ms_max": 5675.7,
+        "warm_ms_min": 5675.7
+      },
+      "mathml": {
+        "parse_ms": 1.82,
+        "parse_ms_max": 1.82,
+        "parse_ms_min": 1.82,
+        "render_ms": 0.18,
+        "render_ms_max": 0.18,
+        "render_ms_min": 0.18,
+        "warm_ms": 129762.24,
+        "warm_ms_max": 129762.24,
+        "warm_ms_min": 129762.24
+      },
+      "metamath": {
+        "parse_ms": 0.3,
+        "parse_ms_max": 0.3,
+        "parse_ms_min": 0.3,
+        "render_ms": 0.43,
+        "render_ms_max": 0.43,
+        "render_ms_min": 0.43,
+        "warm_ms": 5018.81,
+        "warm_ms_max": 5018.81,
+        "warm_ms_min": 5018.81
+      },
+      "omml": {
+        "parse_ms": 1.81,
+        "parse_ms_max": 1.81,
+        "parse_ms_min": 1.81,
+        "render_ms": 0.18,
+        "render_ms_max": 0.18,
+        "render_ms_min": 0.18,
+        "warm_ms": 182751.56,
+        "warm_ms_max": 182751.56,
+        "warm_ms_min": 182751.56
+      },
+      "openmath": {
+        "parse_ms": 2.29,
+        "parse_ms_max": 2.29,
+        "parse_ms_min": 2.29,
+        "render_ms": 0.33,
+        "render_ms_max": 0.33,
+        "render_ms_min": 0.33,
+        "warm_ms": 12532.69,
+        "warm_ms_max": 12532.69,
+        "warm_ms_min": 12532.69
+      },
+      "pma": {
+        "parse_ms": 0.53,
+        "parse_ms_max": 0.53,
+        "parse_ms_min": 0.53,
+        "render_ms": 0.56,
+        "render_ms_max": 0.56,
+        "render_ms_min": 0.56,
+        "warm_ms": 14963.78,
+        "warm_ms_max": 14963.78,
+        "warm_ms_min": 14963.78
+      },
+      "typst": {
+        "parse_ms": 0.11,
+        "parse_ms_max": 0.11,
+        "parse_ms_min": 0.11,
+        "render_ms": 0.3,
+        "render_ms_max": 0.3,
+        "render_ms_min": 0.3,
+        "warm_ms": 5386.95,
+        "warm_ms_max": 5386.95,
+        "warm_ms_min": 5386.95
+      },
+      "unicode": {
+        "parse_ms": 483.96,
+        "parse_ms_max": 483.96,
+        "parse_ms_min": 483.96,
+        "render_ms": 1.61,
+        "render_ms_max": 1.61,
+        "render_ms_min": 1.61,
+        "warm_ms": 38300.68,
+        "warm_ms_max": 38300.68,
+        "warm_ms_min": 38300.68
+      },
+      "unitsml": {
+        "parse_ms": 5.48,
+        "parse_ms_max": 5.48,
+        "parse_ms_min": 5.48,
+        "render_ms": 840.86,
+        "render_ms_max": 840.86,
+        "render_ms_min": 840.86,
+        "warm_ms": 156771.58,
+        "warm_ms_max": 156771.58,
+        "warm_ms_min": 156771.58
+      }
+    }
+  },
+  "render": "to_mathml",
+  "samples": 1,
+  "schema": "plurimath-perf/benchmark/1",
+  "setup": {
+    "require_ms": 0.7
+  },
+  "source": {
+    "commit": "f6ddbd3b26f308a7d785901053dedb7fbe27707a",
+    "lib_dirty": true
+  },
+  "types": [
+    "asciimath",
+    "content_mathml",
+    "html",
+    "latex",
+    "mathml",
+    "omml",
+    "openmath",
+    "pma",
+    "unicode",
+    "unitsml"
+  ]
+}

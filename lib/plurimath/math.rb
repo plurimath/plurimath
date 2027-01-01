@@ -96,7 +96,9 @@ module Plurimath
       rescue ParseError
         # Re-raise ParseError from lower layers unchanged to preserve specialized error types
         raise
-      rescue StandardError => e
+      rescue SystemStackError, StandardError => e
+        # Nesting that exhausts the Ruby stack while a grammar or the typed
+        # model recurses is a resource refusal, not a crash.
         raise ParseError.from_error(text, type, e), cause: e
       end
     end

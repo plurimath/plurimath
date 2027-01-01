@@ -46,6 +46,12 @@ error has no position, such as the XML parser error behind MathML and OMML
 refusals. The original parser exception stays reachable through Ruby's
 `Exception#cause`.
 
+`Plurimath::Math.parse` also reports nesting that exhausts the Ruby stack
+while a grammar or the typed-model build recurses as a `ParseError` (with
+`nil` offsets and `nil` category, and the `SystemStackError` as its
+`cause`); callers do not receive a bare `SystemStackError`. The bounded
+limits are recorded in link:conformance-report.adoc[the conformance report].
+
 == TypeScript codes
 
 TypeScript errors extend `PlurimathError` and expose a stable `code`:
