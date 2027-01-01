@@ -22,12 +22,14 @@
         "pma",
         "openmath",
         "content_mathml",
+        "lean",
+        "metamath",
         "typst"
       ]
     },
     "outputNotation": {
       "type": "string",
-      "description": "Output notation name: VALID_TYPES minus the input-only pma.",
+      "description": "Output notation name: VALID_TYPES minus the input-only pma and the statement-level metamath.",
       "enum": [
         "omml",
         "html",
@@ -38,6 +40,7 @@
         "asciimath",
         "openmath",
         "content_mathml",
+        "lean",
         "typst"
       ]
     },
@@ -263,6 +266,8 @@
             "pma",
             "openmath",
             "content_mathml",
+            "lean",
+            "metamath",
             "typst"
           ]
         },
@@ -300,6 +305,8 @@
             "pma",
             "openmath",
             "content_mathml",
+            "lean",
+            "metamath",
             "typst",
             null
           ]

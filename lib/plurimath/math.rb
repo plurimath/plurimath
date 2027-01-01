@@ -61,7 +61,8 @@ module Plurimath
       lean: "theorem add_comm (a b : Nat) : a + b = b + a := by sorry",
       metamath: "$c wff |- $. $v ph ps $. $f wff ph $. $f wff ps $. " \
                 "$a wff ( ph -> ps ) $. $p ax1 |- ( ph -> ps ) $= ? $.",
-      typst: "x^2 + 1/2",    }.freeze
+      typst: "x^2 + 1/2",
+    }.freeze
     # Types Plurimath reads but has no writer for.
     INPUT_ONLY_TYPES = %i[pma].freeze
     SUPPORTED_PARSE_OPTIONS = %i[locale version].freeze
