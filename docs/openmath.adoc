@@ -116,3 +116,77 @@ equivalence convention: self-closing and expanded empty elements are equal.
 Element names, namespaces, attributes, text and child order remain checked,
 as do the Formula model, readback loss flags and typed refusals. Other targets
 retain their byte comparisons; recorded output bytes remain unchanged.
+
+== Semantic annotations (`<semantics>`)
+
+MathML `<semantics>` annotations are read, preserved and emitted:
+
+* Semantic annotations — encodings `application/openmath+xml`,
+  `MathML-Content`/`application/mathml-content+xml`, `application/x-tex`,
+  and the `mathmlkeys` `contentequiv` key (from `cd`/`name` or a
+  `definitionURL`) — keep their attributes (`encoding`, `definitionURL`,
+  `cd`, `name`, `src` and other wildcard attributes) and, for
+  `annotation-xml`, the inner structured XML instead of flattening it to
+  text on output. Other annotations (for example MathType-MTEF) keep the
+  existing text projection and emit no attributes, so existing corpus
+  output is unchanged. The projection to the Formula value remains the
+  annotation text (plurimath#807).
+* `Semantics#annotations` returns the structured view; `contentequiv?`
+  recognizes the `mathmlkeys` `contentequiv` key (from `cd`/`name` or a
+  `definitionURL` ending in `#contentequiv`); `openmath_annotation` and
+  `content_annotation` select the semantic annotations by encoding;
+  `openmath_annotation_object` and `content_annotation_object` parse them.
+* `formula.to_openmath` uses the `application/openmath+xml` annotation
+  first (a bare `<OMA>` inside the annotation is wrapped in `<OMOBJ>`),
+  then the `MathML-Content` annotation (through the openmath gem's
+  Content MathML reader), and otherwise writes the presentation child.
+  `formula.to_content_mathml` follows the same semantic path and emits
+  the strict form. Both raise `Plurimath::Openmath::UnsupportedError` on a
+  malformed annotation.
+* `formula.to_mathml(semantics: true)` wraps the presentation MathML in
+  `<semantics>` with an `application/openmath+xml` annotation-xml and a
+  `<annotation-xml cd="mathmlkeys" name="contentequiv"
+  encoding="MathML-Content">` carrying the strict Content MathML, each
+  emitted only when the model converts to that form. The default
+  (`semantics: false`) is unchanged.
+
+This rounds out presentation ↔ strict Content MathML ↔ OpenMath for the
+model's mapped surface. Annotation reading keeps the existing projection
+order (text annotations first, then annotation-xml entries); annotation
+order is not otherwise normalized.
+
+== Content-dictionary map
+
+`Plurimath::Openmath::CdMap` (data in `data/openmath-cd-map.yml`) pins
+the model's operators and functions to standard OpenMath CD symbols,
+aligned with the MathML 4 Content MathML operator table and the official
+CDs. The map covers arithmetic, comparisons, logic connectives, rounding,
+extrema, sets, determinant, and the transcendental/elementary functions
+(sin, cos, tan, sec, csc, cot, hyperbolics, inverses, exp, ln).
+
+* The default OpenMath writer keeps the pinned compatibility spellings
+  for the frozen roundtrip corpus (`writer_spellings` in the map):
+  division emits `arith1/divided_by` and extrema `arith1/max`/`arith1/min`.
+  Its output for existing supported forms is unchanged; unmapped
+  functions (for example `sin`) still refuse.
+* The converter accepts the canonical official symbols as well
+  (`arith1/divide`, `minmax1/max`, `minmax1/min`, `arith1/root`,
+  `linalg1/determinant`, `linalg1/vectorproduct`) and the legacy
+  spellings by resolving aliases through the map, and reads the mapped
+  transcendental functions back into their model classes.
+* Binding-table integration resolves a canonical symbol to the row the
+  openmath gem's shipped table carries its operation under
+  (`arith1/divide` → `arith1/divided_by`, `minmax1/max` → `arith1/max`,
+  `minmax1/min` → `arith1/min`, `linalg1/determinant` →
+  `linalg3/determinant`), so the published openmath gem's table and
+  checksum stay unchanged.
+* `scripts/check_openmath_cd_map.rb` reports the mapped/unmapped classes
+  and (with an openmath gem that exposes `Openmath::CD::Catalog`) drift
+  against the pinned official CDs. Every class not in the map is reported
+  as unmapped; the Unicode-glyph symbol catalog has no standard CD symbol
+  for most glyphs.
+
+Follow-ups: the TS/Rust/Python engines need the same canonical symbols
+and aliases; qualifier-bearing Content MathML forms (`forall`/`exists`,
+`int`, `sum`, `product`, `diff`, `partialdiff`, `limit` with `bvar`) and
+UnitsML/ISO 80000-2 concepts are not yet mapped.

@@ -1,0 +1,329 @@
+{
+  "schema": "plurimath.evaluation-generation/1",
+  "generation": "pm-1011-series-v1",
+  "profile": "plurimath.evaluate.series/1",
+  "register": [
+    "PM 1011:2026(E) clause 8",
+    "PM 1011:2026(E) clause 6.3",
+    "PM 1009:2026(E) clause 7",
+    "PM 1002:2026(E) clause 5"
+  ],
+  "seal": {
+    "cases": 16,
+    "cases_sha256": "sha256:1e15e89f2c28e1b34688c127d5b4a3919bf842e09032e04885c4dbda4ca4f98d"
+  },
+  "cases": [
+    {
+      "id": "count-of-voltage-series",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "count_of",
+        "series": {
+          "unit": "V",
+          "values": [
+            "9.8",
+            "10.0",
+            "10.2"
+          ],
+          "axis": [
+            "t0",
+            "t1",
+            "t2"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"count\":\"3\",\"operation\":\"count_of\"},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "min-of-voltage-series",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "min_of",
+        "series": {
+          "unit": "V",
+          "values": [
+            "9.8",
+            "10.0",
+            "10.2"
+          ],
+          "axis": [
+            "t0",
+            "t1",
+            "t2"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"operation\":\"min_of\",\"value\":{\"canonical_magnitude\":\"49/5\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"9.8\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"}},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "max-of-voltage-series",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "max_of",
+        "series": {
+          "unit": "V",
+          "values": [
+            "9.8",
+            "10.0",
+            "10.2"
+          ],
+          "axis": [
+            "t0",
+            "t1",
+            "t2"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"operation\":\"max_of\",\"value\":{\"canonical_magnitude\":\"51/5\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"10.2\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"}},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "mean-of-voltage-series",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "mean_of",
+        "series": {
+          "unit": "V",
+          "values": [
+            "9.8",
+            "10.0",
+            "10.2"
+          ],
+          "axis": [
+            "t0",
+            "t1",
+            "t2"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"operation\":\"mean_of\",\"value\":{\"canonical_magnitude\":\"10\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"10\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"}},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "mean-of-exact-rational",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "mean_of",
+        "series": {
+          "unit": "V",
+          "values": [
+            "1",
+            "2",
+            "4"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"operation\":\"mean_of\",\"value\":{\"canonical_magnitude\":\"7/3\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"7/3\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"}},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "mean-of-kilo-unit",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "mean_of",
+        "series": {
+          "unit": "kV",
+          "values": [
+            "1",
+            "2"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"operation\":\"mean_of\",\"value\":{\"canonical_magnitude\":\"1500\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"1.5\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":\"NISTp10_3\",\"unit\":\"NISTu16\"}],\"unit\":\"kV\"}},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "stddev-of-exact",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "stddev_of",
+        "guard_digits": 12,
+        "series": {
+          "unit": "V",
+          "values": [
+            "1",
+            "2",
+            "3"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"count\":\"3\",\"degrees_of_freedom\":\"2\",\"guard_digits\":12,\"operation\":\"stddev_of\",\"sample_variance\":\"1\",\"standard_deviation\":\"1\",\"standard_deviation_exact\":true,\"value\":{\"canonical_magnitude\":\"1\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"1\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"}},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "stddev-of-irrational",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "stddev_of",
+        "guard_digits": 12,
+        "series": {
+          "unit": "V",
+          "values": [
+            "1",
+            "2",
+            "4"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"count\":\"3\",\"degrees_of_freedom\":\"2\",\"guard_digits\":12,\"operation\":\"stddev_of\",\"sample_variance\":\"7/3\",\"standard_deviation\":\"1.52752523165\",\"standard_deviation_exact\":false,\"value\":{\"canonical_magnitude\":\"30550504633/20000000000\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"1.52752523165\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"}},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "at-axis-label",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "at",
+        "index": "t1",
+        "series": {
+          "unit": "V",
+          "values": [
+            "9.8",
+            "10.0",
+            "10.2"
+          ],
+          "axis": [
+            "t0",
+            "t1",
+            "t2"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"axis_value\":\"t1\",\"operation\":\"at\",\"position\":\"1\",\"value\":{\"canonical_magnitude\":\"10\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"10\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"}},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "at-position",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "at",
+        "index": 1,
+        "series": {
+          "unit": "V",
+          "values": [
+            "1",
+            "2",
+            "4"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"operation\":\"at\",\"position\":\"1\",\"value\":{\"canonical_magnitude\":\"2\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"2\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"}},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "type-a-voltage-series",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "type_a",
+        "guard_digits": 12,
+        "series": {
+          "unit": "V",
+          "values": [
+            "9.8",
+            "10.0",
+            "10.2"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"count\":\"3\",\"degrees_of_freedom\":\"2\",\"guard_digits\":12,\"mean\":{\"canonical_magnitude\":\"10\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"10\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"operation\":\"type_a\",\"sample_variance\":\"0.04\",\"standard_deviation\":\"0.2\",\"standard_deviation_exact\":true,\"standard_uncertainty\":\"0.115470053838\",\"standard_uncertainty_exact\":false,\"uncertainty\":{\"category\":\"standard\",\"magnitude\":\"0.115470053838\",\"unit\":\"V\",\"value\":\"10\"},\"variance_of_mean\":\"1/75\"},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "type-a-exact-mean-uncertainty",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "type_a",
+        "guard_digits": 12,
+        "series": {
+          "unit": "V",
+          "values": [
+            "10",
+            "12"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"count\":\"2\",\"degrees_of_freedom\":\"1\",\"guard_digits\":12,\"mean\":{\"canonical_magnitude\":\"11\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"11\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"operation\":\"type_a\",\"sample_variance\":\"2\",\"standard_deviation\":\"1.41421356237\",\"standard_deviation_exact\":false,\"standard_uncertainty\":\"1\",\"standard_uncertainty_exact\":true,\"uncertainty\":{\"category\":\"standard\",\"magnitude\":\"1\",\"unit\":\"V\",\"value\":\"11\"},\"variance_of_mean\":\"1\"},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "type-a-insufficient-series",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "type_a",
+        "series": {
+          "unit": "V",
+          "values": [
+            "1"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"error\":{\"class\":\"error\",\"code\":\"UnsupportedExpressionError\",\"detail\":\"unsupported expression: a series statistic needs at least two observations\"},\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":false,\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "type-a-loop-propagate-default-k",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "propagate",
+        "variable": "x",
+        "guard_digits": 12,
+        "series": {
+          "unit": "V",
+          "values": [
+            "9.8",
+            "10.0",
+            "10.2"
+          ]
+        },
+        "expression": {
+          "type": "binary",
+          "operator": "^",
+          "left": {
+            "type": "variable",
+            "name": "x"
+          },
+          "right": {
+            "type": "number",
+            "text": "2"
+          }
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"adequacy\":\"not_assessed\",\"coverage_factor\":\"2\",\"coverage_factor_source\":\"default\",\"degrees_of_freedom\":{\"effective\":\"2\",\"status\":\"finite\"},\"estimate\":\"100\",\"expanded_uncertainty\":\"4.61880215352\",\"guard_digits\":12,\"method\":\"lpu\",\"operation\":\"propagate\",\"standard_uncertainty\":\"2.30940107676\",\"standard_uncertainty_exact\":false,\"type_a\":{\"count\":\"3\",\"degrees_of_freedom\":\"2\",\"guard_digits\":12,\"mean\":{\"canonical_magnitude\":\"10\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"10\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"operation\":\"type_a\",\"sample_variance\":\"0.04\",\"standard_deviation\":\"0.2\",\"standard_deviation_exact\":true,\"standard_uncertainty\":\"0.115470053838\",\"standard_uncertainty_exact\":false,\"uncertainty\":{\"category\":\"standard\",\"magnitude\":\"0.115470053838\",\"unit\":\"V\",\"value\":\"10\"},\"variance_of_mean\":\"1/75\"},\"variable\":\"x\",\"variance\":\"16/3\"},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "type-a-loop-propagate-probability",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "propagate",
+        "variable": "x",
+        "guard_digits": 8,
+        "probability": "0.95",
+        "series": {
+          "unit": "V",
+          "values": [
+            "9.8",
+            "10.0",
+            "10.2"
+          ]
+        },
+        "expression": {
+          "type": "binary",
+          "operator": "^",
+          "left": {
+            "type": "variable",
+            "name": "x"
+          },
+          "right": {
+            "type": "number",
+            "text": "2"
+          }
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":true,\"result\":{\"adequacy\":\"not_assessed\",\"coverage_factor\":\"4.3026527\",\"coverage_factor_source\":\"probability\",\"coverage_probability\":\"0.95\",\"degrees_of_freedom\":{\"effective\":\"2\",\"status\":\"finite\"},\"estimate\":\"100\",\"expanded_uncertainty\":\"9.9365509\",\"guard_digits\":8,\"method\":\"lpu\",\"operation\":\"propagate\",\"standard_uncertainty\":\"2.3094011\",\"standard_uncertainty_exact\":false,\"type_a\":{\"count\":\"3\",\"degrees_of_freedom\":\"2\",\"guard_digits\":8,\"mean\":{\"canonical_magnitude\":\"10\",\"dimension_id\":\"NISTd18\",\"dimensions\":{\"ElectricCurrent\":\"-1\",\"Length\":\"2\",\"Mass\":\"1\",\"Time\":\"-3\"},\"magnitude\":\"10\",\"scale\":\"ratio\",\"terms\":[{\"power\":\"1\",\"prefix\":null,\"unit\":\"NISTu16\"}],\"unit\":\"V\"},\"operation\":\"type_a\",\"sample_variance\":\"0.04\",\"standard_deviation\":\"0.2\",\"standard_deviation_exact\":true,\"standard_uncertainty\":\"0.11547005\",\"standard_uncertainty_exact\":false,\"uncertainty\":{\"category\":\"standard\",\"magnitude\":\"0.11547005\",\"unit\":\"V\",\"value\":\"10\"},\"variance_of_mean\":\"1/75\"},\"variable\":\"x\",\"variance\":\"16/3\"},\"schema\":\"plurimath.evaluate.series/1\"}"
+    },
+    {
+      "id": "at-out-of-range",
+      "request": {
+        "schema": "plurimath.evaluate.series/1",
+        "operation": "at",
+        "index": "5",
+        "series": {
+          "unit": "V",
+          "values": [
+            "1",
+            "2"
+          ]
+        }
+      },
+      "expected_wire": "{\"engine\":\"plurimath.series/1\",\"error\":{\"code\":\"InvalidRequest\"},\"grammar\":\"plurimath.numeric-ast/1\",\"ok\":false,\"schema\":\"plurimath.evaluate.series/1\"}"
+    }
+  ]
+}

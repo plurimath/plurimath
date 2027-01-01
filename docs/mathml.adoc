@@ -30,6 +30,10 @@ https://github.com/plurimath/plurimath/pull/438[#438]
 |implemented
 |link:../intent_supported_classes.adoc[intent supported classes]
 
+|Keeping `intent` and `arg` annotations on read, and the intent grammar
+|implemented
+|https://github.com/plurimath/plurimath/issues/853[#853]
+
 |Measurement results as an `intent` marker, read and written
 |implemented
 |https://github.com/plurimath/plurimath/pull/496[#496],
@@ -165,8 +169,10 @@ y
 ----
 // END GENERATED example read-maction
 
-The `intent` attributes of the input are not kept either. Intent output is
-regenerated from the node classes, so it can differ from what was read:
+The `intent` and `arg` attributes of the input are kept (see
+<<intent-preservation>>): the reader records them on the node and writes them
+back. An `intent` value is kept verbatim, whatever it contains. The example
+reads an annotated `mrow` and writes that annotation back:
 
 // BEGIN GENERATED example intent-read
 [source,ruby]
@@ -177,7 +183,7 @@ Plurimath::Math.parse('<math><mrow intent="absolute-value(x)"><mo>|</mo><mi>x</m
 [source,xml]
 ----
 <math xmlns="http://www.w3.org/1998/Math/MathML" display="block" displaystyle="true">
-  <mrow intent=":fenced">
+  <mrow intent="absolute-value(x)">
     <mo>|</mo>
     <mi>x</mi>
     <mo>|</mo>
@@ -217,6 +223,7 @@ spaces.
 |`authority:` |`nil`
 |`format:` |`nil`
 |`legacy_mstyle:` |`false`
+|`semantics:` |`false`
 |===
 // END GENERATED writer-options
 
@@ -438,6 +445,62 @@ Plurimath::Math.parse("sum_(i=1)^n i", :asciimath).to_mathml(intent: true)
 ----
 // END GENERATED example intent-sum
 
+[[intent-preservation]]
+==== Reading and preserving intent
+
+The reader keeps `intent` and `arg` on every MathML element that yields a
+model node, including token elements and `math` itself. Elements the reader
+drops (layout markers, alignment markers, annotations) have no node to carry
+the annotation. The `intent` value is never normalised or rejected: concepts
+the library does not know, property lists, literals, numbers and `$arg`
+references come back exactly as written.
+
+* An element with `intent` becomes a `Function::Intent` node around its
+  content; writing MathML puts the value back on the element the content
+  renders as.
+* An element with `arg` becomes a `Function::Arg` node; writing MathML puts
+  the attribute back. A nested annotation on a child stays on its own
+  element instead of being overwritten.
+* An `mrow` whose intent is an uncertainty marker is read as
+  `Function::Uncertainty` instead (see <<uncertainty>>); the marker owns its
+  `arg="unit"` child.
+* When elements carry their own `intent` and `to_mathml(intent: true)` is
+  called, the annotation read from the input wins over the one the writer
+  would synthesise for the same element.
+* UnicodeMath writes `ⓘ` for `intent` and `ⓐ` for `arg`. OMML and HTML have
+  no slot for either attribute and write the content without the annotation.
+  LaTeX and AsciiMath keep their existing behaviour of emitting the intent
+  string as a visible function argument; `arg` names are omitted there.
+
+[[intent-grammar]]
+==== Intent grammar
+
+`Plurimath::Mathml::IntentGrammar.parse` reads the MathML 4 intent grammar
+(section 5.1): self-property lists (`:function`, `:pause-long`), concepts and
+literals (`power`, `_x`), numbers, `$arg` references, and applications with
+properties (`f:prefix($x)`, `$op:infix($x,$y)`). It returns a structured tree
+of `SelfPropertyList`, `Expression` and `Term` values, or `nil` when the
+value is not in the grammar; it never raises, matching the reader's verbatim
+policy. For compatibility it also reads the colon-prefixed concepts that
+`intent: true` emits (`:sum($l,$naryand)`).
+
+With `intent: true`, `Function::Mod` with both operands adds the core concept
+`remainder($a1,$a2)`; the other synthesised concepts are those listed in
+link:../intent_supported_classes.adoc[intent supported classes] (the
+uncertainty markers are described in link:uncertainty.adoc[Measurement
+uncertainty]).
+
+[[intent-follow-up]]
+==== Limits and follow-up
+
+* Mapping intent concepts to OpenMath content dictionaries is not
+  implemented; `IntentGrammar` is the intended entry point. Tracked in #847.
+* Speech or braille rendering (MathCAT-style consumers) is not implemented;
+  this library preserves and synthesises the annotation only. Tracked in
+  #838.
+* `$arg` references are kept as written, not resolved or expanded, so a
+  cyclic reference cannot affect the reader or the writer.
+
 [[elements]]
 == Elements
 
@@ -575,8 +638,9 @@ reader, which reaches the caller of `Plurimath::Math.parse` as a
 === MathML 4 conformance notes
 
 * The writer emits presentation elements, with `intent` and `arg`
-  attributes from MathML 4 when asked. `semantics` is written only when the
-  formula was read from MathML that had one.
+  attributes from MathML 4 when asked, and writes back the `intent` and
+  `arg` annotations it read. `semantics` is written only when the formula was
+  read from MathML that had one.
 * The uncertainty marker follows our reading of the MathML 4 intent grammar
   (section 5.1). It has not been checked with a MathML 4 validator or a
   screen reader (#524).
@@ -587,9 +651,10 @@ reader, which reaches the caller of `Plurimath::Math.parse` as a
 == Round trips
 
 Reading Plurimath's own MathML gives back the formula that was written,
-except for what the reader drops: the input `display` attribute, unknown
-elements, and `intent` attributes other than an uncertainty marker. Units read
-from MathML come back as their rendered formula, not as a UnitsML node (see
+except for what the reader drops: the input `display` attribute and unknown
+elements. Intent and arg annotations are kept (see
+<<intent-preservation>>). Units read from MathML come back as their rendered
+formula, not as a UnitsML node (see
 link:uncertainty.adoc#round-trip[the round-trip matrix]).
 
 [[errors]]
