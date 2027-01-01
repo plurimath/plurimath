@@ -67,6 +67,17 @@
         "warm_ms_max": 23907.14,
         "warm_ms_min": 23907.14
       },
+      "lean": {
+        "parse_ms": 0.11,
+        "parse_ms_max": 0.11,
+        "parse_ms_min": 0.11,
+        "render_ms": 0.87,
+        "render_ms_max": 0.87,
+        "render_ms_min": 0.87,
+        "warm_ms": 5675.7,
+        "warm_ms_max": 5675.7,
+        "warm_ms_min": 5675.7
+      },
       "mathml": {
         "parse_ms": 1.82,
         "parse_ms_max": 1.82,
@@ -77,6 +88,17 @@
         "warm_ms": 129762.24,
         "warm_ms_max": 129762.24,
         "warm_ms_min": 129762.24
+      },
+      "metamath": {
+        "parse_ms": 0.3,
+        "parse_ms_max": 0.3,
+        "parse_ms_min": 0.3,
+        "render_ms": 0.43,
+        "render_ms_max": 0.43,
+        "render_ms_min": 0.43,
+        "warm_ms": 5018.81,
+        "warm_ms_max": 5018.81,
+        "warm_ms_min": 5018.81
       },
       "omml": {
         "parse_ms": 1.81,
@@ -110,6 +132,17 @@
         "warm_ms": 14963.78,
         "warm_ms_max": 14963.78,
         "warm_ms_min": 14963.78
+      },
+      "typst": {
+        "parse_ms": 0.11,
+        "parse_ms_max": 0.11,
+        "parse_ms_min": 0.11,
+        "render_ms": 0.3,
+        "render_ms_max": 0.3,
+        "render_ms_min": 0.3,
+        "warm_ms": 5386.95,
+        "warm_ms_max": 5386.95,
+        "warm_ms_min": 5386.95
       },
       "unicode": {
         "parse_ms": 483.96,
