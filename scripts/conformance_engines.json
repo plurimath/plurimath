@@ -9,7 +9,7 @@
       "ref": "origin/main",
       "commit": "f7faaaa1b50b1220685a7dc95f325076f4607ae6"
     },
-    "plurimath-python": {
+    "plurimath-py": {
       "ref": "origin/main",
       "commit": "218ddf3a4d76badee5cfc769e4040b5db75d53d3"
     },
@@ -57,9 +57,9 @@
       "package": "plurimath",
       "version": "0.1.5",
       "registry": "PyPI",
-      "manifest": "plurimath-python/pyproject.toml",
+      "manifest": "plurimath-py/pyproject.toml",
       "requirements": "python >=3.10",
-      "repository": "https://github.com/plurimath/plurimath-python",
+      "repository": "https://github.com/plurimath/plurimath-py",
       "wheels_workflow": ".github/workflows/wheels.yml",
       "wheel_targets": [
         "macos-universal",

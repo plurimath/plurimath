@@ -255,7 +255,7 @@ generations newer than its read date.
 | Ruby | plurimath | RubyGems | 0.12.47 | Ruby >= 3.2.0 | `plurimath.gemspec`
 | TypeScript | @plurimath/plurimath | npm | 1.0.12 | node >=22 | `plurimath-ts` at `19d9b226fe4c569fced214cdf3ea9c29599b3ae3`
 | Rust | plurimath | crates.io | 0.1.10 | edition 2021 | `plurimath-rs` at `f7faaaa1b50b1220685a7dc95f325076f4607ae6`
-| Python | plurimath | PyPI | 0.1.5 | python >=3.10 | `plurimath-python` at `218ddf3a4d76badee5cfc769e4040b5db75d53d3`
+| Python | plurimath | PyPI | 0.1.5 | python >=3.10 | `plurimath-py` at `218ddf3a4d76badee5cfc769e4040b5db75d53d3`
 | WASM | plurimath-facade-wasm-runtime | none (CI artifact) | n/a | wasm32-unknown-unknown | `plurimath-rs` at `f7faaaa1b50b1220685a7dc95f325076f4607ae6`
 |===
 
@@ -276,7 +276,7 @@ commit. They are repository versions, not a live registry query.
 
 == Distribution gaps recorded from repository metadata
 
-* *PyPI pending publisher.* `plurimath-python/.github/workflows/publish.yml`
+* *PyPI pending publisher.* `plurimath-py/.github/workflows/publish.yml`
   records that trusted publishing needs an owner-side pending-publisher
   registration on pypi.org for project `plurimath`, workflow `publish.yml`.
   Publishing is manual dispatch only.

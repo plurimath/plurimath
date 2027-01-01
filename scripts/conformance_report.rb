@@ -75,7 +75,7 @@ module ConformanceReport
   DEFAULT_ENGINES = File.join(ROOT, "scripts", "conformance_engines.json")
   ENGINES_SCHEMA = "plurimath-conformance/engines/1"
   EVIDENCE_SCHEMA = "plurimath-conformance/report/1"
-  ENGINE_REPOS = %w[plurimath-ts plurimath-rs plurimath-python amath-rs].freeze
+  ENGINE_REPOS = %w[plurimath-ts plurimath-rs plurimath-py amath-rs].freeze
 
   WRITERS = {
     "asciimath" => :to_asciimath,
@@ -663,15 +663,15 @@ module ConformanceReport
   end
 
   def python_engine(root)
-    pyproject = repo_file(root, "plurimath-python", "pyproject.toml").to_s
+    pyproject = repo_file(root, "plurimath-py", "pyproject.toml").to_s
     project = ini_section(pyproject, "project")
-    wheels = repo_file(root, "plurimath-python", ".github/workflows/wheels.yml").to_s
-    publish = repo_file(root, "plurimath-python", ".github/workflows/publish.yml").to_s
+    wheels = repo_file(root, "plurimath-py", ".github/workflows/wheels.yml").to_s
+    publish = repo_file(root, "plurimath-py", ".github/workflows/publish.yml").to_s
     {
       "package" => ini_field(project, "name"), "version" => ini_field(project, "version"),
-      "registry" => "PyPI", "manifest" => "plurimath-python/pyproject.toml",
+      "registry" => "PyPI", "manifest" => "plurimath-py/pyproject.toml",
       "requirements" => "python #{ini_field(project, 'requires-python')}",
-      "repository" => "https://github.com/plurimath/plurimath-python",
+      "repository" => "https://github.com/plurimath/plurimath-py",
       "wheels_workflow" => ".github/workflows/wheels.yml",
       "wheel_targets" => wheels.scan(/dist:\s*([\w-]+)/).flatten.uniq.sort,
       "publish_workflow" => ".github/workflows/publish.yml",
@@ -1076,7 +1076,7 @@ module ConformanceReport
              "`plurimath-rs` at `#{sources.dig('plurimath-rs', 'commit')}`"],
             ["Python", engines.dig("python", "package"), engines.dig("python", "registry"),
              engines.dig("python", "version"), engines.dig("python", "requirements"),
-             "`plurimath-python` at `#{sources.dig('plurimath-python', 'commit')}`"],
+             "`plurimath-py` at `#{sources.dig('plurimath-py', 'commit')}`"],
             ["WASM", engines.dig("wasm", "package"), engines.dig("wasm", "registry"),
              "n/a", "wasm32-unknown-unknown",
              "`plurimath-rs` at `#{sources.dig('plurimath-rs', 'commit')}`"]]
@@ -1120,7 +1120,7 @@ module ConformanceReport
     lines << "== Distribution gaps recorded from repository metadata"
     lines << ""
     if python["pending_publisher_required"]
-      lines << "* *PyPI pending publisher.* `plurimath-python/.github/workflows/publish.yml`"
+      lines << "* *PyPI pending publisher.* `plurimath-py/.github/workflows/publish.yml`"
       lines << "  records that trusted publishing needs an owner-side pending-publisher"
       lines << "  registration on pypi.org for project `plurimath`, workflow `publish.yml`."
       lines << "  Publishing is manual dispatch only."
