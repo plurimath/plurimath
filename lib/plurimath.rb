@@ -42,6 +42,7 @@ end
 
 module Plurimath
   autoload :NativeKernel, "plurimath/native_kernel"
+  autoload :Accessibility, "plurimath/accessibility"
   autoload :Asciimath, "plurimath/asciimath"
   autoload :Openmath, "plurimath/openmath"
   autoload :ContentMathml, "plurimath/content_mathml"
@@ -94,6 +95,28 @@ module Plurimath
 
   def self.precono_channels
     Diagnostics.channels
+  end
+
+  # Accessibility handoff (plurimath#838). Each method accepts a Formula (or
+  # any Math node), or +text+ together with its notation +type+.
+  #
+  # to_accessible_mathml returns Presentation MathML for assistive
+  # technology with MathML 4 `intent` annotations where derivable.
+  def self.to_accessible_mathml(source, type = nil, **options)
+    Accessibility.mathml(source, type, **options)
+  end
+
+  # to_speech returns deterministic ClearSpeak-style speech text from the
+  # local generator (engine: :local), or from the optional MathCAT-compatible
+  # external engine (engine: :mathcat, engine: :auto).
+  def self.to_speech(source, type = nil, **options)
+    Accessibility.speech(source, type, **options)
+  end
+
+  # to_braille returns deterministic Nemeth/UEB-style braille from the local
+  # generator (engine: :local), or from the optional external engine.
+  def self.to_braille(source, type = nil, **options)
+    Accessibility.braille(source, type, **options)
   end
 
   def main_ractor?
@@ -165,6 +188,14 @@ module Plurimath
     [
       Asciimath, Latex, UnicodeMath, Html, Omml, Mathml, Unitsml, Pma,
       Openmath, ContentMathml, Math,
+      # Accessibility handoff: load the generators, vocabulary and errors on
+      # the main Ractor so worker Ractors can call to_speech/to_braille.
+      Accessibility::LocalSpeech, Accessibility::LocalBraille,
+      Accessibility::MathcatEngine, Accessibility::Vocabulary,
+      Errors::AccessibilityEngineUnavailable,
+      Errors::AccessibilityEngineFailed,
+      Errors::UnsupportedAccessibilityEngine,
+      Errors::UnsupportedAccessibilityOption,
       Typst, Typst::Constants, Typst::SymbolTable, Typst::Ast, Typst::Lexer,
       Typst::Parser, Typst::Mapper, Typst::Writer, Typst::ParseError,
       Typst::UnsupportedError

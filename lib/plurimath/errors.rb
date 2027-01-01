@@ -3,6 +3,10 @@
 module Plurimath
   module Errors
     autoload :Evaluation, "#{__dir__}/errors/evaluation"
+    autoload :AccessibilityEngineFailed, "#{__dir__}/errors/accessibility_engine_failed"
+    autoload :AccessibilityEngineUnavailable, "#{__dir__}/errors/accessibility_engine_unavailable"
+    autoload :UnsupportedAccessibilityEngine, "#{__dir__}/errors/unsupported_accessibility_engine"
+    autoload :UnsupportedAccessibilityOption, "#{__dir__}/errors/unsupported_accessibility_option"
     autoload :UnsupportedSemanticTreeError, "#{__dir__}/errors/unsupported_semantic_tree_error"
     autoload :InvalidNumber, "#{__dir__}/errors/invalid_number"
     autoload :RenderingFailed, "#{__dir__}/errors/rendering_failed"

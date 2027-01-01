@@ -288,6 +288,30 @@ module Plurimath
         end
       end
 
+      # Accessibility handoff (plurimath#838). See Plurimath::Accessibility
+      # and docs/accessibility.adoc.
+      #
+      # Presentation MathML for assistive technology with MathML 4 `intent`
+      # annotations where derivable (intent: true by default). Other keyword
+      # options are forwarded to #to_mathml.
+      def to_accessible_mathml(intent: true, **options)
+        Plurimath::Accessibility.mathml(self, intent: intent, **options)
+      end
+
+      # Deterministic ClearSpeak-style speech text from the local generator,
+      # or from the optional MathCAT external engine (engine: :mathcat /
+      # :auto). See Plurimath::Accessibility.speech.
+      def to_speech(**options)
+        Plurimath::Accessibility.speech(self, **options)
+      end
+
+      # Deterministic Nemeth/UEB-style braille from the local generator, or
+      # from the optional MathCAT external engine. See
+      # Plurimath::Accessibility.braille.
+      def to_braille(**options)
+        Plurimath::Accessibility.braille(self, **options)
+      end
+
       def to_omml(display_style: displaystyle, split_on_linebreak: false,
 formatter: nil, unitsml: {}, profile: nil, context: {}, authority: nil, format: nil)
         source = presentation_source(profile, context)

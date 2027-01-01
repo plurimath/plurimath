@@ -53,6 +53,10 @@ link:docs/catalog.adoc[the Ruby catalog contract] for the entry schema and expor
 An opt-in identifier presentation profile is specified in
 link:docs/presentation-profile.adoc[the presentation profile specification].
 
+The accessibility handoff API (Presentation MathML with MathML 4 `intent`,
+deterministic local speech/braille, optional MathCAT adapter) and the WCAG
+2.2 AA checklist for generated MathML/HTML are specified in
+link:docs/accessibility.adoc[the accessibility guide].
 Semantic equivalence, canonical forms and structured semantic diffs across
 notations are specified in
 link:docs/semantic-equivalence.adoc[semantic equivalence and canonicalization].
