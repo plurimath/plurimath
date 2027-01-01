@@ -53,4 +53,23 @@ RSpec.describe Plurimath::Asciimath::Mapper do
     expect { Plurimath::Asciimath::Parser.new("a/").parse }
       .to raise_error(Parslet::ParseFailed)
   end
+
+  describe "rule dispatch index" do
+    it "groups every rule once under its pattern's sorted key set, in rule order" do
+      rules = described_class::Rules.rules
+      index = described_class::Rules.rule_index
+
+      expect(index.values.flatten(1).size).to eq(rules.size)
+      index.each do |keys, group|
+        group.map(&:first).each do |pattern|
+          expect(pattern.instance_variable_get(:@pattern).keys.sort).to eq(keys)
+        end
+        positions = group.map do |pattern, block|
+          rules.index { |p, b| p.equal?(pattern) && b.equal?(block) }
+        end
+        expect(positions).to eq(positions.sort)
+      end
+      expect(index.values.flatten(1)).to match_array(rules)
+    end
+  end
 end
