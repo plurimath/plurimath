@@ -1,0 +1,496 @@
+{
+  "schema": "plurimath.autoformalization.corpus/1",
+  "description": "Curated informal-to-Lean statement alignment pairs for plurimath#849: positives, negatives (relation, constant, hypothesis, identifier and conjunct drift including asymmetric forward/backward shadow cases), parse errors, unsupported inputs and a UnitsML units case. Every case is replayed by spec/plurimath/autoformalization_corpus_spec.rb and summarized by scripts/autoformalization_report.rb.",
+  "cases": [
+    {
+      "id": "positive-sq-nonneg",
+      "kind": "positive",
+      "description": "Universal square non-negativity in LaTeX aligned with a Lean theorem whose declaration binder is the universal quantifier.",
+      "informal": {
+        "notation": "latex",
+        "text": "\\forall x \\in \\mathbb{R}, x^2 \\ge 0"
+      },
+      "lean": "theorem sq_nonneg (x : ℝ) : x ^ 2 ≥ 0 := by sorry",
+      "expect": {
+        "status": "aligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "informal_normalization": "pass",
+          "lean_parse": "pass",
+          "binder_alignment": "pass",
+          "connective_structure": "pass",
+          "operand_alignment": "pass",
+          "operator_alignment": "pass",
+          "normal_form_comparison": "pass",
+          "forward_shadow": "pass",
+          "backward_shadow": "pass"
+        }
+      }
+    },
+    {
+      "id": "positive-amgm-hypotheses",
+      "kind": "positive",
+      "description": "AM-GM with two hypothesis implications in LaTeX, matched against Lean hypothesis binders; exercises frac, sqrt, implicit multiplication and multi-name binders.",
+      "informal": {
+        "notation": "latex",
+        "text": "\\forall a, b \\in \\mathbb{R}, 0 \\le a \\Rightarrow 0 \\le b \\Rightarrow \\frac{a+b}{2} \\ge \\sqrt{ab}"
+      },
+      "lean": "theorem amgm (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) : (a + b) / 2 ≥ Real.sqrt (a * b) := by sorry",
+      "expect": {
+        "status": "aligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "informal_normalization": "pass",
+          "lean_parse": "pass",
+          "binder_alignment": "pass",
+          "connective_structure": "pass",
+          "operand_alignment": "pass",
+          "operator_alignment": "pass",
+          "normal_form_comparison": "pass",
+          "forward_shadow": "pass",
+          "backward_shadow": "pass"
+        }
+      }
+    },
+    {
+      "id": "positive-hypothesis-binder",
+      "kind": "positive",
+      "description": "An implication antecedent in LaTeX matched against a Lean hypothesis binder (h : x > 0).",
+      "informal": {
+        "notation": "latex",
+        "text": "\\forall x \\in \\mathbb{R}, x > 0 \\Rightarrow x^2 > 0"
+      },
+      "lean": "theorem sq_pos (x : ℝ) (h : x > 0) : x ^ 2 > 0 := by sorry",
+      "expect": {
+        "status": "aligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "binder_alignment": "pass",
+          "connective_structure": "pass",
+          "operand_alignment": "pass",
+          "operator_alignment": "pass",
+          "normal_form_comparison": "pass",
+          "forward_shadow": "pass",
+          "backward_shadow": "pass"
+        }
+      }
+    },
+    {
+      "id": "positive-conclusion-implication",
+      "kind": "positive",
+      "description": "The Lean implication lives in the conclusion instead of a hypothesis binder; the common statement shape is the same.",
+      "informal": {
+        "notation": "latex",
+        "text": "\\forall x \\in \\mathbb{R}, x > 0 \\Rightarrow x^2 > 0"
+      },
+      "lean": "theorem sq_pos_impl (x : ℝ) : x > 0 → x ^ 2 > 0 := by sorry",
+      "expect": {
+        "status": "aligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "connective_structure": "pass",
+          "normal_form_comparison": "pass",
+          "forward_shadow": "pass",
+          "backward_shadow": "pass"
+        }
+      }
+    },
+    {
+      "id": "positive-exists-sqrt-two",
+      "kind": "positive",
+      "description": "Existential statement; the Lean quantifier is in the conclusion (∃ x : ℝ).",
+      "informal": {
+        "notation": "latex",
+        "text": "\\exists x \\in \\mathbb{R}, x^2 = 2"
+      },
+      "lean": "lemma exists_sqrt_two : ∃ x : ℝ, x ^ 2 = 2 := by sorry",
+      "expect": {
+        "status": "aligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "binder_alignment": "pass",
+          "connective_structure": "pass",
+          "operand_alignment": "pass",
+          "operator_alignment": "pass",
+          "normal_form_comparison": "pass",
+          "forward_shadow": "pass",
+          "backward_shadow": "pass"
+        }
+      }
+    },
+    {
+      "id": "positive-add-comm-asciimath",
+      "kind": "positive",
+      "description": "AsciiMath informal statement with a comma-separated binder group aligned with a Lean multi-name binder group.",
+      "informal": {
+        "notation": "asciimath",
+        "text": "forall a, b in RR, a + b = b + a"
+      },
+      "lean": "theorem add_comm (a b : ℝ) : a + b = b + a := by ring",
+      "expect": {
+        "status": "aligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "binder_alignment": "pass",
+          "connective_structure": "pass",
+          "operand_alignment": "pass",
+          "operator_alignment": "pass",
+          "normal_form_comparison": "pass",
+          "forward_shadow": "pass",
+          "backward_shadow": "pass"
+        }
+      }
+    },
+    {
+      "id": "positive-add-comm-mathml",
+      "kind": "positive",
+      "description": "MathML informal statement with implicit binders aligned with Lean declaration binders (no informal binder check applies).",
+      "informal": {
+        "notation": "mathml",
+        "text": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mi>a</mi><mo>+</mo><mi>b</mi><mo>=</mo><mi>b</mi><mo>+</mo><mi>a</mi></math>"
+      },
+      "lean": "theorem add_comm (a b : ℝ) : a + b = b + a := by ring",
+      "expect": {
+        "status": "aligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "binder_alignment": "skipped",
+          "connective_structure": "pass",
+          "operand_alignment": "pass",
+          "operator_alignment": "pass",
+          "normal_form_comparison": "pass",
+          "forward_shadow": "pass",
+          "backward_shadow": "pass"
+        }
+      }
+    },
+    {
+      "id": "positive-squares-mathml",
+      "kind": "positive",
+      "description": "MathML with msup and implicit product 2xy; implicit multiplication is normalized on both sides.",
+      "informal": {
+        "notation": "mathml",
+        "text": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup><mo>≥</mo><mn>2</mn><mi>x</mi><mi>y</mi></math>"
+      },
+      "lean": "theorem squares (x y : ℝ) : x ^ 2 + y ^ 2 ≥ 2 * x * y := by sorry",
+      "expect": {
+        "status": "aligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "binder_alignment": "skipped",
+          "connective_structure": "pass",
+          "operand_alignment": "pass",
+          "operator_alignment": "pass",
+          "normal_form_comparison": "pass",
+          "forward_shadow": "pass",
+          "backward_shadow": "pass"
+        }
+      }
+    },
+    {
+      "id": "positive-forall-mathml",
+      "kind": "positive",
+      "description": "A quantified MathML statement; the AsciiMath writer emits mathbb(\"P{RR}\") for double-struck ℝ, accepted by the token normalizer.",
+      "informal": {
+        "notation": "mathml",
+        "text": "<math xmlns=\"http://www.w3.org/1998/Math/MathML\"><mo>∀</mo><mi>x</mi><mo>∈</mo><mi mathvariant=\"double-struck\">ℝ</mi><mo>,</mo><msup><mi>x</mi><mn>2</mn></msup><mo>≥</mo><mn>0</mn></math>"
+      },
+      "lean": "theorem sq_nonneg (x : ℝ) : x ^ 2 ≥ 0 := by sorry",
+      "expect": {
+        "status": "aligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "binder_alignment": "pass",
+          "connective_structure": "pass",
+          "normal_form_comparison": "pass",
+          "forward_shadow": "pass",
+          "backward_shadow": "pass"
+        }
+      }
+    },
+    {
+      "id": "positive-example-conclusion-forall",
+      "kind": "positive",
+      "description": "A Lean example with a conclusion-level ∀ binder; the informal statement leaves quantification implicit.",
+      "informal": {
+        "notation": "latex",
+        "text": "x^2 \\ge 0"
+      },
+      "lean": "example : ∀ x : ℝ, x ^ 2 ≥ 0 := by sorry",
+      "expect": {
+        "status": "aligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "binder_alignment": "skipped",
+          "connective_structure": "pass",
+          "normal_form_comparison": "pass",
+          "forward_shadow": "pass",
+          "backward_shadow": "pass"
+        }
+      }
+    },
+    {
+      "id": "negative-strict-relation",
+      "kind": "negative",
+      "description": "Informal ≥ formalized as strict >; the relation mismatch blocks a common connective structure, so the shadow checks are skipped.",
+      "informal": {
+        "notation": "latex",
+        "text": "\\forall x \\in \\mathbb{R}, x^2 \\ge 0"
+      },
+      "lean": "theorem sq_positive (x : ℝ) : x ^ 2 > 0 := by sorry",
+      "expect": {
+        "status": "misaligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "connective_structure": "fail",
+          "normal_form_comparison": "fail",
+          "forward_shadow": "skipped",
+          "backward_shadow": "skipped"
+        }
+      }
+    },
+    {
+      "id": "negative-constant-changed",
+      "kind": "negative",
+      "description": "Same relation and connective structure but a different constant; both shadow directions fail.",
+      "informal": {
+        "notation": "latex",
+        "text": "\\forall x \\in \\mathbb{R}, x^2 \\ge 0"
+      },
+      "lean": "theorem sq_ge_one (x : ℝ) : x ^ 2 ≥ 1 := by sorry",
+      "expect": {
+        "status": "misaligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "connective_structure": "pass",
+          "operand_alignment": "fail",
+          "normal_form_comparison": "fail",
+          "forward_shadow": "fail",
+          "backward_shadow": "fail"
+        }
+      }
+    },
+    {
+      "id": "negative-dropped-hypothesis",
+      "kind": "negative",
+      "description": "The Lean statement omits the informal hypothesis x > 0.",
+      "informal": {
+        "notation": "latex",
+        "text": "\\forall x \\in \\mathbb{R}, x > 0 \\Rightarrow x^2 \\ge 0"
+      },
+      "lean": "theorem sq_nonneg (x : ℝ) : x ^ 2 ≥ 0 := by sorry",
+      "expect": {
+        "status": "misaligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "connective_structure": "fail",
+          "normal_form_comparison": "fail",
+          "forward_shadow": "skipped",
+          "backward_shadow": "skipped"
+        }
+      }
+    },
+    {
+      "id": "negative-extra-hypothesis",
+      "kind": "negative",
+      "description": "The Lean statement assumes x > 0 while the informal statement does not.",
+      "informal": {
+        "notation": "latex",
+        "text": "\\forall x \\in \\mathbb{R}, x^2 \\ge 0"
+      },
+      "lean": "theorem sq_nonneg_h (x : ℝ) (h : x > 0) : x ^ 2 ≥ 0 := by sorry",
+      "expect": {
+        "status": "misaligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "connective_structure": "fail",
+          "normal_form_comparison": "fail",
+          "forward_shadow": "skipped",
+          "backward_shadow": "skipped"
+        }
+      }
+    },
+    {
+      "id": "negative-different-identifier",
+      "kind": "negative",
+      "description": "The Lean statement renames y to z; the operand multiset and both shadow directions catch the drift.",
+      "informal": {
+        "notation": "latex",
+        "text": "x^2 + y^2 \\ge 2xy"
+      },
+      "lean": "theorem squares (x z : ℝ) : x ^ 2 + z ^ 2 ≥ 2 * x * z := by sorry",
+      "expect": {
+        "status": "misaligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "binder_alignment": "skipped",
+          "connective_structure": "pass",
+          "operand_alignment": "fail",
+          "normal_form_comparison": "fail",
+          "forward_shadow": "fail",
+          "backward_shadow": "fail"
+        }
+      }
+    },
+    {
+      "id": "negative-dropped-conjunct",
+      "kind": "negative",
+      "description": "The formal statement drops the second conjunct: Lean does not imply the informal statement (forward shadow fails, backward shadow passes).",
+      "informal": {
+        "notation": "latex",
+        "text": "x^2 \\ge 0 \\land x^2 + 1 \\ge 1"
+      },
+      "lean": "theorem first (x : ℝ) : x ^ 2 ≥ 0 := by sorry",
+      "expect": {
+        "status": "misaligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "connective_structure": "fail",
+          "normal_form_comparison": "fail",
+          "forward_shadow": "fail",
+          "backward_shadow": "pass"
+        }
+      }
+    },
+    {
+      "id": "negative-extra-conjunct",
+      "kind": "negative",
+      "description": "The formal statement adds a second conjunct: informal does not imply Lean (forward shadow passes, backward shadow fails).",
+      "informal": {
+        "notation": "latex",
+        "text": "x^2 \\ge 0"
+      },
+      "lean": "theorem both (x : ℝ) : x ^ 2 ≥ 0 ∧ x ^ 2 + 1 ≥ 1 := by sorry",
+      "expect": {
+        "status": "misaligned",
+        "diagnostic_codes": [],
+        "checks": {
+          "connective_structure": "fail",
+          "normal_form_comparison": "fail",
+          "forward_shadow": "pass",
+          "backward_shadow": "fail"
+        }
+      }
+    },
+    {
+      "id": "parse-error-informal-latex",
+      "kind": "parse-error",
+      "description": "An unclosed LaTeX fraction is refused by the LaTeX parser with a structured parse_error diagnostic.",
+      "informal": {
+        "notation": "latex",
+        "text": "\\frac{a}{"
+      },
+      "lean": "theorem ok (x : ℝ) : x = x := by rfl",
+      "expect": {
+        "status": "unparseable",
+        "diagnostic_codes": [
+          "parse_error"
+        ],
+        "checks": {
+          "informal_normalization": "fail",
+          "lean_parse": "pass"
+        }
+      }
+    },
+    {
+      "id": "parse-error-lean-syntax",
+      "kind": "parse-error",
+      "description": "A Lean binder group with an unclosed parenthesis is a lean_parse_error.",
+      "informal": {
+        "notation": "latex",
+        "text": "x = x"
+      },
+      "lean": "theorem broken (x : ℝ : x = x := by rfl",
+      "expect": {
+        "status": "unparseable",
+        "diagnostic_codes": [
+          "lean_parse_error"
+        ],
+        "checks": {
+          "informal_normalization": "pass",
+          "lean_parse": "fail"
+        }
+      }
+    },
+    {
+      "id": "unsupported-lean-def",
+      "kind": "unsupported",
+      "description": "A Lean def declaration is outside the statement subset; refused as lean_unsupported.",
+      "informal": {
+        "notation": "latex",
+        "text": "x = x"
+      },
+      "lean": "def double (n : Nat) : Nat := 2 * n",
+      "expect": {
+        "status": "unsupported",
+        "diagnostic_codes": [
+          "lean_unsupported"
+        ],
+        "checks": {
+          "informal_normalization": "pass",
+          "lean_parse": "skipped"
+        }
+      }
+    },
+    {
+      "id": "unsupported-lean-let",
+      "kind": "unsupported",
+      "description": "A let expression in the conclusion is outside the supported Lean subset.",
+      "informal": {
+        "notation": "latex",
+        "text": "x = x"
+      },
+      "lean": "theorem t (x : ℝ) : let y := x; y = y := by sorry",
+      "expect": {
+        "status": "unsupported",
+        "diagnostic_codes": [
+          "lean_unsupported"
+        ],
+        "checks": {
+          "informal_normalization": "pass",
+          "lean_parse": "skipped"
+        }
+      }
+    },
+    {
+      "id": "unsupported-informal-notation",
+      "kind": "unsupported",
+      "description": "An unknown informal notation is refused as invalid_notation rather than guessed.",
+      "informal": {
+        "notation": "unknown",
+        "text": "x = x"
+      },
+      "lean": "theorem ok (x : ℝ) : x = x := by rfl",
+      "expect": {
+        "status": "unsupported",
+        "diagnostic_codes": [
+          "invalid_notation"
+        ],
+        "checks": {
+          "informal_normalization": "fail",
+          "lean_parse": "pass"
+        }
+      }
+    },
+    {
+      "id": "units-acceleration-unit",
+      "kind": "units",
+      "description": "A pure UnitsML unit expression normalizes through the Plurimath model, but is not a proposition and has no Lean unit statement alignment; reported as unsupported_unit_expression.",
+      "informal": {
+        "notation": "unitsml",
+        "text": "m*s^-2"
+      },
+      "lean": "theorem acceleration_unit (a : ℝ) : a = a := by sorry",
+      "expect": {
+        "status": "unsupported",
+        "diagnostic_codes": [
+          "unsupported_unit_expression"
+        ],
+        "checks": {
+          "informal_normalization": "pass",
+          "lean_parse": "pass"
+        }
+      }
+    }
+  ]
+}

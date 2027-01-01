@@ -1,0 +1,672 @@
+= Autoformalization alignment (`plurimath.autoformalization/1`)
+:toc:
+
+This document specifies the deterministic notation-normalization and
+syntactic alignment layer for LLM autoformalization pipelines proposed in
+https://github.com/plurimath/plurimath/issues/849[plurimath#849]. Plurimath
+parses an informal math statement, writes its canonical normal form, parses
+a Lean 4 statement in a documented subset, and reports a structural
+alignment verdict with named checks, differences and diagnostics.
+
+*This is a syntactic, structural check, not a prover.* An `aligned` status
+means the two sides agree structurally under the rules below. It does not
+prove the Lean statement, does not type-check Lean beyond the statement
+header, does not establish mathematical equivalence, and makes no claim
+about compile success. See <<limits>>.
+
+The machine-readable artifacts are:
+
+* link:autoformalization.schema.json[`autoformalization.schema.json`]: JSON
+  Schema (draft 2020-12) for the request and response documents.
+* link:autoformalization-tools.json[`autoformalization-tools.json`]:
+  neutral agent tool definitions (`plurimath.llm-tools/1`) for
+  `plurimath_normalize`, `plurimath_parse_lean` and `plurimath_align`.
+* `spec/fixtures/autoformalization/corpus-v1.json`: the curated
+  informal-to-Lean corpus, replayed by
+  `spec/plurimath/autoformalization_corpus_spec.rb`.
+* `scripts/autoformalization_report.rb`: reports measured alignment rates
+  over the corpus.
+
+The envelope conventions follow the host-compile contract of
+https://github.com/plurimath/plurimath/issues/839[plurimath#839]: a schema
+String (`plurimath.autoformalization/1`), a closed set of request fields,
+canonical JSON with keys sorted at every level and no whitespace, and no
+exceptions for malformed requests. This slice depends only on
+`origin/main` APIs (`Plurimath::Math.parse`, the canonical writers and the
+ParseError diagnostics of https://github.com/plurimath/plurimath/issues/817[plurimath#817]);
+where a later sibling lands (`plurimath#852` semantic equivalence,
+`plurimath#846`/`#848` Lean and Metamath notations, `plurimath#853`/`#854`
+MathML intent and OpenMath) the token-level normalization and Lean
+statement header here can be tightened onto those shared models.
+
+== Ruby entry points
+
+`Plurimath::Autoformalization` is autoloaded with `Plurimath`:
+
+[source,ruby]
+----
+Plurimath::Autoformalization.normalize(text, notation, targets: DEFAULT_TARGETS)
+Plurimath::Autoformalization.parse_lean(lean_text)
+Plurimath::Autoformalization.align(informal_text, lean_text,
+                                   notation: :latex, targets: DEFAULT_TARGETS)
+Plurimath::Autoformalization.request(json_string)
+----
+
+Every entry point returns a value and never raises a raw Plurimath
+exception for input it was asked to judge.
+
+=== normalize
+
+`normalize(text, notation, targets: %w[asciimath latex mathml])` parses
+`text` in `notation` through `Plurimath::Math.parse`, keeps the canonical
+`Plurimath::Math::Formula` model, and writes each target notation through
+the existing canonical writer (`to_asciimath`, `to_latex`, `to_mathml`,
+`to_unicodemath`, `to_html`, `to_omml`, `to_mathml(unitsml: { xml: true })`
+for `unitsml`, `to_openmath(version: 2)`, `to_content_mathml(version: 2)`).
+It returns a `Plurimath::Autoformalization::NormalForm`:
+
+[source,ruby]
+----
+form = Plurimath::Autoformalization.normalize("\\frac{a}{b} + x^2", :latex)
+form.ok?          # => true
+form.notation     # => "latex"
+form.model        # => #<Plurimath::Math::Formula ...>
+form.normal_form  # => "frac(a)(b) + x^(2)"  (the AsciiMath output)
+form.outputs      # => {"asciimath" => ..., "latex" => ..., "mathml" => ...}
+form.stats        # => {"bytes" => 17, "nodes" => 8, "depth" => 2}
+form.diagnostics  # => []
+form.to_h         # string-keyed wire document (schema, operation, ok, ...)
+----
+
+`normal_form` is the AsciiMath output; it is `nil` when `asciimath` was not
+requested. The call is deterministic: the same text, notation and targets
+produce the same outputs and the same `to_h` document. Replay in the report
+and corpus tests is byte-stable.
+
+Input notations are the `Plurimath::Math::VALID_TYPES` keys: `asciimath`,
+`latex`, `mathml`, `unicode`, `html`, `omml`, `unitsml`, `pma`,
+`openmath`, `content_mathml`. Writable targets are the same list without
+`pma` (input-only). Two output notations cover the domain: the returned
+`outputs` may include `unitsml`, which is MathML carrying UnitsML XML.
+
+`normalize` refuses, with a structured diagnostic and `ok? == false`:
+
+|===
+| Code | Condition
+
+| `invalid_input`
+| `text` is not a String with valid encoding, or uses an
+  incompatible encoding.
+
+| `empty_input`
+| `text` is blank.
+
+| `invalid_notation`
+| `notation` is not a String/Symbol or not one of the input notations.
+
+| `unsupported_target`
+| A target is not writable (for example `pma`).
+
+| `invalid_option`
+| `targets` is empty or holds a non-string/non-symbol entry.
+
+| `parse_error`
+| The parser refused `text`; carries `char_offset`, `byte_offset`,
+  `category` and the parser exception class as `cause`.
+
+| `missing_dependency`
+| An optional stage gem is unavailable.
+
+| `unsupported_output` / `write_error`
+| A canonical writer refused the parsed model.
+
+| `depth_exceeded` / `internal_error`
+| Guard rails; never expected for supported input.
+|===
+
+=== parse_lean
+
+`parse_lean(text)` parses a Lean 4 statement in the supported subset
+(<<lean-subset>>) and returns a `Plurimath::Autoformalization::LeanParseResult`
+with `status` (`:parsed`, `:unparseable` or `:unsupported`), `statement`
+(a `LeanStatement` or nil) and `diagnostics`. See <<lean-subset>> for the
+grammar and refusals.
+
+=== align
+
+`align(informal_text, lean_text, notation: :latex, targets: ...)` returns
+a `Plurimath::Autoformalization::AlignmentReport`:
+
+[source,ruby]
+----
+report = Plurimath::Autoformalization.align(
+  "\\forall x \\in \\mathbb{R}, x^2 \\ge 0",
+  "theorem sq_nonneg (x : ℝ) : x ^ 2 ≥ 0 := by sorry",
+  notation: :latex,
+)
+report.status          # => :aligned
+report.aligned?        # => true
+report.checks          # => [Check(name: "informal_normalization", :pass), ...]
+report.differences     # => []
+report.diagnostics     # => []
+report.lean            # => LeanStatement (kind :theorem, name "sq_nonneg", ...)
+report.normal_form     # => NormalForm
+report.normalized_informal # => "forall x in mathbb(R) , x^(2) ge 0"
+report.to_h            # string-keyed deterministic report document
+----
+
+The report document always carries the keys required by the contract:
+
+[source,json]
+----
+{
+  "schema": "plurimath.autoformalization/1",
+  "operation": "align",
+  "status": "misaligned",
+  "aligned": false,
+  "informal": {
+    "notation": "latex",
+    "text": "...",
+    "normal_form": "...",
+    "normalized": {"asciimath": "...", "latex": "...", "mathml": "..."},
+    "stats": {"bytes": 35, "nodes": 9, "depth": 3}
+  },
+  "lean": {
+    "kind": "theorem", "name": "sq_positive",
+    "binders": [{"bracket": "explicit", "names": ["x"], "type": "ℝ",
+                 "type_tokens": ["ℝ"], "role": "variable"}],
+    "conclusion": "x ^ 2 > 0",
+    "conclusion_tokens": ["x", "^", "2", ">", "0"],
+    "structure": {
+      "quantifier_kinds": ["forall"],
+      "binders": [{"kind": "forall", "names": ["x"], "type_tokens": ["ℝ"]}],
+      "assumptions": [], "claims": ["x ^ 2 > 0"], "issues": []
+    },
+    "proof": {"present": true, "style": "by"}
+  },
+  "checks": [
+    {"name": "informal_normalization", "status": "pass", "details": {...}},
+    ...
+  ],
+  "differences": [{"code": "connective_missing_in_lean", "detail": "..."}],
+  "diagnostics": []
+}
+----
+
+`informal.normal_form` is always the canonical AsciiMath normal form when
+normalization succeeded: `align` adds `asciimath` to the requested targets
+when it is missing, because the structural comparison is derived from it.
+The `normalized` object holds the requested targets.
+
+== Lean 4 statement subset
+
+`parse_lean` accepts:
+
+. Optional leading `import ...` lines and Lean comments (`-- ...`,
+  `/- ... -/`, nested block comments).
+. Optional `private`/`protected` modifier.
+. One declaration header:
+  * `theorem NAME BINDER* : CONCLUSION := PROOF`
+  * `lemma NAME BINDER* : CONCLUSION := PROOF`
+  * `example BINDER* : CONCLUSION := PROOF`
+  * a bare proposition `CONCLUSION` (no `:=`).
+. `BINDER` is one or more groups:
+  * `(names : type)` explicit,
+  * `{names : type}` implicit,
+  * `⦃names : type⦄` strict implicit,
+  * with one or more whitespace-separated names in a group (for example
+    `(a b : ℝ)`).
+. `CONCLUSION` is any expression over the common token vocabulary of
+  <<token-normalization>>: quantifiers (`∀`, `∃`, `∀ x : ℝ, ...`),
+  implications (`→`), connectives (`∧`, `∨`, `¬`, `↔`), relations
+  (`=`, `≠`, `<`, `>`, `≤`, `≥`, `∈`), arithmetic (`+ - * / ^`), function
+  names (`sqrt`, `abs`, `sin`, `cos`, `tan`, `log`, `exp`, ...), dotted
+  identifiers (`Real.sqrt` is aliased to `sqrt`), type constants
+  (`ℝ`, `ℕ`, `ℤ`, `ℚ`, `ℂ`, `Type`, `Prop`, `Sort`) and identifiers.
+  Brackets `()`, `[]`, `{}` and `⟨⟩` must balance.
+. `PROOF` after `:=` is opaque: it is never parsed or checked. Its style is
+  recorded as `"by"` when the body begins with `by`, otherwise `"term"`.
+
+=== Binder roles
+
+Each binder group gets a `role`:
+
+* `hypothesis` when the normalized type tokens contain a relation or logical
+  connective other than `→` (`=`, `≠`, `<`, `>`, `≤`, `≥`, `∈`, `∧`, `∨`,
+  `¬`, `↔`, `∀`, `∃`) — for example `(h : x > 0)` or `(hp : p ∧ q)`;
+* `variable` otherwise — for example `(x : ℝ)`, `(a b : ℝ)`,
+  `(f : ℝ → ℝ)`, `{α : Type}`.
+
+This is a syntactic heuristic. A proposition variable `(h : P)` and a
+proposition-valued function `(h : P → Q)` have arrow-only or identifier-only
+types and are therefore classified as variables; `(p : Prop)` is a variable.
+A binder condition such as Lean's `∀ ε > 0, ...` is outside the subset and
+is reported as `lean_unsupported` (structure issue `unsupported_binder`).
+
+=== Statement structure (common connective shape)
+
+`StatementShape` builds the same shape from both sides:
+
+* leading `∀`/`∃` quantifiers bind the tokens up to the binder comma; the
+  binder segment is `names : type`, `names ∈ domain` or bare names, and the
+  binder ends at the first top-level comma *after* the separator (so
+  `∀ a , b ∈ ℝ , P` binds names `a` and `b` with type `ℝ`);
+* top-level `→` splits an implication chain into *assumptions* (all
+  antecedents) and the conclusion;
+* top-level `∧` splits the conclusion into *claims* (its conjuncts);
+* for a Lean declaration, variable binders become `∀` quantifier binders,
+  hypothesis binder types become assumptions (before any conclusion
+  antecedents, preserving order), and a conclusion beginning with `∀`/`∃`
+  contributes its own binders.
+
+The shape exposes `quantifier_kinds` (one entry per bound name),
+`binder_triples` (`[kind, name, type_tokens]`), `assumptions`, `claims`,
+`claim_signatures`/`assumption_signatures` (the first top-level relation
+token of each atom, or `"atom"`) and `issues`. A shape with issues (empty
+claim, empty assumption, unsupported or empty binder) is not valid.
+
+== Token normalization
+
+Every comparison runs over a normalized token stream produced by
+`Plurimath::Autoformalization::TokenNormalizer`. The informal side is the
+canonical AsciiMath output of the Plurimath AsciiMath writer; the Lean side
+is the conclusion text and binder types. The vocabulary is closed and
+syntactic:
+
+* **Operators and connectives** unify to one symbol per meaning:
+  `forall`/`∀` → `∀`, `exists`/`∃` → `∃`, `in` → `∈`, `ge`/`geq`/`≥` → `≥`,
+  `le`/`leq`/`≤` → `≤`, `gt`/`>` → `>`, `lt`/`<` → `<`,
+  `ne`/`neq`/`≠` → `≠`, `Rightarrow`/`implies`/`→`/`->` → `→`,
+  `hArr`/`Leftrightarrow`/`iff`/`↔` → `↔`, `^^`/`wedge`/`land`/`∧` → `∧`,
+  the writer's `"P{lor}"` placeholder → `∨`, `not`/`¬` → `¬`,
+  `cdot`/`times`/`×`/`·` → `*`, `−` → `-`, and `∧`/`∨`/`¬`/`→`/`↔` unicode
+  and arrow variants. `=>` is not special-cased in Lean (where it is a
+  lambda arrow); Lean `→` is.
+* **Greek letters** unify spellings: `alpha` and `α` → `α`, ...,
+  `Delta` and `Δ` → `Δ`.
+* **Type constants** unify: `mathbb(R)` and `mathbb("P{RR}")` and `RR` and
+  `Real` → `ℝ`; `NN`/`Nat` → `ℕ`; `ZZ`/`Int` → `ℤ`; `QQ`/`Rat` → `ℚ`;
+  `CC`/`Complex` → `ℂ`.
+* **Functions** unify: `Real.sqrt` → `sqrt`, `Real.sin` → `sin`, `ln` →
+  `log`, `rm(...)` is unwrapped to its identifier content, and the
+  AsciiMath writer's spacing placeholders (`"P{\\;}"`, other `"P{...}"`
+  strings) are dropped.
+* **`frac(A)(B)`** from the AsciiMath writer becomes `( A ) / ( B )`.
+* **Single-argument function calls** `sqrt ( x )`, `abs ( x )` become
+  `sqrt x`, `abs x`.
+* **Redundant parentheses** around one identifier, number or type constant
+  are removed (`x^(2)` and `x ^ 2` both tokenize as `x ^ 2`).
+* **Implicit multiplication** between adjacent operands becomes `*`:
+  `2 x y` and `2 * x * y` both tokenize as `2 * x * y`; `2(x+1)` and
+  `2 * (x + 1)` likewise. A function name followed by `(` is a call, not a
+  product.
+
+Anything else stays a literal identifier token; the tokenizer never guesses
+semantics. `3.5` is one number token; `Real.pi` becomes `π`; `∞`/`infty`
+unify; `|` stays a bar token.
+
+== Alignment checks and status
+
+`align` always emits nine checks in this fixed order:
+
+[cols="1,3",options="header"]
+|===
+| Check | What it compares
+
+| `informal_normalization`
+| `normalize` succeeded (pass) or failed (fail) on the informal side.
+
+| `lean_parse`
+| The Lean statement parsed (pass), failed syntax (fail), or is outside
+  the subset (skipped, reason `lean_unsupported`).
+
+| `binder_alignment`
+| Multiset of `[kind, name, type_tokens]` binder triples. Skipped with
+  reason `no_informal_binders` when the informal statement has no explicit
+  quantifier binders (universal quantification is implicit) and Lean has
+  some; passes trivially when both are empty.
+
+| `connective_structure`
+| Quantifier kinds (with the implicit-∀ compatibility of
+  <<implicit-binders>>), multisets of logical/relation tokens
+  (`∀ ∃ ∧ ∨ ¬ → ↔ = ≠ < > ≤ ≥ ∈`), claim count and assumption count over
+  the proposition tokens. Details record whether the two sides share a
+  common connective structure.
+
+| `operand_alignment`
+| Multiset of identifiers and numeric literals over the proposition
+  tokens (assumption atoms + claim atoms).
+
+| `operator_alignment`
+| Multiset of arithmetic and function operators (`+ - * / ^ sqrt sum prod
+  int lim abs sin cos tan ...`) over the proposition tokens. `frac` is
+  already `/`; implicit products are already `*`.
+
+| `normal_form_comparison`
+| Ordered claims token-for-token and assumptions as a multiset.
+
+| `forward_shadow`
+| The "Lean ⇒ informal" structural shadow: multiset containment
+  `lean.assumptions ⊆ informal.assumptions` and
+  `informal.claims ⊆ lean.claims`. Skipped with reason
+  `no_common_connective_structure` when the sides do not share a common
+  connective structure.
+
+| `backward_shadow`
+| The "informal ⇒ Lean" structural shadow: multiset containment
+  `informal.assumptions ⊆ lean.assumptions` and
+  `lean.claims ⊆ informal.claims`. Skipped with reason
+  `no_common_connective_structure` under the same condition.
+|===
+
+[[implicit-binders]]
+An informal statement with no explicit binders is compatible with Lean
+declaration binders (all `∀`): the universal quantification is treated as
+implicit. An explicit `∃` on either side, or any explicit quantifier on the
+informal side, must match exactly.
+
+"Common connective structure" for the shadow checks means: compatible
+quantifier kinds, the same *set* of claim relation signatures (the first
+top-level relation of each claim, or `"atom"`), and the same set of
+assumption relation signatures. Counts may differ — that is exactly what
+the shadow checks detect. When the signature sets differ (for example
+informal `≥` against Lean `>`), the shadow checks are skipped and the
+relation mismatch is reported by `connective_structure` and
+`normal_form_comparison`.
+
+Structural checks are skipped with a recorded `details.reason` when the
+inputs cannot be compared: `unsupported_unit_expression`,
+`informal_unavailable`, `unsupported_informal_statement`,
+`lean_unavailable`, `unsupported_lean_statement`, `unsupported_unit_expression`,
+or `no_common_connective_structure` for the shadows.
+
+=== Status
+
+`status` is decided from the diagnostics first, then the checks:
+
+* `:unparseable` — any diagnostic code in `parse_error`, `lean_parse_error`,
+  `invalid_input`, `empty_input`;
+* `:unsupported` — otherwise, any diagnostic code in `invalid_notation`,
+  `unsupported_target`, `invalid_option`, `lean_unsupported`,
+  `unsupported_unit_expression`, `unsupported_informal_statement`,
+  `unsupported_output`, `write_error`, `missing_dependency`,
+  `depth_exceeded`, `internal_error`;
+* `:aligned` — no diagnostics and no check with status `fail` (skipped
+  checks do not fail the verdict);
+* `:misaligned` — otherwise.
+
+The `aligned` boolean in the report document is `status == "aligned"`.
+Unparseable outranks unsupported when both sides fail. The report always
+contains all nine checks.
+
+== Wire contract
+
+`Plurimath::Autoformalization.request(json)` accepts one request document as
+a JSON String and returns the canonical JSON response String (keys sorted
+at every level, no whitespace). A malformed envelope is reported with error
+code `invalid_request` and never raises.
+
+Request documents carry `schema` (`"plurimath.autoformalization/1"`) and
+`operation`:
+
+|===
+| Operation | Required fields | Optional
+
+| `normalize` | `text`, `notation` | `targets`
+| `parse_lean` | `lean` | —
+| `align` | `informal`, `notation`, `lean` | `targets`
+|===
+
+Unknown fields, missing required fields, a wrong `schema`, an unknown
+`operation`, invalid JSON, a non-object document and a non-string request
+are refused with `invalid_request`. `targets` is a notation name or an
+array of notation names.
+
+The response envelope is:
+
+[source,json]
+----
+{
+  "schema": "plurimath.autoformalization/1",
+  "operation": "normalize",
+  "ok": true,
+  "result": { ...operation result... },
+  "error": null
+}
+----
+
+`error` is non-null only for an `invalid_request` envelope failure (with
+`operation` and `result` null). `ok` is the operation outcome:
+
+* `normalize`: `NormalForm#ok?` (normalization succeeded);
+* `parse_lean`: the statement parsed (`status == "parsed"`);
+* `align`: the alignment status is `aligned`.
+
+For `align`, `misaligned`, `unparseable` and `unsupported` therefore give
+`ok: false` with `error: null` and the full report in `result` (which
+carries its own `status`, `checks`, `differences` and `diagnostics`).
+`result` for `normalize` is `NormalForm#to_h` without `schema`,
+`operation`, `ok`; for `parse_lean` it is `LeanParseResult#to_h`; for
+`align` it is `AlignmentReport#to_h` without `schema`, `operation`.
+
+== Failure taxonomy
+
+=== Diagnostics
+
+|===
+| Code | Meaning
+
+| `invalid_request` | Request envelope error (wire only).
+| `invalid_input` | Non-string or badly encoded input.
+| `empty_input` | Blank informal text or Lean statement.
+| `parse_error` | The Plurimath parser refused the informal text; offsets/
+  category come from the ParseError diagnostics.
+| `invalid_notation` | Unknown informal notation.
+| `unsupported_target` | Target notation has no writer (for example `pma`).
+| `invalid_option` | Malformed option value (empty/non-string targets).
+| `unsupported_output` / `write_error` | A canonical writer refused the model.
+| `missing_dependency` | Optional stage gem unavailable.
+| `depth_exceeded` / `internal_error` | Guard rails.
+| `lean_parse_error` | Lean syntax error inside the subset (unbalanced
+  bracket, missing `:`, missing conclusion/proof, missing `:=`, missing or
+  malformed binder group, operator at an edge, missing declaration name,
+  `:=` in a bare proposition).
+| `lean_unsupported` | Well-formed Lean outside the subset: `def`/`abbrev`/
+  `axiom`/`instance`/`structure`/`inductive`/`class`/`opaque` declarations and
+  commands (`open`, `variable`, ...), `let`, `fun`, `match`, `do`, `have`,
+  `calc`, `show`, `if/then/else`, `by`/`sorry` inside a statement, big
+  operators (`∑`, `∏`, `∫`), `@`, `⟨⟩`, `@[...]` attributes, instance
+  binders `[...]`, binder defaults `:=`, and binder conditions (`∀ ε > 0`).
+| `unsupported_unit_expression` | The informal input is a UnitsML unit
+  expression (not a proposition); normalization still succeeds.
+| `unsupported_informal_statement` | The parsed informal formula has no
+  statement structure in the subset (dangling quantifier, unsupported
+  binder segment).
+|===
+
+=== Differences
+
+|===
+| Code | Check | Meaning
+
+| `binder_missing_in_lean` / `binder_missing_in_informal`
+| `binder_alignment`
+| A binder triple exists on one side only.
+
+| `quantifier_mismatch` | `connective_structure`
+| Quantifier kinds differ and implicit-∀ compatibility does not apply.
+
+| `connective_missing_in_lean` / `connective_missing_in_informal`
+| `connective_structure`
+| A logical/relation operator count differs.
+
+| `claim_count_mismatch` / `assumption_count_mismatch`
+| `connective_structure`
+| The number of claims (conjuncts) or assumptions differs.
+
+| `operand_missing_in_lean` / `operand_missing_in_informal`
+| `operand_alignment`
+| An identifier or numeric literal count differs.
+
+| `operator_missing_in_lean` / `operator_missing_in_informal`
+| `operator_alignment`
+| An arithmetic/function operator count differs.
+
+| `normal_form_claim_mismatch`
+| `normal_form_comparison`
+| The claim at an index differs token-for-token.
+
+| `normal_form_assumption_missing_in_lean` /
+  `normal_form_assumption_missing_in_informal`
+| `normal_form_comparison`
+| An assumption atom differs.
+
+| `claim_missing_in_lean`
+| `forward_shadow`
+| Informal claims a conjunct Lean does not (Lean does not imply informal).
+
+| `assumption_missing_in_informal`
+| `forward_shadow`
+| Lean assumes a hypothesis informal does not (Lean is stronger).
+
+| `assumption_missing_in_lean`
+| `backward_shadow`
+| Informal assumes a hypothesis Lean does not (Lean is weaker).
+
+| `claim_missing_in_informal`
+| `backward_shadow`
+| Lean claims a conjunct informal does not (informal does not imply Lean).
+|===
+
+[[limits]]
+== Limits and honest caveats
+
+* **Not a prover, not semantic equivalence.** `aligned` is a syntactic
+  structural verdict. It does not prove the Lean statement, does not run
+  Lean, does not type-check terms, does not detect vacuous or false
+  statements, and does not establish logical equivalence. Two statements
+  can be aligned under these checks and still differ mathematically (for
+  example by a hypothesis that the informal text leaves implicit), or be
+  misaligned though equivalent under a rewrite the token rules do not
+  know (for example `x^2 ≥ 0` versus `0 ≤ x^2`).
+* **Curated corpus, not a benchmark sample.** The 23 corpus pairs are
+  hand-curated positives, negatives, parse errors, unsupported inputs and a
+  units case. The reported rates describe this fixture only; no
+  ShadowBench/miniF2F accuracy, compile-rate or semantic-alignment
+  precision/recall claim is made.
+* **Token vocabulary is closed.** Only the spellings in
+  <<token-normalization>> unify. Notation outside it stays literal
+  identifiers and will usually show up as operand/operator/claim
+  differences. Parentheses remain significant for grouping (except around
+  a single token, and for `frac` and single-argument function calls);
+  `x^(2 + 1)` and `x^2 + 1` differ, and so do `(a + b) * c` and `a + b * c`.
+* **No algebra or arithmetic.** `a + b` and `b + a` differ token-for-token
+  (though their operand and operator multisets match); `2 * x` and `x + x`
+  differ; `≤` and `<` differ; no normalization of `↔` into two implications.
+* **Binder classification is heuristic.** A binder is a hypothesis only
+  when its type contains a non-arrow connective or relation. `(h : P)`,
+  `(h : P → Q)` and `(p : Prop)` are variables. Lean binder conditions
+  such as `∀ ε > 0, ...` are refused as unsupported rather than rewritten.
+* **Statement structure is shallow.** Only top-level quantifiers,
+  implications (`→`) and conjunctions (`∧`) are decomposed. `∨`, `↔`,
+  nested connectives and `¬` stay inside atoms and are compared through
+  connective multisets and normalized text. Binder types with top-level
+  commas are not supported.
+* **Units.** UnitsML inputs normalize through the Plurimath model, but a
+  pure unit expression is not a proposition and the Lean statement subset
+  has no unit annotations, so statement alignment reports
+  `unsupported_unit_expression`. Units/quantity typing in alignment is
+  future work.
+* **Lean subset only.** `parse_lean` reads the declaration header and
+  common token vocabulary; the proof body is opaque, instance binders,
+  binder defaults, `let`/`fun`/`match`/`if` and big operators are
+  unsupported, and type class semantics are not checked.
+* **Determinism.** Outputs are deterministic: no timestamps, no hash
+  ordering (keys are sorted in wire responses and details), and the same
+  input gives the same bytes. The report script reports reproducible
+  counts only; no latency/token measurements are included in this slice.
+
+== Corpus and measured metrics
+
+`spec/fixtures/autoformalization/corpus-v1.json` (`plurimath.autoformalization.corpus/1`)
+holds 23 curated pairs in five kinds: 10 `positive`, 7 `negative`,
+2 `parse-error`, 3 `unsupported` and 1 `units`. The negatives cover relation,
+constant, hypothesis (dropped and added), identifier and conjunct drift;
+the conjunct cases exercise asymmetric forward/backward shadow outcomes
+(`negative-dropped-conjunct` passes backward and fails forward;
+`negative-extra-conjunct` passes forward and fails backward).
+
+Replay the corpus:
+
+[source,sh]
+----
+bundle exec rspec spec/plurimath/autoformalization_corpus_spec.rb \
+                    spec/plurimath/autoformalization_spec.rb
+----
+
+Report measured metrics:
+
+[source,sh]
+----
+bundle exec ruby -Ilib scripts/autoformalization_report.rb
+bundle exec ruby -Ilib scripts/autoformalization_report.rb --json
+----
+
+The script replays every case, compares the measured status, diagnostic
+codes and expected check statuses, prints the summary, and exits 1 on any
+expectation mismatch (2 on usage/corpus errors). Measured on the corpus-v1
+fixture:
+
+[source,text]
+----
+cases: 23
+normalization success: 21/23 (91.3%)
+expectation matches: 23/23 (100.0%)
+
+status:
+  aligned      10/23 (43.5%)
+  misaligned    7/23 (30.4%)
+  unparseable   2/23 (8.7%)
+  unsupported   4/23 (17.4%)
+
+by kind:
+  negative      7 cases: aligned=0 misaligned=7 unparseable=0 unsupported=0
+  parse-error   2 cases: aligned=0 misaligned=0 unparseable=2 unsupported=0
+  positive     10 cases: aligned=10 misaligned=0 unparseable=0 unsupported=0
+  units         1 cases: aligned=0 misaligned=0 unparseable=0 unsupported=1
+  unsupported   3 cases: aligned=0 misaligned=0 unparseable=0 unsupported=3
+
+checks (pass/fail/skipped):
+  informal_normalization    21/  2/  0
+  lean_parse                20/  1/  2
+  binder_alignment          11/  0/ 12
+  connective_structure      12/  5/  6
+  operand_alignment         11/  6/  6
+  operator_alignment        15/  2/  6
+  normal_form_comparison    10/  7/  6
+  forward_shadow            11/  3/  9
+  backward_shadow           11/  3/  9
+
+difference codes:
+  assumption_count_mismatch                  2
+  claim_count_mismatch                       2
+  claim_missing_in_informal                  3
+  claim_missing_in_lean                      3
+  connective_missing_in_informal             3
+  connective_missing_in_lean                 3
+  normal_form_assumption_missing_in_informal 1
+  normal_form_assumption_missing_in_lean     1
+  normal_form_claim_mismatch                 5
+  operand_missing_in_informal                7
+  operand_missing_in_lean                    7
+  operator_missing_in_informal               2
+  operator_missing_in_lean                   2
+----
+
+All 10 positive pairs align (100% of curated positives), all 7 negative
+pairs are detected as misaligned, both parse-error pairs are unparseable,
+and the 4 unsupported cases (3 unsupported inputs plus the units case) are
+reported as unsupported with their diagnostics. Normalization succeeds for
+21 of 23 informal sides; the two failures are the deliberately malformed
+LaTeX fragment and the deliberately unknown notation. These are the
+measured corpus numbers for this slice, not an external benchmark result.

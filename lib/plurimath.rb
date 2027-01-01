@@ -44,6 +44,7 @@ module Plurimath
   autoload :NativeKernel, "plurimath/native_kernel"
   autoload :Accessibility, "plurimath/accessibility"
   autoload :Asciimath, "plurimath/asciimath"
+  autoload :Autoformalization, "plurimath/autoformalization"
   autoload :Openmath, "plurimath/openmath"
   autoload :ContentMathml, "plurimath/content_mathml"
   autoload :Pma, "plurimath/pma"

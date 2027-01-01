@@ -1,0 +1,357 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:plurimath:autoformalization:1",
+  "title": "Plurimath autoformalization contract (plurimath.autoformalization/1)",
+  "description": "Request and response documents of the deterministic autoformalization contract (plurimath#849): notation normalization to canonical Plurimath normal forms, Lean 4 statement parsing over the supported subset, and syntactic semantic-alignment reports. A request is accepted by Plurimath::Autoformalization.request; a response is its canonical JSON output. See docs/autoformalization.adoc for the prose specification. The contract follows the envelope conventions of the host-compile contract (plurimath#839): a schema String, a closed field set and deterministic sorted-key JSON.",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/response" }
+  ],
+  "$defs": {
+    "request": {
+      "oneOf": [
+        { "$ref": "#/$defs/normalizeRequest" },
+        { "$ref": "#/$defs/parseLeanRequest" },
+        { "$ref": "#/$defs/alignRequest" }
+      ]
+    },
+    "targets": {
+      "description": "Target notation(s) of the normalized outputs; a notation name or an array of notation names. Valid writable notations are asciimath, latex, mathml, unicode, html, omml, unitsml, openmath and content_mathml; an unsupported target is reported as unsupported_target.",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      ]
+    },
+    "normalizeRequest": {
+      "type": "object",
+      "description": "Normalize formula text in one notation to canonical output notations.",
+      "required": ["schema", "operation", "text", "notation"],
+      "properties": {
+        "schema": { "const": "plurimath.autoformalization/1" },
+        "operation": { "const": "normalize" },
+        "text": { "type": "string" },
+        "notation": {
+          "type": "string",
+          "description": "Input notation name (Plurimath::Math::VALID_TYPES keys): asciimath, latex, mathml, unicode, html, omml, unitsml, pma, openmath or content_mathml."
+        },
+        "targets": { "$ref": "#/$defs/targets" }
+      },
+      "additionalProperties": false
+    },
+    "parseLeanRequest": {
+      "type": "object",
+      "description": "Parse a Lean 4 statement in the supported subset into binders, conclusion and common connective structure.",
+      "required": ["schema", "operation", "lean"],
+      "properties": {
+        "schema": { "const": "plurimath.autoformalization/1" },
+        "operation": { "const": "parse_lean" },
+        "lean": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "alignRequest": {
+      "type": "object",
+      "description": "Align an informal math statement with a formal Lean 4 statement.",
+      "required": ["schema", "operation", "informal", "notation", "lean"],
+      "properties": {
+        "schema": { "const": "plurimath.autoformalization/1" },
+        "operation": { "const": "align" },
+        "informal": { "type": "string" },
+        "notation": {
+          "type": "string",
+          "description": "Notation of the informal statement (Plurimath::Math::VALID_TYPES keys)."
+        },
+        "lean": { "type": "string" },
+        "targets": { "$ref": "#/$defs/targets" }
+      },
+      "additionalProperties": false
+    },
+    "response": {
+      "type": "object",
+      "description": "The response envelope: ok is true when the operation succeeded (normalize: normalization succeeded; parse_lean: the statement parsed; align: status is aligned). error is non-null only for a malformed request envelope.",
+      "required": ["schema", "operation", "ok", "result", "error"],
+      "properties": {
+        "schema": { "const": "plurimath.autoformalization/1" },
+        "operation": {
+          "oneOf": [
+            { "type": "null" },
+            { "enum": ["normalize", "parse_lean", "align"] }
+          ]
+        },
+        "ok": { "type": "boolean" },
+        "result": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/normalizeResult" },
+            { "$ref": "#/$defs/parseLeanResult" },
+            { "$ref": "#/$defs/alignResult" }
+          ]
+        },
+        "error": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/requestError" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "requestError": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "const": "invalid_request" },
+        "message": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "stats": {
+      "type": "object",
+      "description": "Parsed-tree statistics of a successful normalization.",
+      "required": ["bytes", "nodes", "depth"],
+      "properties": {
+        "bytes": { "type": "integer", "minimum": 0 },
+        "nodes": { "type": "integer", "minimum": 1 },
+        "depth": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "diagnostic": {
+      "type": "object",
+      "description": "A structured diagnostic. char_offset and byte_offset are zero-based offsets into the offending input and null when the underlying parser reports none; category is the parser refusal category or null; cause is the underlying exception class name or null.",
+      "required": ["code", "message", "char_offset", "byte_offset", "category", "cause"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "char_offset": { "type": ["integer", "null"] },
+        "byte_offset": { "type": ["integer", "null"] },
+        "category": { "type": ["string", "null"] },
+        "cause": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "normalizeResult": {
+      "type": "object",
+      "description": "Result of normalize: the canonical normal form (AsciiMath output, null when not requested or failed), every requested output keyed by notation, the tree statistics and the diagnostics.",
+      "required": ["notation", "normal_form", "outputs", "stats", "diagnostics"],
+      "properties": {
+        "notation": { "type": ["string", "null"] },
+        "normal_form": { "type": ["string", "null"] },
+        "outputs": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "stats": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/stats" }
+          ]
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/diagnostic" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "parseLeanResult": {
+      "type": "object",
+      "required": ["status", "lean", "diagnostics"],
+      "properties": {
+        "status": { "enum": ["parsed", "unparseable", "unsupported"] },
+        "lean": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/leanStatement" }
+          ]
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/diagnostic" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "leanStatement": {
+      "type": "object",
+      "description": "Parsed Lean statement components: declaration kind and name, binder groups (names, type text, normalized type tokens, role), conclusion text and normalized tokens, the common connective structure and the opaque proof style.",
+      "required": ["kind", "name", "binders", "conclusion", "conclusion_tokens", "structure", "proof"],
+      "properties": {
+        "kind": { "enum": ["theorem", "lemma", "example", "proposition"] },
+        "name": { "type": ["string", "null"] },
+        "binders": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/leanBinder" }
+        },
+        "conclusion": { "type": "string" },
+        "conclusion_tokens": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "structure": { "$ref": "#/$defs/structure" },
+        "proof": {
+          "type": "object",
+          "required": ["present", "style"],
+          "properties": {
+            "present": { "type": "boolean" },
+            "style": { "enum": ["by", "term", null] }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "leanBinder": {
+      "type": "object",
+      "required": ["bracket", "names", "type", "type_tokens", "role"],
+      "properties": {
+        "bracket": { "enum": ["explicit", "implicit", "strict_implicit"] },
+        "names": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "type": { "type": "string" },
+        "type_tokens": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "role": { "enum": ["variable", "hypothesis"] }
+      },
+      "additionalProperties": false
+    },
+    "structure": {
+      "type": "object",
+      "description": "The common connective structure shared by both sides: quantifier binders, assumption atoms (implication antecedents or Lean hypothesis binder types) and claim atoms (top-level conjuncts of the conclusion). Atoms are formatted token strings.",
+      "required": ["quantifier_kinds", "binders", "assumptions", "claims", "issues"],
+      "properties": {
+        "quantifier_kinds": {
+          "type": "array",
+          "items": { "enum": ["forall", "exists"] }
+        },
+        "binders": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/shapeBinder" }
+        },
+        "assumptions": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "claims": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "issues": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "shapeBinder": {
+      "type": "object",
+      "required": ["kind", "names", "type_tokens"],
+      "properties": {
+        "kind": { "enum": ["forall", "exists"] },
+        "names": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "type_tokens": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "check": {
+      "type": "object",
+      "description": "One named alignment check in fixed order: informal_normalization, lean_parse, binder_alignment, connective_structure, operand_alignment, operator_alignment, normal_form_comparison, forward_shadow, backward_shadow.",
+      "required": ["name", "status"],
+      "properties": {
+        "name": {
+          "enum": [
+            "informal_normalization",
+            "lean_parse",
+            "binder_alignment",
+            "connective_structure",
+            "operand_alignment",
+            "operator_alignment",
+            "normal_form_comparison",
+            "forward_shadow",
+            "backward_shadow"
+          ]
+        },
+        "status": { "enum": ["pass", "fail", "skipped"] },
+        "details": { "type": "object" }
+      },
+      "additionalProperties": false
+    },
+    "difference": {
+      "type": "object",
+      "description": "One structural difference found by a failed check; codes are listed in docs/autoformalization.adoc.",
+      "required": ["code"],
+      "properties": {
+        "code": { "type": "string" },
+        "detail": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "informalStatement": {
+      "type": "object",
+      "required": ["notation", "text", "normal_form", "normalized", "stats"],
+      "properties": {
+        "notation": { "type": "string" },
+        "text": { "type": ["string", "null"] },
+        "normal_form": { "type": ["string", "null"] },
+        "normalized": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            }
+          ]
+        },
+        "stats": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/stats" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "alignResult": {
+      "type": "object",
+      "description": "The alignment report: status, the normalized informal statement, the parsed Lean statement, the nine checks, the differences and the diagnostics. A syntactic structural check, not a prose proof.",
+      "required": ["status", "aligned", "informal", "lean", "checks", "differences", "diagnostics"],
+      "properties": {
+        "status": { "enum": ["aligned", "misaligned", "unparseable", "unsupported"] },
+        "aligned": { "type": "boolean" },
+        "informal": { "$ref": "#/$defs/informalStatement" },
+        "lean": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/leanStatement" }
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/check" }
+        },
+        "differences": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/difference" }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/diagnostic" }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

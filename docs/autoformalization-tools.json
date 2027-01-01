@@ -1,0 +1,135 @@
+{
+  "schema": "plurimath.llm-tools/1",
+  "contract": "plurimath.autoformalization/1",
+  "request_schema": "autoformalization.schema.json",
+  "response_schema": "autoformalization.schema.json#/$defs/response",
+  "guidance": [
+    "Normalize the informal statement with plurimath_normalize before asking a model to formalize it; keep the canonical normal form (AsciiMath by default) as the lineage record of what the model was actually given.",
+    "Ask the formalizer for a Lean 4 theorem, lemma, example or bare proposition in the documented statement subset: declaration binders `(names : type)` / `{names : type}`, a conclusion using the common math tokens, and a proof body after `:=` (opaque to the contract). Do not send Lean syntax outside the subset.",
+    "Call plurimath_parse_lean on the candidate Lean statement to inspect binder names/types, conclusion text and the common connective structure without attempting alignment.",
+    "Call plurimath_align with the original informal statement (text + notation) and the candidate Lean statement. Treat status=aligned as a structural agreement signal only; status=misaligned as a list of concrete differences to repair; status=unparseable as a syntax error in one side; status=unsupported as a construct outside the subset.",
+    "plurimath_align is a syntactic, structural check, not a prover: it does not prove the Lean statement, does not type-check Lean beyond the supported subset, and does not establish semantic equivalence. A statement aligned by it can still be false or miss hypotheses the informal text leaves implicit.",
+    "On misaligned, repair from checks and differences: claim_missing_in_lean / claim_missing_in_informal (the formal conclusion differs), assumption_missing_in_lean / assumption_missing_in_informal (hypotheses differ), operand_missing_in_* / operator_missing_in_* (notation or variable drift), and normal_form_claim_mismatch (normalized claim text differs).",
+    "On unparseable or unsupported, use diagnostics[].code, message and char_offset/byte_offset to locate the refusal; lean_parse_error points into the Lean string and parse_error into the informal input.",
+    "Every call is deterministic: the same request always produces the same response bytes."
+  ],
+  "tools": [
+    {
+      "name": "plurimath_normalize",
+      "description": "Parse formula text in one notation (asciimath, latex, mathml, unicode, html, omml, unitsml, pma, openmath, content_mathml) and return its canonical normal form: the Plurimath model plus the canonical AsciiMath (normal_form) and requested target outputs (asciimath, latex and mathml by default), tree statistics and structured diagnostics. Never raises for malformed input; failures are reported in diagnostics.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Formula text in the input notation."
+          },
+          "notation": {
+            "type": "string",
+            "description": "Input notation name (Plurimath::Math::VALID_TYPES keys).",
+            "enum": [
+              "omml",
+              "html",
+              "latex",
+              "mathml",
+              "unitsml",
+              "unicode",
+              "asciimath",
+              "pma",
+              "openmath",
+              "content_mathml"
+            ]
+          },
+          "targets": {
+            "type": "array",
+            "description": "Writable notations to emit (default [\"asciimath\", \"latex\", \"mathml\"]).",
+            "items": {
+              "type": "string",
+              "enum": [
+                "omml",
+                "html",
+                "latex",
+                "mathml",
+                "unitsml",
+                "unicode",
+                "asciimath",
+                "openmath",
+                "content_mathml"
+              ]
+            }
+          }
+        },
+        "required": ["text", "notation"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "plurimath_parse_lean",
+      "description": "Parse a Lean 4 statement in the supported subset (theorem/lemma/example declaration or bare proposition, with (names : type) / {names : type} / ⦃names : type⦄ binders and an opaque proof body after :=). Returns status (parsed, unparseable, unsupported), the statement components (kind, name, binders with names/type text/type tokens/role, conclusion text and normalized tokens, common connective structure) and structured diagnostics. Syntax outside the subset is reported as lean_unsupported; syntax errors as lean_parse_error.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "lean": {
+            "type": "string",
+            "description": "Lean 4 statement text (for example \"theorem sq (x : ℝ) : x ^ 2 ≥ 0 := by sorry\")."
+          }
+        },
+        "required": ["lean"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "plurimath_align",
+      "description": "Run the SA-PASS-style syntactic alignment of an informal math statement (latex, asciimath or mathml by default) against a formal Lean 4 statement in the supported subset. Returns status (aligned, misaligned, unparseable, unsupported), the normalized informal statement, the parsed Lean components, nine named checks (informal_normalization, lean_parse, binder_alignment, connective_structure, operand_alignment, operator_alignment, normal_form_comparison, forward_shadow, backward_shadow), differences and diagnostics. Structural check only: not a prover and not a semantic-equivalence proof.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "informal": {
+            "type": "string",
+            "description": "Informal statement text in the stated notation."
+          },
+          "notation": {
+            "type": "string",
+            "description": "Notation of the informal statement (Plurimath::Math::VALID_TYPES keys).",
+            "enum": [
+              "omml",
+              "html",
+              "latex",
+              "mathml",
+              "unitsml",
+              "unicode",
+              "asciimath",
+              "pma",
+              "openmath",
+              "content_mathml"
+            ]
+          },
+          "lean": {
+            "type": "string",
+            "description": "Candidate Lean 4 statement in the supported subset."
+          },
+          "targets": {
+            "type": "array",
+            "description": "Target notations recorded in informal.normalized (AsciiMath is always added because the normal form is derived from it).",
+            "items": {
+              "type": "string",
+              "enum": [
+                "omml",
+                "html",
+                "latex",
+                "mathml",
+                "unitsml",
+                "unicode",
+                "asciimath",
+                "openmath",
+                "content_mathml"
+              ]
+            }
+          }
+        },
+        "required": ["informal", "notation", "lean"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
