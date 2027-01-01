@@ -23,6 +23,10 @@ RSpec.describe Plurimath::Asciimath::Mapper do
   end
 
   it "parses through Amath.parse_model with dialect L on the Ruby engine" do
+    # The parsed-document cache is exercised by parse_cache_spec; this
+    # example asserts the amath call itself, so it runs with the cache off.
+    previous_cache_size = Plurimath.configuration.asciimath_cache_size
+    Plurimath.configuration.asciimath_cache_size = 0
     allow(Amath).to receive(:parse_model).and_call_original
     allow(Amath::Parser).to receive(:raw).and_call_original
 
@@ -31,6 +35,8 @@ RSpec.describe Plurimath::Asciimath::Mapper do
     expect(Amath).to have_received(:parse_model)
       .with("a+b", dialect: :legacy, engine: :ruby, decimal: ".").once
     expect(Amath::Parser).not_to have_received(:raw)
+  ensure
+    Plurimath.configuration.asciimath_cache_size = previous_cache_size
   end
 
   inputs.each do |input|

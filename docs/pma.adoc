@@ -213,7 +213,9 @@ stage contract]: the dialect is an option, not a second entry point.
 
 In Plurimath, `:pma` is an input type next to `:asciimath`.
 `Plurimath::Math.parse(text, :pma)` calls `Amath.parse_model(text, dialect: :pma,
-engine: :ruby, decimal: ".")`, and the AsciiMath mapper builds the formula
+engine: Plurimath.configuration.asciimath_engine, decimal: ".")` (the engine
+defaults to `:ruby`, see link:asciimath.adoc#parse-cache-and-engine[the
+AsciiMath parse cache and engine]), and the AsciiMath mapper builds the formula
 from the returned `Amath::Model::PmaDocument`. A measured value becomes the
 same `Uncertainty` node that the `ustd`, `uexp` and `ucov` calls of dialect L
 build (<<mapping>>). `:asciimath` keeps meaning dialect L. `:pma` is an input

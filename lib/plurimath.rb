@@ -193,6 +193,7 @@ module Plurimath
     %w[amath latexmath umath].each { |gem_name| load_typed_model(gem_name) }
     [
       Asciimath, Latex, UnicodeMath, Html, Omml, Mathml, Unitsml, Pma,
+      Asciimath::ParseCache,
       Openmath, ContentMathml, Math,
       # Accessibility handoff: load the generators, vocabulary and errors on
       # the main Ractor so worker Ractors can call to_speech/to_braille.

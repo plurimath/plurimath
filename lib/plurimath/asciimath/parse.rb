@@ -51,11 +51,12 @@ module Plurimath
 
       def parse_with_amath(text)
         # The raw-tree adapter serves the legacy grammar's contract: the tree
-        # and the refusal positions the testsuite corpus records are the Ruby
-        # engine's (amath's native engine reports a different refusal offset,
-        # e.g. "a/" at byte 2 instead of 1).
-        tree = ::Amath::Parser.raw(text, decimal: Plurimath.configuration.decimal,
-                                   engine: :ruby)
+        # and the default Ruby engine's refusal positions are what the
+        # testsuite corpus records. Plurimath.configuration.asciimath_engine
+        # selects another engine when a caller configures one.
+        configuration = Plurimath.configuration
+        tree = ::Amath::Parser.raw(text, decimal: configuration.decimal,
+                                         engine: configuration.asciimath_engine)
         SliceAdapter.convert(tree, text)
       rescue ::Amath::ParseError => e
         raise self.class.parse_failed(e, text)

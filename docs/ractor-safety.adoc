@@ -63,7 +63,8 @@ tables without loading anything.
 
 Each Ractor has its own `Plurimath::Configuration` inside its default
 Context. The main Ractor's settings (locale, `evaluation_max_iterations`,
-and a shareable `number_formatter`) are published as a shareable snapshot
+`asciimath_cache_size`, `asciimath_engine`, and a shareable
+`number_formatter`) are published as a shareable snapshot
 and seeded into newly created workers. Changes inside a worker never affect
 the main Ractor or other workers.
 
@@ -79,6 +80,12 @@ while sharing the Ractor's reference tables and XML state.
 - Lazily resolving tables (`SymbolTable`, UnicodeMath capture orders),
   parser state and the Moxml context/document belong to the Ractor's
   `Context::Runtime` and are never shared.
+- The AsciiMath parsed-document memo (`Asciimath::ParseCache`) is Ractor
+  state on `Context::Runtime` and is never published in the snapshot: a
+  worker starts with an empty cache and fills its own, bounded by
+  `asciimath_cache_size`. The Formula built from a cached document is always
+  a fresh object, so cached state is read-only after the parse that stored
+  it.
 - `Plurimath.warm_for_ractors!` is main-Ractor only; calling it in a worker
   is a no-op returning `Plurimath`.
 

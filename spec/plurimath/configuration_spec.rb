@@ -138,4 +138,63 @@ RSpec.describe Plurimath::Configuration do
       expect(configuration.decimal).to eq(".")
     end
   end
+
+  describe "#asciimath_cache_size" do
+    it "defaults to the bounded parse cache size" do
+      expect(described_class.new.asciimath_cache_size).to eq(256)
+    end
+
+    it "uses the configured size" do
+      configuration = described_class.new(asciimath_cache_size: 64)
+      expect(configuration.asciimath_cache_size).to eq(64)
+
+      configuration.asciimath_cache_size = 0
+      expect(configuration.asciimath_cache_size).to eq(0)
+    end
+
+    it "rejects a negative or non-integer size" do
+      expect { described_class.new(asciimath_cache_size: -1) }
+        .to raise_error(Plurimath::ConfigurationError, /non-negative Integer/)
+      expect { described_class.new(asciimath_cache_size: "256") }
+        .to raise_error(Plurimath::ConfigurationError, /non-negative Integer/)
+      expect do
+        described_class.new.asciimath_cache_size = nil
+      end.to raise_error(Plurimath::ConfigurationError, /non-negative Integer/)
+    end
+  end
+
+  describe "#asciimath_engine" do
+    it "defaults to the Ruby engine" do
+      expect(described_class.new.asciimath_engine).to eq(:ruby)
+    end
+
+    it "uses the configured engine" do
+      configuration = described_class.new(asciimath_engine: :native)
+      expect(configuration.asciimath_engine).to eq(:native)
+
+      configuration.asciimath_engine = :auto
+      expect(configuration.asciimath_engine).to eq(:auto)
+    end
+
+    it "rejects an unknown engine" do
+      expect { described_class.new(asciimath_engine: :bogus) }
+        .to raise_error(Plurimath::ConfigurationError,
+                        /unsupported AsciiMath engine/)
+      expect do
+        described_class.new.asciimath_engine = "ruby"
+      end.to raise_error(Plurimath::ConfigurationError,
+                         /unsupported AsciiMath engine/)
+    end
+  end
+
+  describe "snapshot" do
+    it "round-trips the AsciiMath settings" do
+      source = described_class.new(asciimath_cache_size: 32,
+                                   asciimath_engine: :auto)
+      restored = described_class.from_snapshot(source.snapshot)
+
+      expect(restored.asciimath_cache_size).to eq(32)
+      expect(restored.asciimath_engine).to eq(:auto)
+    end
+  end
 end
