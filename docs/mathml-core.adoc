@@ -68,8 +68,7 @@ The repository carries the compatibility checks in
 `spec/plurimath/mathml/core_compatibility_spec.rb` (legacy `<mfenced>`
 normalisation, token-level and wrapper `mathvariant`, `<menclose>`
 preservation) and the presentation-profile qualification described in
-link:presentation-profile.adoc#qualification[Presentation profile:
-Qualification]. Existing shared MathML 3/4 conformance corpus cases continue
+link:presentation-profile.adoc[Presentation profile]. Existing shared MathML 3/4 conformance corpus cases continue
 to be replayed by `spec/conformance/shared_corpus_spec.rb`. Import of the
 full WPT MathML Core test suite and additional MathML 3 test suites remains a
 tracked follow-up when those suites are vendored into the testsuite.
