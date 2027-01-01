@@ -78,7 +78,7 @@ module Plurimath
 
         def literal(object)
           case object
-          when String, ::Symbol, Numeric, true, false, nil
+          when String, ::Symbol, ::Numeric, true, false, nil
             object.inspect
           else
             # Never delegate to arbitrary #inspect: that can expose internal

@@ -5,7 +5,7 @@ module Plurimath
     module Evaluation
       # Exact truncated Taylor algebra. Coefficients include the factorial
       # divisor; derivative() restores it. No finite differences or floats.
-      class Taylor < Numeric
+      class Taylor < ::Numeric
         DEGREE_LIMIT = 3
         MAX_TERMS = nil
         attr_reader :terms, :size

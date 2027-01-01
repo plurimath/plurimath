@@ -1,0 +1,42 @@
+name: test
+
+# The magnus native tier (ext/plurimath_native, from plurimath-rs's `ruby`
+# feature). The Cimas `rake` workflow runs the pure-Ruby suite and does not
+# build the extension; this workflow compiles it for the running Ruby and
+# runs the native specs, and checks the source gem builds.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rspec:
+    name: rspec (Ruby ${{ matrix.ruby }})
+    # ubuntu-22.04: the rb-sys bindgen of the Ruby 3.2 headers needs the
+    # older libclang (the parsanol-ruby CI matrix's runner).
+    runs-on: ubuntu-22.04
+    # ruby-head is the canary leg: informational.
+    continue-on-error: ${{ matrix.ruby == 'ruby-head' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: [ "3.2", "3.3", "3.4", "4.1", "ruby-head" ]
+    env:
+      # The native tier is the magnus extension, compiled below; fail
+      # instead of skipping the native examples if it cannot build.
+      PLURIMATH_REQUIRE_NATIVE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+          cargo-cache: 'false'
+      # The native tier's extension, for the running Ruby.
+      - run: bundle exec rake compile
+      - run: bundle exec rspec spec/plurimath/native_spec.rb spec/plurimath/native_kernel_spec.rb spec/plurimath/autoload_spec.rb
+      - run: gem build plurimath.gemspec

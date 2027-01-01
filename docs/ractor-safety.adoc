@@ -131,6 +131,15 @@ around explicit computations (`Evaluation::Accuracy`).
 |CLI only, main Ractor.
 |===
 
+== Native tier
+
+The magnus extension (`ext/plurimath_native`) declares itself Ractor-safe:
+`Plurimath::Native.request_json` and `Plurimath::Numeric::Native.evaluate_json`
+take a string in and return JSON out through plurimath-rs's own pure-Rust
+code, retaining no Ruby object across a call. Once loaded on the main Ractor
+(referencing `Plurimath::Native` or `Plurimath::Numeric::Native` loads it),
+both transports serve from worker Ractors.
+
 == Errors
 
 Parse/render errors raised inside a worker surface on

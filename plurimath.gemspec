@@ -17,16 +17,23 @@ Gem::Specification.new do |spec|
   spec.metadata["source_code_uri"] = "https://github.com/plurimath/plurimath"
   spec.metadata["rubygems_mfa_required"] = "true"
 
-  # Specify which files should be added to the gem when it is released.
-  # The `git ls-files -z` loads the files in the RubyGem that have been added into git.
+  # What the gem reads at run time, the extension the ruby-platform gem
+  # compiles on install, and the Rust manifests that build pins.
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
-    `git ls-files -z`.split("\x0").reject do |f|
+    native = Dir["ext/plurimath_native/src/**/*.rs"] +
+      %w[ext/plurimath_native/Cargo.toml ext/plurimath_native/build.rs
+         ext/plurimath_native/extconf.rb Cargo.toml Cargo.lock]
+    tracked = `git ls-files -z`.split("\x0").reject do |f|
       f.match(%r{^(test|spec|features)/})
     end
+    (tracked + native).uniq.select { |f| File.file?(f) }
   end
   spec.bindir        = "exe"
   spec.executables   = spec.files.grep(%r{^exe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
+  # The Rust extension (ext/plurimath_native, magnus + rb-sys), built on
+  # install; a platform without a Rust toolchain installs the pure-Ruby gem.
+  spec.extensions = ["ext/plurimath_native/extconf.rb"]
   spec.add_dependency "amath", ">= 0.2.18", "< 0.3"
   spec.add_dependency "bigdecimal"
   # the locale-symbol authority (rhoella-cldr 0.2.1's sealed 96-locale bake;
@@ -47,6 +54,8 @@ Gem::Specification.new do |spec|
   spec.add_dependency "parsanol", "~> 1.7"
   spec.add_dependency "parslet"
   spec.add_dependency "precono", "~> 0.1"
+  # Required for the Rust extension
+  spec.add_dependency "rb_sys", "~> 0.9.39"
   spec.add_dependency "thor"
   spec.add_dependency "unitsml", "~> 0.6.4"
 end

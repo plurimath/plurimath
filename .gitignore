@@ -15,5 +15,13 @@
 # temp files
 *.kate-swp
 
+/*.gem
+
+# Rust build output and the compiled native extension
+/target/
+/lib/plurimath/plurimath_native*.so
+/lib/plurimath/plurimath_native*.bundle
+/lib/plurimath/plurimath_native*.dll
+
 # Roadmap/planning notes live in issues or docs/, not the repo
 /TODO.*/

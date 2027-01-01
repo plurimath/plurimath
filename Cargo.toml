@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = ["ext/plurimath_native"]
+# Gems installed into the checkout (vendor/bundle) that carry Rust
+# extensions (lutaml, parsanol, ...) build as standalone packages: without
+# this, cargo walks up from the gem's ext dir and finds this workspace
+# ("current package believes it is in a workspace when it is not").
+exclude = ["vendor"]
+
+# plurimath-rs compiles the whole parser stack (amath, latexmath, umath,
+# moxml, unitsdb, ...); fat LTO pushes the release build (rake compile,
+# source gem install) past practical time and memory, so the release
+# profile keeps lto off as mml and umath do.
+[profile.release]
+opt-level = 3
+lto = "off"
+codegen-units = 16
+debug = false
+
+# rb-sys is pinned to a git rev (abec4877) that includes fixes not yet on
+# crates.io — the arm-linux lld fix and the Ruby 4.1 rb_matchext_struct
+# opaque-list exclusion (#741). magnus 0.9 is on crates.io — no magnus
+# patch is needed.
+[patch.crates-io]
+rb-sys = { git = "https://github.com/oxidize-rb/rb-sys.git", rev = "abec487794e908039ccefb3744fcb8f464a0b67e" }

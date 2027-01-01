@@ -42,6 +42,8 @@ end
 
 module Plurimath
   autoload :NativeKernel, "plurimath/native_kernel"
+  autoload :Native, "plurimath/native"
+  autoload :Numeric, "plurimath/native"
   autoload :Accessibility, "plurimath/accessibility"
   autoload :Asciimath, "plurimath/asciimath"
   autoload :Autoformalization, "plurimath/autoformalization"
