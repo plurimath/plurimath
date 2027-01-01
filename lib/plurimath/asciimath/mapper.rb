@@ -4,16 +4,19 @@ require "bigdecimal"
 
 module Plurimath
   class Asciimath
-    # Maps the typed AsciiMath model that the amath gem returns
-    # (Amath::Model::Document) to a Plurimath::Math::Formula.
+    # Maps amath's parse of an AsciiMath expression to a
+    # Plurimath::Math::Formula.
     #
     # amath owns the grammar and the model. Its model classes are the
     # grammar's captures, typed: each class has one attribute per capture
     # key, and the captures its shape normalization adds (see amath's
-    # docs/parser-contract.adoc) are listed in WRAPPERS. The mapper reads a
-    # model node as the capture tree it stands for (#captures), rebuilds the
-    # nesting of the flat expression chains (Amath::Renester), and builds the
-    # Formula with the AsciiMath rule table (Mapper::Rules).
+    # docs/parser-contract.adoc) are listed in WRAPPERS. Dialect L hands the
+    # mapper the bound attribute map (Amath.parse_bound): the same capture
+    # tree with String keys and plain values, without the typed model
+    # objects; pma hands it the typed model (Amath::Model::PmaDocument). The
+    # mapper reads either as the capture tree it stands for (#captures),
+    # rebuilds the nesting of the flat expression chains (Amath::Renester),
+    # and builds the Formula with the AsciiMath rule table (Mapper::Rules).
     class Mapper
       extend Parsanol::Atoms::CanFlatten
 
@@ -34,10 +37,10 @@ module Plurimath
         list: :list,
       }.freeze
 
-      def call(document, text)
-        return pma_formula(document.term) if document.is_a?(::Amath::Model::PmaDocument)
+      def call(parsed, text)
+        return pma_formula(parsed.term) if parsed.is_a?(::Amath::Model::PmaDocument)
 
-        expression = document.expression
+        expression = parsed.is_a?(Hash) ? parsed[:expression] : parsed.expression
         tree = expression.nil? ? +"" : ::Amath::Renester.call(captures(expression))
         formula = Rules.new.apply(SliceAdapter.convert(tree, text))
         return formula if formula.is_a?(Math::Formula)
@@ -83,14 +86,63 @@ module Plurimath
         product.to_s("F").delete_suffix(".0")
       end
 
-      # A model node as its capture tree: Hashes keyed by capture name,
-      # Arrays for repetitions, and the captured text.
+      # A capture node as its capture tree: Hashes keyed by capture name,
+      # Arrays for repetitions, and the captured text. A bound capture Hash
+      # (from Amath.parse_bound) and a typed model node yield the same tree.
       def captures(node)
         case node
         when Array then self.class.send(:flatten_repetition, node.map { |v| captures(v) }, true)
+        when Hash then bound_captures(node)
         when Lutaml::Model::Serializable then node_captures(node)
         else node
         end
+      end
+
+      # A bound capture node: the String-keyed bound attribute map
+      # (Amath.parse_bound) read as the tree #node_captures builds from the
+      # typed model. Keys become Symbols in the order the generated model
+      # classes declare their attributes (alphabetical), and the wrapper
+      # captures fold as the grammar's sequence folded them.
+      def bound_captures(node)
+        case node
+        when Array then self.class.send(:flatten_repetition, node.map { |v| bound_captures(v) }, true)
+        when Hash then bound_node_captures(node)
+        else node
+        end
+      end
+
+      def bound_node_captures(node)
+        parts = []
+        run = nil
+        node.keys.sort.each do |key|
+          value = node[key]
+          next if value.nil?
+
+          name = key.to_sym
+          kind = WRAPPERS[name]
+          if kind
+            parts << run if run
+            run = nil
+            parts << wrapped(kind, bound_captures(value))
+          else
+            (run ||= {})[name] = bound_captures(value)
+          end
+        end
+        run = unclosed_bound(run)
+        parts << run if run
+        return nil if parts.empty?
+
+        self.class.send(:foldl, parts) { |l, r| self.class.send(:merge_fold, l, r) }
+      end
+
+      # The bound map carries no model class, so the attribute test of
+      # #unclosed is the model's: the only generated class with an lparen
+      # attribute (IntermediateExp) also declares rparen, so an lparen
+      # without rparen always gets the nil capture back.
+      def unclosed_bound(run)
+        return run unless run&.key?(:lparen) && !run.key?(:rparen)
+
+        run.merge(rparen: nil)
       end
 
       # The node's set capture attributes, in declared order. Ordinary

@@ -30,10 +30,14 @@ at the end.
   attribute hash.
 . lutaml builds the gem's typed model from that hash:
   `Amath::Model::Document`, `Latexmath::Model::Document` or
-  `Umath::Model::Document`.
+  `Umath::Model::Document`. AsciiMath dialect L is the exception:
+  Plurimath reads the attribute hash itself, through `Amath.parse_bound`,
+  so the parse does not build a model object per node (plurimath#887);
+  `:pma` and the other stage gems still hand the typed model.
 . Plurimath's mapper for the format (`Plurimath::Asciimath::Mapper`,
   `Plurimath::Latex::Mapper` or `Plurimath::UnicodeMath::Mapper`) turns the
-  typed model into a `Plurimath::Math::Formula`.
+  typed model (or, for AsciiMath dialect L, the bound attribute hash) into
+  a `Plurimath::Math::Formula`.
 . The writer methods on the formula tree (`to_asciimath`, `to_latex`,
   `to_mathml`, `to_omml`, `to_unicodemath`, `to_html`) produce output.
 

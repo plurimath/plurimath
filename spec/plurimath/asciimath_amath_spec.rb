@@ -167,11 +167,11 @@ RSpec.describe Plurimath::Asciimath do
   end
 
   describe Plurimath::Asciimath::Parser do
-    # Records each Amath.parse_model call and answers with the real amath result.
+    # Records each Amath.parse_bound call and answers with the real amath result.
     let(:amath_calls) { [] }
 
     # These examples assert the amath call itself, so they run with the
-    # parsed-document cache off (the cache is covered by parse_cache_spec).
+    # parse cache off (the cache is covered by parse_cache_spec).
     around do |example|
       previous_cache_size = Plurimath.configuration.asciimath_cache_size
       Plurimath.configuration.asciimath_cache_size = 0
@@ -181,7 +181,7 @@ RSpec.describe Plurimath::Asciimath do
     end
 
     before do
-      allow(Amath).to receive(:parse_model).and_wrap_original do |original, text, **options|
+      allow(Amath).to receive(:parse_bound).and_wrap_original do |original, text, **options|
         amath_calls << [text, options]
         original.call(text, **options)
       end
@@ -202,7 +202,7 @@ RSpec.describe Plurimath::Asciimath do
 
       described_class.new("1,5").parse
 
-      expect(amath_calls.last.last).to include(decimal: ",", dialect: :legacy)
+      expect(amath_calls.last.last).to include(decimal: ",", engine: :ruby)
     ensure
       Plurimath.configuration.locale = locale
     end
