@@ -1,0 +1,158 @@
+schema: plurimath-omml/structure-corpus/1
+description: >-
+  ECMA-376 (shared-math.xsd) structural corpus for the OMML constructs of
+  issue #841: m:func, m:limLow, m:limUpp, m:eqArr, m:m, m:phant,
+  m:borderBox and the m:r/m:rPr run properties. Each case parses its input
+  notation and writes it with Formula#to_omml (or the named method);
+  spec/plurimath/omml/structure_spec.rb runs OmmlStructure.violations over
+  the output and expects none.
+cases:
+  - id: func-simple
+    input: "sin x"
+    format: asciimath
+    constructs: [func]
+  - id: func-nested
+    input: "cos(sin(x) + tan(y))"
+    format: asciimath
+    constructs: [func]
+  - id: func-powers
+    input: "sin(x)^2 + cos(y)^2"
+    format: asciimath
+    constructs: [func, sSup]
+  - id: func-inline-fragment
+    input: "sin x"
+    format: asciimath
+    method: to_omml_fragment
+    constructs: [func]
+  - id: limlow-limupp-display
+    input: "lim_(x->0) sin(x)/x"
+    format: asciimath
+    constructs: [limLow, limUpp, func, f]
+  - id: overset
+    input: '\overset{a}{b}'
+    format: latex
+    constructs: [limUpp]
+  - id: underset
+    input: '\underset{a}{b}'
+    format: latex
+    constructs: [limLow]
+  - id: accent
+    input: '\hat{x} + \bar{y}'
+    format: latex
+    constructs: [limUpp, bar]
+  - id: eqarr-pmatrix
+    input: '\begin{pmatrix} a \\ b \end{pmatrix}'
+    format: latex
+    constructs: [d, eqArr]
+  - id: eqarr-three-rows
+    input: '\begin{pmatrix} a \\ b \\ c \end{pmatrix}'
+    format: latex
+    constructs: [d, eqArr]
+  - id: eqarr-omml-read
+    input: '<m:oMathPara xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:oMath><m:eqArr><m:e><m:r><m:t>a</m:t></m:r></m:e><m:e><m:r><m:t>b</m:t></m:r></m:e></m:eqArr></m:oMath></m:oMathPara>'
+    format: omml
+    constructs: [eqArr]
+  - id: matrix-2x2
+    input: "[[a, b], [c, d]]"
+    format: asciimath
+    constructs: [m]
+  - id: matrix-3x3
+    input: "[[a, b, c], [d, e, f], [g, h, i]]"
+    format: asciimath
+    constructs: [m]
+  - id: matrix-latex-pmatrix
+    input: '\begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}'
+    format: latex
+    constructs: [m]
+  - id: phant-mathml
+    input: '<math xmlns="http://www.w3.org/1998/Math/MathML"><mphantom><mi>x</mi></mphantom></math>'
+    format: mathml
+    constructs: [phant]
+  - id: phant-nested
+    input: '<math xmlns="http://www.w3.org/1998/Math/MathML"><mphantom><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></mphantom></math>'
+    format: mathml
+    constructs: [phant]
+  - id: phant-uncertainty-marker
+    input: '"ustd(1.230, 0.004)"'
+    format: asciimath
+    constructs: [box, phant]
+  - id: borderbox-box
+    input: '<math xmlns="http://www.w3.org/1998/Math/MathML"><menclose notation="box"><mi>x</mi></menclose></math>'
+    format: mathml
+    constructs: [borderBox]
+  - id: borderbox-sides
+    input: '<math xmlns="http://www.w3.org/1998/Math/MathML"><menclose notation="top bottom"><mi>x</mi><mo>+</mo><mi>y</mi></menclose></math>'
+    format: mathml
+    constructs: [borderBox]
+  - id: borderbox-strikes
+    input: '<math xmlns="http://www.w3.org/1998/Math/MathML"><menclose notation="horizontalstrike updiagonalstrike"><mi>x</mi></menclose></math>'
+    format: mathml
+    constructs: [borderBox]
+  - id: borderbox-omml-read
+    input: '<m:oMathPara xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:oMath><m:borderBox><m:borderBoxPr><m:hideTop m:val="on"/><m:hideBot m:val="on"/><m:hideLeft m:val="on"/><m:hideRight m:val="on"/></m:borderBoxPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:borderBox></m:oMath></m:oMathPara>'
+    format: omml
+    constructs: [borderBox]
+  - id: styled-bold
+    input: '\mathbf{x}'
+    format: latex
+    constructs: [rPr]
+  - id: styled-double-struck
+    input: '\mathbb{R}'
+    format: latex
+    constructs: [rPr]
+  - id: styled-script
+    input: '\mathcal{L}'
+    format: latex
+    constructs: [rPr]
+  - id: styled-fraktur
+    input: '\mathfrak{g}'
+    format: latex
+    constructs: [rPr]
+  - id: styled-sans-serif
+    input: '\mathsf{A}'
+    format: latex
+    constructs: [rPr]
+  - id: styled-monospace
+    input: '\mathtt{x}'
+    format: latex
+    constructs: [rPr]
+  - id: styled-italic
+    input: '\mathit{e}'
+    format: latex
+    constructs: [rPr]
+
+known_divergences:
+  - id: mpadded-zero-tags
+    input: '<math xmlns="http://www.w3.org/1998/Math/MathML"><mpadded height="0" width="0"><mi>x</mi></mpadded></math>'
+    format: mathml
+    constructs: [phant]
+    violations:
+      - 'sequence: phantPr: got ["zeroAsc", "zeroWid"], expected ["show?", "zeroWid?", "zeroAsc?", "zeroDesc?", "transp?", "ctrlPr?"]'
+      - 'namespace: zeroAsc: nil'
+      - 'namespace: zeroWid: nil'
+    frozen_expectations:
+      - fixtures/renderer-expectations.yaml: renderer-mathml-mathml-3527-1
+    fix: >-
+      Mpadded#phant_pr emits its zero-tag elements in options order without
+      the Math namespace (lib/plurimath/math/function/mpadded.rb). The fix is
+      to emit them in CT_PhantPr order (zeroWid, zeroAsc, zeroDesc) with
+      namespace: "m"; it changes the one frozen renderer row and needs a
+      writer-omml-conformance successor profile.
+  - id: linebreak-br
+    input: 'a = b \\ c = d'
+    format: latex
+    kwargs:
+      split_on_linebreak: true
+    constructs: [linebreak]
+    violations:
+      - 'sequence: r: got ["br"], expected ["rPr?", "w:rPr?"] then ["t", "w:br"]'
+      - 'namespace: br: nil'
+    frozen_expectations:
+      - fixtures/renderer-expectations.yaml: the 113 renderer rows whose expected OMML has a split_on_linebreak m:r
+    fix: >-
+      Formula#omml_br_tag writes an unqualified br element
+      (lib/plurimath/math/formula.rb). ECMA-376 CT_R's WordprocessingML run
+      content is w:br; the fix is xml_element("br", namespace: "w"). It
+      changes the frozen split_on_linebreak renderer rows and the generated
+      linebreak example in docs/omml.adoc, and needs a
+      writer-omml-conformance successor profile.

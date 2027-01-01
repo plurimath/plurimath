@@ -477,9 +477,10 @@ namespace: "m")
         nodes.flatten.map { |node| dump_nodes(node) }.join
       end
 
-      def dump_nodes(nodes, indent: nil)
+      def dump_nodes(nodes, indent: nil, mixed_content: true)
         replacable_values(
-          Plurimath::Xml.dump(nodes, indent: indent),
+          Plurimath::Xml.dump(nodes, indent: indent,
+                                     mixed_content: mixed_content),
         )
       end
 

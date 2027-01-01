@@ -56,11 +56,11 @@ module Plurimath
         when "CTBox" then box_to_plurimath(node)
         when "CTText" then typed_text_to_plurimath(node)
         when "CTEmpty", "CTFPr", "CTOMathArgPr", "CTOMathParaPr",
-             "CTCtrlPr", "CTBoxPr" then nil
+             "CTCtrlPr", "CTBoxPr", "CTWordprocessingEmpty",
+             "CTWordprocessingText" then nil
         when "CTRPr" then word_run_properties_to_plurimath(node)
         when "CTRPR" then math_run_properties_to_plurimath(node)
         when "CTBr" then Math::Function::Linebreak.new
-        when "CTWordprocessingEmpty", "CTWordprocessingText" then nil
         else
           unsupported_node!(node)
         end
@@ -257,8 +257,15 @@ module Plurimath
         group_character_below_value(chr, value)
       end
 
+      # A hidden m:phant reserves its argument's space without showing it, so
+      # it is Plurimath's Phantom. The hidden test is the same one the
+      # uncertainty marker reads: ST_OnOff off, 0 or false. A visible phantom
+      # keeps its content as ordinary nodes.
       def phantom_to_plurimath(node)
-        omml_argument_value(node.e)
+        content = omml_argument_value(node.e)
+        return content unless hidden_phantom?(node)
+
+        Math::Function::Phantom.new(content)
       end
 
       def box_to_plurimath(node)

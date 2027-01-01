@@ -38,7 +38,12 @@ module Plurimath
       # worker's is seeded once from the published snapshot.
       def default
         if Plurimath.main_ractor?
-          DEFAULT_LOCK.synchronize { @default ||= new }
+          # The main Ractor's default is built once; the lock serializes
+          # that creation and the unsynchronized read serves every later
+          # caller. The OMML/MathML writer asks for the Context of every
+          # element it creates, so taking the lock on each read was a
+          # measurable part of the writer's time.
+          @default || DEFAULT_LOCK.synchronize { @default ||= new }
         else
           Ractor.current[DEFAULT_KEY] ||= from_snapshot(snapshot)
         end

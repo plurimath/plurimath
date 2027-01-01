@@ -1,0 +1,344 @@
+= OMML, Word and ECMA-376: fidelity, qualification and performance
+:toc:
+
+This page records the OMML and Word fidelity work tracked in
+https://github.com/plurimath/plurimath/issues/841[#841]: what the writer
+emits for the constructs in scope, how that output checks against
+ECMA-376, what a round trip through a Word package preserves, how to
+qualify the output in Word and LibreOffice, and how fast the writer runs.
+link:omml.adoc[OMML in Plurimath] remains the specification of reading and
+writing; this page adds the checks and the measurements.
+
+[[fidelity]]
+== Fidelity matrix
+
+The matrix covers the constructs named in #841 plus the run properties and
+namespace behaviour they depend on. "Structure" is the result of the
+ECMA-376 check described in <<conformance>>; "Round trip" is what
+`Plurimath::Math.parse` gives when the written OMML is read back (or read
+from a `.docx` package, see <<word>>).
+
+[cols="2,4,2,3",options="header"]
+|===
+|Construct | Written as | Structure | Round trip
+
+|Function, `m:func`
+|`m:func` with `m:funcPr` (`m:ctrlPr`/`w:rPr`), `m:fName` holding an `m:r`
+whose `w:rPr` carries the Cambria Math fonts and whose `m:t` is the name,
+then `m:e`. The name run has no `m:rPr/m:sty p`.
+|conformant
+|The name comes back as the function word and the argument as its OMML
+text (`sin x` reads back as a function of a text argument).
+
+|Limits, `m:limLow` / `m:limUpp`
+|`m:limLow`/`m:limUpp` with `...Pr` (`m:ctrlPr`/`w:rPr`), `m:e`, `m:lim`.
+Inline equations (`display_style: false`) write `m:sSub`/`m:sSup`/`m:sSubSup`
+instead. Accents write `m:limUpp` with an empty `m:lim`.
+|conformant
+|Read back as `Underset`/`Overset`, or as the unary accent function when
+the limit is empty.
+
+|Equation array, `m:eqArr`
+|A single-column table: `m:eqArr` with `m:eqArrPr` (`m:ctrlPr`) and one
+`m:e` per row, inside `m:d` when the source has fences. LaTeX
+`\begin{pmatrix} a \\ b \end{pmatrix}` and AsciiMath `((a),(b))` reach it.
+|conformant
+|Read back as a one-cell-per-row `Table`; the `m:eqArrPr` alignment fields
+(`baseJc`, `maxDist`, `objDist`, spacing) are not modelled.
+
+|Matrix, `m:m`
+|`m:m` with `m:mPr` (`m:mcs`/`m:mc`/`m:mcPr` carrying `m:count` and
+`m:mcJc m:val="center"`, then `m:ctrlPr`) and one `m:mr` of `m:e` per row.
+|conformant
+|Read back as a `Table`; the column alignment and spacing properties
+(`m:mPr` attributes, per-column `m:mc`) are not modelled.
+
+|Phantom, `m:phant`
+|A hidden phantom is `m:phant` with `m:phantPr` (`m:show m:val="off"`) and
+`m:e`; the uncertainty marker adds `m:zeroWid`, `m:zeroAsc` and
+`m:zeroDesc` in CT_PhantPr order. MathML `mphantom` writes the hidden
+phantom.
+|conformant (except the `mpadded` zero-metric form below)
+|A hidden phantom reads back as `Math::Function::Phantom` (lossless for a
+phantom of a number). A visible phantom (`m:show` on or absent) reads as
+its content. The uncertainty marker inside `m:box` still reads as the
+`Uncertainty` node.
+
+|Border box, `m:borderBox`
+|MathML `menclose` writes `m:borderBox` with `m:borderBoxPr` hide and strike
+flags in CT_BorderBoxPr order; `box` writes no `m:borderBoxPr`.
+|conformant
+|Every `m:borderBox` reads as `Menclose` with notation `longdiv` (the
+frozen corpus model), so the hide and strike flags are not read back; a
+`longdiv` written again sets all four hide flags.
+
+|Run properties, `m:rPr` / `m:sty`
+|Font styles (`\mathbf`, `\mathbb`, `\mathcal`, `\mathfrak`, `\mathsf`,
+`\mathtt`, `\mathit`) write `m:rPr` with `m:scr` and/or `m:sty` from the
+ST_Script and ST_Style sets ahead of `m:t`. Plain runs carry no `m:rPr`;
+`m:rPr` precedes `w:rPr` in `m:r`.
+|conformant
+|`m:sty` reads as the font style (`<m:sty m:val="i"/>` reads as
+`ii(...)`); see link:omml.adoc#reading[Reading].
+
+|Namespaces
+|`to_omml` returns `m:oMathPara` declaring every entry of
+`Formula::OMML_NAMESPACES`. `to_omml_fragment` returns a standalone
+`m:oMath` declaring `xmlns:m` and `xmlns:w`, the prefixes its subtree uses.
+|conformant
+|Both parse strictly with Moxml on their own. An equation extracted from a
+Word document whose namespaces are declared on `w:document` is re-declared
+when serialized alone by the Word harness.
+
+|Line break
+|`split_on_linebreak: true` writes `m:r` holding an unqualified `br` between
+`m:oMath` elements. ECMA-376 run content is `w:br`.
+|known divergence
+|See <<known-divergences>>: the unqualified element resolves to no
+namespace and is not valid run content.
+
+|Symbol mapping, `\fint`
+|U+2A0D (finite-part integral), changed in
+https://github.com/plurimath/plurimath/pull/835[#835].
+|n/a
+|Held by the shared symbol contract.
+|===
+
+[[conformance]]
+== ECMA-376 structure corpus
+
+`spec/support/omml_structure.rb` validates a serialized OMML document
+against the parts of ECMA-376 Part 1, 22.1 (`shared-math.xsd`) the
+constructs in scope use:
+
+* every element binds to the Math namespace (`m`) or the WordprocessingML
+  namespace (`w`); an element emitted without its prefix resolves to no
+  namespace and is reported;
+* each element's child elements follow the schema sequence with its
+  occurrence bounds: `m:func`, `m:funcPr`, `m:limLow`, `m:limLowPr`,
+  `m:limUpp`, `m:limUppPr`, `m:eqArr`, `m:eqArrPr`, `m:m`, `m:mPr`,
+  `m:mcs`, `m:mc`, `m:mcPr`, `m:mr`, `m:phant`, `m:phantPr`,
+  `m:borderBox`, `m:borderBoxPr`, `m:ctrlPr`, `m:rPr`, and `m:r` (with
+  `m:rPr`, `w:rPr`, then run content `m:t` and `w:br`);
+* `m:val` values belong to the declared sets: ST_OnOff (`on`, `off`, `0`,
+  `1`, `true`, `false`), ST_Style (`p`, `b`, `i`, `bi`), ST_Script,
+  ST_LimLoc, ST_MCJc and ST_YAlign.
+
+`spec/fixtures/omml/structure_corpus.yml` holds the corpus:
+twenty-eight cases covering the six constructs in #841, their run
+properties and the fragment writer, and two recorded known divergences.
+`spec/plurimath/omml/structure_spec.rb` runs the validator over every case
+and expects no violation; it also feeds the validator malformed and
+non-conformant documents to check that each rule fires.
+
+[source,sh]
+----
+bundle exec rspec spec/plurimath/omml/structure_spec.rb
+----
+
+[[known-divergences]]
+=== Known divergences
+
+Both are writer defects confirmed by the validator. Neither is fixed in
+this change because the current bytes are pinned by frozen renderer
+expectations that only a successor profile can supersede (the testsuite's
+`docs/facade-successors.adoc`); the corpus records the exact violations
+and the spec fails if the set of divergences changes, so a fix cannot land
+unnoticed.
+
+`mpadded` zero metrics::
+`Mpadded#phant_pr` (`lib/plurimath/math/function/mpadded.rb`) writes the
+`zeroWid`/`zeroAsc`/`zeroDesc` elements without the Math namespace and in
+`options` order rather than CT_PhantPr order (`zeroWid`, `zeroAsc`,
+`zeroDesc`). Example input:
+`<mpadded height="0" width="0"><mi>x</mi></mpadded>`. The validator
+reports `sequence: phantPr` and `namespace: zeroAsc: nil`,
+`namespace: zeroWid: nil`. The frozen expectation is the renderer row
+`renderer-mathml-mathml-3527-1` in the testsuite's
+`fixtures/renderer-expectations.yaml`. The fix is to emit the tags in
+CT_PhantPr order with `namespace: "m"`, behind a new
+`writer-omml-conformance` successor profile.
+
+Line break::
+`Formula#omml_br_tag` (`lib/plurimath/math/formula.rb`) writes
+`xml_element("br")` without a namespace, so the output holds `<br/>` in an
+`m:r` where ECMA-376 CT_R's WordprocessingML run content is `<w:br/>`.
+Example input: `to_omml(split_on_linebreak: true)` of a two-line formula.
+The validator reports `sequence: r` and `namespace: br: nil`. The frozen
+expectations are the 86 renderer rows whose expected OMML contains a
+split-on-linebreak `m:r` (113 occurrences, in the testsuite's
+`fixtures/renderer-expectations.yaml`), one of which,
+`renderer-omml-line_breaks-line_breaks-537-1`, is also superseded by the
+existing `writer-authored-v1` profile. The fix is
+`xml_element("br", namespace: "w")`, behind a new
+`writer-omml-conformance` successor profile; the generated `linebreak`
+example in link:omml.adoc[OMML in Plurimath] changes with it.
+
+[[word]]
+== Word round trip and qualification
+
+=== What a `.docx` holds for an equation
+
+Word stores an equation as a child of a `w:p` paragraph: a display equation
+is one `m:oMathPara` holding an `m:oMath`, an inline equation is a bare
+`m:oMath`. The equation subtree uses the Math namespace `m`, and its run
+properties (`w:rPr` inside `m:ctrlPr` and `m:r`) the WordprocessingML
+namespace `w`; its prefixes are declared on the document root or on the
+equation itself. Document-wide math defaults (`m:mathPr`) belong in
+`word/settings.xml`, not inside an equation;
+`PresentationProfile#to_omml_math_properties` writes that part.
+
+=== Harness
+
+`Plurimath::Omml::WordHarness` (`lib/plurimath/omml/word_harness.rb`)
+packs serialized equations into the minimal valid Office Open XML package
+(three parts: `[Content_Types].xml`, `_rels/.rels`, `word/document.xml`)
+and reads the equations back out of any `.docx` package, including one
+saved by Word:
+
+* `build_docx(entries)` writes one `w:p` per entry; a display entry is the
+  `to_omml` output, an inline entry the `to_omml_fragment` output.
+* `unpack(bytes)` reads stored and deflated zip entries without a zip gem.
+* `extract_equations(xml)` strictly parses the document part and returns
+  each `m:oMathPara` and each bare `m:oMath` in document order; an
+  equation whose namespace declarations sit on `w:document` gets them
+  added to its standalone serialization.
+* `namespace_violations(xml)` lists elements that resolve to neither the
+  Math nor the WordprocessingML namespace.
+* `round_trip(entries)` does the build, unpack, strict parse, extraction,
+  namespace check and read-back in one call.
+
+Entries are stored, not compressed, and carry a fixed timestamp, so the
+same corpus always produces the same package bytes.
+
+`spec/fixtures/omml/word_roundtrip.yml` is the checked-in corpus: nineteen
+equations over the constructs in scope, display and inline.
+`spec/plurimath/omml/word_roundtrip_spec.rb` checks that the package has
+the three parts, the document part parses strictly, every equation is
+extracted in order with the expected root (`m:oMathPara` or `m:oMath`),
+has no namespace violation, conforms to the structure validator, and reads
+back to the same formula as reading the OMML directly. The cases marked
+`roundtrip: lossless` (a phantom of a number, and the uncertainty result)
+read back equal to the formula the input parsed to.
+
+[source,sh]
+----
+bundle exec rspec spec/plurimath/omml/word_roundtrip_spec.rb
+bundle exec ruby scripts/omml_word_roundtrip.rb
+----
+
+=== Qualifying in Word and LibreOffice
+
+Word and LibreOffice were not available in the environment this change
+was prepared in, so the visual qualification has not been run here. The
+steps are:
+
+. Write the corpus package and open it in Word:
++
+[source,sh]
+----
+bundle exec ruby scripts/omml_word_roundtrip.rb --write /tmp/omml-corpus.docx
+----
+. Word should open the file without a repair prompt. Every paragraph has
+  its case id as text followed by its equation: the display equations
+  centred on their own line, the inline equations in the text.
+  Check the constructs in the matrix: function names, limits, the
+  equation array, matrices, a phantom (blank space, no content), a border
+  box, styled letters.
+. Edit one equation in Word (delete a term, add one), save, and read the
+  Word-saved file back with Plurimath:
++
+[source,sh]
+----
+bundle exec ruby scripts/omml_word_roundtrip.rb --read /tmp/omml-corpus.docx
+----
+  The command prints, for every equation extracted from `document.xml`,
+  whether it strict-parses on its own, any namespace violation, and the
+  AsciiMath and LaTeX Plurimath reads from it. Word rewrites an equation
+  it edits; compare the printed formula with the original to see what
+  Word keeps.
+. LibreOffice Writer opens the same `.docx`; use it for a second visual
+  rendering, not as an OMML oracle: LibreOffice writes its own OMML when it
+  saves, so a `--read` of a LibreOffice-saved file reads LibreOffice's
+  output.
+
+What is qualified here: the package structure, strict XML
+well-formedness, namespace binding, the equation's placement as a `w:p`
+child, the self-contained fragment, and reading equations from a
+document whose namespaces are declared only on `w:document` (a synthetic
+Word-shaped document in the spec). What is not: Word's own rendering and
+repair behaviour, Word's rewrite of an edited equation, node positions and
+appearance (no screenshot assertion), and the secondary consumers named in
+#841 (MathType and the .NET Open XML SDK were not run).
+
+[[performance]]
+== Writer performance
+
+`scripts/benchmark_omml_writer.rb` parses a fixed corpus of eight formulas
+once (n-ary sums, integrals, a 3×3 matrix, a limit, an equation array,
+nested sums, a binomial theorem, a partial-differential equation) and
+times only `Formula#to_omml`:
+
+[source,sh]
+----
+bundle exec ruby scripts/benchmark_omml_writer.rb --iterations 10
+----
+
+It reports mean milliseconds per call, calls per second, output bytes per
+call, allocated objects per call and GC time.
+
+=== Optimisation
+
+A process-CPU profile of `Formula#to_omml` over the corpus attributed about a
+fifth of the writer's time to the XML state plumbing (`Context.current`,
+`Context.default`, `Xml.state`, `Xml.document` and `Xml.remember_name`):
+every element created looked the Ractor's Moxml state up three times, through
+`Context.current` and a mutex in `Context.default`. About one seventh was the
+serializer's mixed-content scan (`Xml.mixed_content?`), a full tree walk that
+allocated a children set for every node even though the OMML writer never
+builds mixed content: every string child goes into an `m:t` text leaf. Three
+changes follow from the profile:
+
+* `Xml.create_element` and `Xml.create_text` resolve the XML state once per
+  node and create the node there; `XmlNode` calls them instead of composing
+  `document` and `remember_name`.
+* `Context.default` reads its cached default without taking the lock; the
+  lock still serializes the one creation.
+* `Formula#to_omml` and `Formula#to_omml_fragment` pass
+  `mixed_content: false` to `dump_nodes`. `Xml.dump`'s keyword defaults to
+  `true`, so the MathML writer keeps the scan (embedded UnitsML markup is
+  mixed content) and every other caller is unchanged.
+
+The written bytes are unchanged (3671 bytes per call before and after, over
+the same corpus).
+
+=== Measurement
+
+The same benchmark, `--iterations 30 --warmup 3` (240 calls of the writer),
+before and after the optimisation on the same machine in one session:
+
+[cols="2,2,2",options="header"]
+|===
+|Metric | Before | After
+
+|CPU time per call | 4.041 ms | 3.309 ms
+|Wall time per call | 140.1 ms | 139.6 ms
+|Output per call | 3671 bytes | 3671 bytes
+|Allocated objects per call | 4932 | 4466
+|GC time in the run | 38 ms | 33 ms
+|===
+
+CPU time is the comparison to read: the machine was shared and heavily
+loaded, so wall time is dominated by time descheduled (about 40 times the
+CPU time in these runs), and the wall means are the same within noise. The
+benchmark also reports calls per second, which carries the same caveat.
+Before the optimisation the profiled account was that state plumbing and
+the mixed-content walk together were about a third of the writer's CPU; the
+measurement is 18% less CPU per call (1.22x throughput), with 9% fewer
+allocated objects. The remaining time is Moxml node construction: creating
+an element or text node, setting an attribute, and attaching a child are
+Moxml calls that the writer cannot avoid while it builds a Moxml tree.
+
+The machine these numbers were taken on is shared and was under heavy
+load, so absolute times are not a stable target; the two runs are one
+session apart on the same machine, and the comparison is like for like.

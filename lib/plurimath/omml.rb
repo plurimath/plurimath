@@ -23,6 +23,7 @@ module Plurimath
     autoload :Parser, "#{__dir__}/omml/parser"
     autoload :Translator, "#{__dir__}/omml/translator"
     autoload :Utility, "#{__dir__}/omml/utility"
+    autoload :WordHarness, "#{__dir__}/omml/word_harness"
     autoload :UnsupportedNodeError,
              "#{__dir__}/errors/omml/unsupported_node_error"
 
