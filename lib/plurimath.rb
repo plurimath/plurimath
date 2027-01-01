@@ -68,6 +68,7 @@ module Plurimath
   autoload :Lean, "plurimath/lean"
   autoload :ParseError, "plurimath/errors/parse_error"
   autoload :PresentationProfile, "plurimath/presentation_profile"
+  autoload :SemanticUnits, "plurimath/semantic_units"
   autoload :Semantic, "plurimath/semantic"
   autoload :InvalidTypeError, "plurimath/errors/invalid_type_error"
   autoload :Math, "plurimath/math"

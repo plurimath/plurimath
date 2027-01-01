@@ -1,0 +1,1441 @@
+{
+  "schema": "plurimath.semantic-units.corpus/1",
+  "version": 1,
+  "generated": "2027-01-01",
+  "description": "Semantic-units corpus (plurimath#850). Each row replays Plurimath::Math.parse(input, type) through Plurimath::SemanticUnits.record; expect is a subset of the record (hashes by key subset, arrays positionally with equal length). Error rows expect the named error class and message substring.",
+  "rows": [
+    {
+      "id": "unit-acceleration-asciimath",
+      "group": "units",
+      "type": "asciimath",
+      "input": "9.8 \"unitsml(m/s^2)\"",
+      "expect": {
+        "schema": "plurimath.semantic-units/1",
+        "value": "9.8",
+        "unit": {
+          "text": "m/s^2",
+          "normalized": "m/s^2",
+          "ucum": "m.s-2",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "m",
+              "unit_id": "u:meter",
+              "nist_id": "NISTu1",
+              "name": "metre",
+              "prefix": null,
+              "power": "1",
+              "openmath": {
+                "cd": "SI_BaseUnits1",
+                "name": "metre"
+              },
+              "openmath_legacy": [
+                {
+                  "cd": "units_metric1",
+                  "name": "metre"
+                }
+              ]
+            },
+            {
+              "kind": "unit",
+              "symbol": "s",
+              "unit_id": "u:second",
+              "nist_id": "NISTu3",
+              "name": "second",
+              "prefix": null,
+              "power": "-2",
+              "openmath": {
+                "cd": "SI_BaseUnits1",
+                "name": "second"
+              },
+              "openmath_legacy": [
+                {
+                  "cd": "units_metric1",
+                  "name": "second"
+                }
+              ]
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {
+            "Length": "1",
+            "Time": "-2"
+          },
+          "unitsml_id": "d:acceleration",
+          "unitsdb_id": "NISTd28",
+          "name": "acceleration",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "acceleration"
+          },
+          "base_quantities": [
+            {
+              "dimension": "Length",
+              "power": "1",
+              "openmath": {
+                "cd": "SI_BaseQuantities",
+                "name": "length"
+              }
+            },
+            {
+              "dimension": "Time",
+              "power": "-2",
+              "openmath": {
+                "cd": "SI_BaseQuantities",
+                "name": "time"
+              }
+            }
+          ],
+          "openmath_function": {
+            "cd": "SI_functions1",
+            "name": "dim"
+          }
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:acceleration",
+          "nist_id": "NISTq49",
+          "name": "acceleration",
+          "basis": "dimension-default",
+          "ambiguous": true,
+          "openmath": null
+        },
+        "prefixes": [],
+        "scale": "ratio",
+        "uncertainty": null,
+        "typography": {
+          "number_unit_spacing": "space",
+          "plane_angle_exception": false
+        },
+        "openmath": {
+          "accessors": {
+            "num": {
+              "cd": "SI_functions1",
+              "name": "num"
+            },
+            "unit": {
+              "cd": "SI_functions1",
+              "name": "unit"
+            },
+            "dim": {
+              "cd": "SI_functions1",
+              "name": "dim"
+            },
+            "kind": {
+              "cd": "SI_functions1",
+              "name": "kind"
+            }
+          }
+        },
+        "intent": {
+          "unit_property": ":unit",
+          "uncertainty_marker": null
+        }
+      },
+      "unmapped_includes": [
+        {
+          "field": "quantity_kind.openmath",
+          "id": "q:acceleration"
+        }
+      ]
+    },
+    {
+      "id": "unit-force-asciimath",
+      "group": "units",
+      "type": "asciimath",
+      "input": "\"unitsml(kg*m/s^2)\"",
+      "expect": {
+        "value": null,
+        "unit": {
+          "text": "kg*m/s^2",
+          "normalized": "kg*m/s^2",
+          "ucum": "kg.m.s-2",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "g",
+              "unit_id": "u:gram",
+              "prefix": {
+                "id": "p:kilo",
+                "symbol": "k",
+                "name": "kilo",
+                "base": 10,
+                "power": 3,
+                "openmath": {
+                  "cd": "units_siprefix1",
+                  "name": "kilo"
+                }
+              },
+              "power": "1",
+              "openmath": {
+                "cd": "SI_NamedDerivedUnits1",
+                "name": "gram"
+              }
+            },
+            {
+              "kind": "unit",
+              "symbol": "m",
+              "unit_id": "u:meter",
+              "prefix": null,
+              "power": "1",
+              "openmath": {
+                "cd": "SI_BaseUnits1",
+                "name": "metre"
+              }
+            },
+            {
+              "kind": "unit",
+              "symbol": "s",
+              "unit_id": "u:second",
+              "prefix": null,
+              "power": "-2",
+              "openmath": {
+                "cd": "SI_BaseUnits1",
+                "name": "second"
+              }
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {
+            "Length": "1",
+            "Mass": "1",
+            "Time": "-2"
+          },
+          "unitsml_id": "d:force",
+          "unitsdb_id": "NISTd12",
+          "name": "force",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "force"
+          },
+          "base_quantities": [
+            {
+              "dimension": "Length",
+              "power": "1",
+              "openmath": {
+                "cd": "SI_BaseQuantities",
+                "name": "length"
+              }
+            },
+            {
+              "dimension": "Mass",
+              "power": "1",
+              "openmath": {
+                "cd": "SI_BaseQuantities",
+                "name": "mass"
+              }
+            },
+            {
+              "dimension": "Time",
+              "power": "-2",
+              "openmath": {
+                "cd": "SI_BaseQuantities",
+                "name": "time"
+              }
+            }
+          ]
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:force",
+          "nist_id": "NISTq13",
+          "name": "force",
+          "basis": "dimension-default",
+          "ambiguous": true,
+          "openmath": {
+            "cd": "SI_DerivedQuantities1",
+            "name": "force"
+          }
+        },
+        "prefixes": [
+          {
+            "id": "p:kilo",
+            "symbol": "k",
+            "name": "kilo",
+            "base": 10,
+            "power": 3,
+            "openmath": {
+              "cd": "units_siprefix1",
+              "name": "kilo"
+            }
+          }
+        ],
+        "scale": "ratio",
+        "intent": {
+          "unit_property": ":unit"
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "unit-force-unitsml",
+      "group": "units",
+      "type": "unitsml",
+      "input": "kg*m/s^2",
+      "expect": {
+        "value": null,
+        "unit": {
+          "text": "kg*m/s^2",
+          "normalized": "kg*m/s^2",
+          "ucum": "kg.m.s-2"
+        },
+        "dimension": {
+          "vector": {
+            "Length": "1",
+            "Mass": "1",
+            "Time": "-2"
+          },
+          "unitsml_id": "d:force",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "force"
+          }
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:force",
+          "basis": "dimension-default",
+          "openmath": {
+            "cd": "SI_DerivedQuantities1",
+            "name": "force"
+          }
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "unit-acceleration-unitsml",
+      "group": "units",
+      "type": "unitsml",
+      "input": "m/s^2",
+      "expect": {
+        "value": null,
+        "unit": {
+          "text": "m/s^2",
+          "normalized": "m/s^2",
+          "ucum": "m.s-2"
+        },
+        "dimension": {
+          "vector": {
+            "Length": "1",
+            "Time": "-2"
+          },
+          "unitsml_id": "d:acceleration",
+          "name": "acceleration",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "acceleration"
+          }
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:acceleration",
+          "basis": "dimension-default",
+          "ambiguous": true,
+          "openmath": null
+        },
+        "scale": "ratio"
+      },
+      "unmapped_includes": [
+        {
+          "field": "quantity_kind.openmath",
+          "id": "q:acceleration"
+        }
+      ]
+    },
+    {
+      "id": "prefix-milli-square-metre",
+      "group": "prefixes",
+      "type": "unitsml",
+      "input": "mm^2",
+      "expect": {
+        "unit": {
+          "text": "mm^2",
+          "normalized": "mm^2",
+          "ucum": "mm2",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "m",
+              "unit_id": "u:meter",
+              "power": "2",
+              "prefix": {
+                "id": "p:milli",
+                "symbol": "m",
+                "name": "milli",
+                "base": 10,
+                "power": -3,
+                "openmath": {
+                  "cd": "units_siprefix1",
+                  "name": "milli"
+                }
+              },
+              "openmath": {
+                "cd": "SI_BaseUnits1",
+                "name": "metre"
+              }
+            }
+          ]
+        },
+        "prefixes": [
+          {
+            "id": "p:milli",
+            "openmath": {
+              "cd": "units_siprefix1",
+              "name": "milli"
+            }
+          }
+        ],
+        "dimension": {
+          "vector": {
+            "Length": "2"
+          },
+          "unitsml_id": "d:area",
+          "name": "area",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "area"
+          },
+          "base_quantities": [
+            {
+              "dimension": "Length",
+              "power": "2",
+              "openmath": {
+                "cd": "SI_BaseQuantities",
+                "name": "length"
+              }
+            }
+          ]
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:area",
+          "basis": "dimension-default",
+          "ambiguous": true,
+          "openmath": {
+            "cd": "SI_DerivedQuantities1",
+            "name": "area"
+          }
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "prefix-micro-metre",
+      "group": "prefixes",
+      "type": "unitsml",
+      "input": "um",
+      "expect": {
+        "unit": {
+          "text": "um",
+          "normalized": "um",
+          "ucum": "um",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "m",
+              "unit_id": "u:meter",
+              "power": "1",
+              "prefix": {
+                "id": "p:micro",
+                "openmath": {
+                  "cd": "units_siprefix1",
+                  "name": "micro"
+                }
+              },
+              "openmath": {
+                "cd": "SI_BaseUnits1",
+                "name": "metre"
+              }
+            }
+          ]
+        },
+        "prefixes": [
+          {
+            "id": "p:micro"
+          }
+        ],
+        "dimension": {
+          "vector": {
+            "Length": "1"
+          },
+          "unitsml_id": "d:length",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "length"
+          }
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:length",
+          "basis": "single-unit-primary",
+          "ambiguous": false,
+          "openmath": {
+            "cd": "SI_BaseQuantities",
+            "name": "length"
+          }
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "affine-degree-celsius",
+      "group": "affine",
+      "type": "unitsml",
+      "input": "degC",
+      "expect": {
+        "unit": {
+          "text": "degC",
+          "normalized": "degC",
+          "ucum": "Cel",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "degC",
+              "unit_id": "u:degree_Celsius",
+              "prefix": null,
+              "power": "1",
+              "openmath": {
+                "cd": "SI_NamedDerivedUnits1",
+                "name": "degree-Celsius"
+              }
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {
+            "ThermodynamicTemperature": "1"
+          },
+          "unitsml_id": "d:temperature",
+          "name": "temperature",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "temperature"
+          },
+          "base_quantities": [
+            {
+              "dimension": "ThermodynamicTemperature",
+              "power": "1",
+              "openmath": {
+                "cd": "SI_BaseQuantities",
+                "name": "temperature"
+              }
+            }
+          ]
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:celsius_temperature",
+          "nist_id": "NISTq34",
+          "basis": "unit-override",
+          "ambiguous": false,
+          "openmath": {
+            "cd": "SI_DerivedQuantities1",
+            "name": "Celsius-temperature"
+          }
+        },
+        "scale": "interval",
+        "typography": {
+          "number_unit_spacing": "space",
+          "plane_angle_exception": false
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "affine-degree-fahrenheit",
+      "group": "affine",
+      "type": "unitsml",
+      "input": "degF",
+      "expect": {
+        "unit": {
+          "text": "degF",
+          "normalized": "degF",
+          "ucum": "[degF]",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "degF",
+              "unit_id": "u:degree_Fahrenheit",
+              "openmath": null
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {
+            "ThermodynamicTemperature": "1"
+          },
+          "unitsml_id": "d:temperature",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "temperature"
+          }
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:fahrenheit_temperature",
+          "nist_id": "NISTq175",
+          "name": "Fahrenheit temperature",
+          "basis": "single-unit-primary",
+          "ambiguous": false,
+          "openmath": null
+        },
+        "scale": "interval"
+      },
+      "unmapped_includes": [
+        {
+          "field": "unit.term",
+          "id": "u:degree_Fahrenheit"
+        },
+        {
+          "field": "quantity_kind.openmath",
+          "id": "q:fahrenheit_temperature"
+        }
+      ]
+    },
+    {
+      "id": "unit-plane-angle-degree",
+      "group": "units",
+      "type": "unitsml",
+      "input": "deg",
+      "expect": {
+        "unit": {
+          "text": "deg",
+          "normalized": "deg",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "deg",
+              "unit_id": "u:arc_degree",
+              "power": "1",
+              "openmath": {
+                "cd": "SIUsed_OffSystemUnits1",
+                "name": "degree-of-arc"
+              }
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {
+            "PlaneAngle": "1"
+          },
+          "unitsml_id": "d:plane_angle",
+          "name": "plane_angle",
+          "openmath": null,
+          "base_quantities": [
+            {
+              "dimension": "PlaneAngle",
+              "power": "1",
+              "openmath": {
+                "cd": "SI_DerivedQuantities1",
+                "name": "angle"
+              }
+            }
+          ]
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:plane_angle",
+          "basis": "single-unit-primary",
+          "openmath": {
+            "cd": "SI_DerivedQuantities1",
+            "name": "angle"
+          }
+        },
+        "typography": {
+          "number_unit_spacing": "none",
+          "plane_angle_exception": true
+        }
+      },
+      "unmapped_includes": [
+        {
+          "field": "dimension.openmath",
+          "id": "d:plane_angle"
+        }
+      ]
+    },
+    {
+      "id": "unit-speed-km-per-hour",
+      "group": "units",
+      "type": "unitsml",
+      "input": "km/h",
+      "expect": {
+        "unit": {
+          "text": "km/h",
+          "normalized": "km/h",
+          "ucum": "km.h-1",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "m",
+              "unit_id": "u:meter",
+              "power": "1",
+              "prefix": {
+                "id": "p:kilo",
+                "openmath": {
+                  "cd": "units_siprefix1",
+                  "name": "kilo"
+                }
+              },
+              "openmath": {
+                "cd": "SI_BaseUnits1",
+                "name": "metre"
+              }
+            },
+            {
+              "kind": "unit",
+              "symbol": "h",
+              "unit_id": "u:hour",
+              "power": "-1",
+              "openmath": {
+                "cd": "SIUsed_OffSystemUnits1",
+                "name": "hour"
+              }
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {
+            "Length": "1",
+            "Time": "-1"
+          },
+          "unitsml_id": "d:velocity",
+          "name": "velocity",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "velocity"
+          }
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:velocity",
+          "name": "velocity",
+          "basis": "dimension-default",
+          "ambiguous": true,
+          "openmath": {
+            "cd": "SI_DerivedQuantities1",
+            "name": "speed"
+          }
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "unit-energy-kilowatt-hour",
+      "group": "units",
+      "type": "unitsml",
+      "input": "kWh",
+      "expect": {
+        "unit": {
+          "text": "kWh",
+          "normalized": "kWh",
+          "ucum": "kW.h",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "W",
+              "unit_id": "u:watt",
+              "power": "1",
+              "prefix": {
+                "id": "p:kilo",
+                "openmath": {
+                  "cd": "units_siprefix1",
+                  "name": "kilo"
+                }
+              },
+              "openmath": {
+                "cd": "SI_NamedDerivedUnits1",
+                "name": "watt"
+              }
+            },
+            {
+              "kind": "unit",
+              "symbol": "h",
+              "unit_id": "u:hour",
+              "power": "1",
+              "openmath": {
+                "cd": "SIUsed_OffSystemUnits1",
+                "name": "hour"
+              }
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {
+            "Length": "2",
+            "Mass": "1",
+            "Time": "-2"
+          },
+          "unitsml_id": "d:energy",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "energy"
+          }
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:energy",
+          "basis": "dimension-default",
+          "ambiguous": true,
+          "openmath": {
+            "cd": "SI_DerivedQuantities1",
+            "name": "energy"
+          }
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "unit-specific-heat-joule-per-kg-kelvin",
+      "group": "units",
+      "type": "unitsml",
+      "input": "J/(kg*K)",
+      "expect": {
+        "unit": {
+          "text": "J/(kg*K)",
+          "normalized": "J/(kg*K)",
+          "ucum": "J.kg-1.K-1",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "J",
+              "unit_id": "u:joule",
+              "power": "1",
+              "openmath": {
+                "cd": "SI_NamedDerivedUnits1",
+                "name": "joule"
+              }
+            },
+            {
+              "kind": "unit",
+              "symbol": "g",
+              "unit_id": "u:gram",
+              "power": "-1",
+              "prefix": {
+                "id": "p:kilo",
+                "openmath": {
+                  "cd": "units_siprefix1",
+                  "name": "kilo"
+                }
+              },
+              "openmath": {
+                "cd": "SI_NamedDerivedUnits1",
+                "name": "gram"
+              }
+            },
+            {
+              "kind": "unit",
+              "symbol": "K",
+              "unit_id": "u:kelvin",
+              "power": "-1",
+              "openmath": {
+                "cd": "SI_BaseUnits1",
+                "name": "kelvin"
+              }
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {
+            "ThermodynamicTemperature": "-1",
+            "Length": "2",
+            "Time": "-2"
+          },
+          "unitsml_id": "d:specific_heat_capacity",
+          "name": "specific_heat_capacity",
+          "openmath": null
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:specific_heat_capacity",
+          "basis": "dimension-default",
+          "ambiguous": true,
+          "openmath": null
+        }
+      },
+      "unmapped_includes": [
+        {
+          "field": "dimension.openmath",
+          "id": "d:specific_heat_capacity"
+        },
+        {
+          "field": "quantity_kind.openmath",
+          "id": "q:specific_heat_capacity"
+        }
+      ]
+    },
+    {
+      "id": "unit-torque-newton-metre",
+      "group": "units",
+      "type": "unitsml",
+      "input": "N*m",
+      "expect": {
+        "unit": {
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "N",
+              "unit_id": "u:newton",
+              "power": "1",
+              "openmath": {
+                "cd": "SI_NamedDerivedUnits1",
+                "name": "newton"
+              }
+            },
+            {
+              "kind": "unit",
+              "symbol": "m",
+              "unit_id": "u:meter",
+              "power": "1",
+              "openmath": {
+                "cd": "SI_BaseUnits1",
+                "name": "metre"
+              }
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {
+            "Length": "2",
+            "Mass": "1",
+            "Time": "-2"
+          },
+          "unitsml_id": "d:energy",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "energy"
+          }
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:energy",
+          "basis": "dimension-default",
+          "ambiguous": true,
+          "openmath": {
+            "cd": "SI_DerivedQuantities1",
+            "name": "energy"
+          }
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "unit-radian-dimensionless",
+      "group": "units",
+      "type": "unitsml",
+      "input": "rad",
+      "expect": {
+        "unit": {
+          "text": "rad",
+          "normalized": "rad",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "rad",
+              "unit_id": "u:radian",
+              "openmath": {
+                "cd": "SI_NamedDerivedUnits1",
+                "name": "radian"
+              }
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {},
+          "openmath": {
+            "cd": "SI_BaseQuantities",
+            "name": "one"
+          },
+          "base_quantities": []
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:plane_angle",
+          "basis": "single-unit-primary",
+          "openmath": {
+            "cd": "SI_DerivedQuantities1",
+            "name": "angle"
+          }
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "unit-steradian-dimensionless",
+      "group": "units",
+      "type": "unitsml",
+      "input": "sr",
+      "expect": {
+        "unit": {
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "sr",
+              "unit_id": "u:steradian",
+              "openmath": {
+                "cd": "SI_NamedDerivedUnits1",
+                "name": "steradian"
+              }
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {},
+          "openmath": {
+            "cd": "SI_BaseQuantities",
+            "name": "one"
+          }
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:solid_angle",
+          "openmath": {
+            "cd": "SI_DerivedQuantities1",
+            "name": "solid-angle"
+          }
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "unit-dimensionless-one",
+      "group": "units",
+      "type": "unitsml",
+      "input": "1",
+      "expect": {
+        "value": null,
+        "unit": {
+          "text": "1",
+          "normalized": "1",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "1",
+              "unit_id": "u:one",
+              "power": "1",
+              "openmath": {
+                "cd": "SI_BaseUnits1",
+                "name": "one"
+              }
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {},
+          "openmath": {
+            "cd": "SI_BaseQuantities",
+            "name": "one"
+          },
+          "base_quantities": []
+        },
+        "quantity_kind": null,
+        "prefixes": [],
+        "unmapped": []
+      }
+    },
+    {
+      "id": "dimension-dim-length",
+      "group": "dimensions",
+      "type": "unitsml",
+      "input": "dim_L",
+      "expect": {
+        "value": null,
+        "unit": {
+          "text": "dim_L",
+          "normalized": "dim_L",
+          "ucum": null,
+          "terms": [
+            {
+              "kind": "dimension",
+              "symbol": "L",
+              "dimension_name": "dim_L",
+              "power": "1",
+              "base_dimension": "Length",
+              "openmath": {
+                "cd": "SI_BaseQuantities",
+                "name": "length"
+              }
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {
+            "Length": "1"
+          },
+          "unitsml_id": "d:length",
+          "name": "length",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "length"
+          },
+          "base_quantities": [
+            {
+              "dimension": "Length",
+              "power": "1",
+              "openmath": {
+                "cd": "SI_BaseQuantities",
+                "name": "length"
+              }
+            }
+          ]
+        },
+        "quantity_kind": null,
+        "prefixes": [],
+        "scale": "ratio",
+        "typography": {
+          "number_unit_spacing": "space",
+          "plane_angle_exception": false
+        }
+      },
+      "unmapped_includes": [
+        {
+          "field": "quantity_kind",
+          "id": "Length:1"
+        }
+      ]
+    },
+    {
+      "id": "unmapped-unit-percent",
+      "group": "unmapped",
+      "type": "unitsml",
+      "input": "percent",
+      "expect": {
+        "unit": {
+          "text": "percent",
+          "normalized": "percent",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "percent",
+              "unit_id": "u:percent",
+              "power": "1",
+              "openmath": null
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {},
+          "openmath": {
+            "cd": "SI_BaseQuantities",
+            "name": "one"
+          }
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:mass_fraction",
+          "basis": "single-unit-primary",
+          "openmath": null
+        }
+      },
+      "unmapped_includes": [
+        {
+          "field": "unit.term",
+          "id": "u:percent"
+        },
+        {
+          "field": "quantity_kind.openmath",
+          "id": "q:mass_fraction"
+        }
+      ]
+    },
+    {
+      "id": "unmapped-prefix-ronna-metre",
+      "group": "unmapped",
+      "type": "unitsml",
+      "input": "Rm",
+      "expect": {
+        "unit": {
+          "text": "Rm",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "m",
+              "unit_id": "u:meter",
+              "power": "1",
+              "prefix": {
+                "id": "p:ronna",
+                "symbol": "R",
+                "name": "ronna",
+                "base": 10,
+                "power": 27,
+                "openmath": null
+              },
+              "openmath": {
+                "cd": "SI_BaseUnits1",
+                "name": "metre"
+              }
+            }
+          ]
+        },
+        "prefixes": [
+          {
+            "id": "p:ronna",
+            "openmath": null
+          }
+        ],
+        "dimension": {
+          "vector": {
+            "Length": "1"
+          },
+          "unitsml_id": "d:length",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "length"
+          }
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:length",
+          "openmath": {
+            "cd": "SI_BaseQuantities",
+            "name": "length"
+          }
+        }
+      },
+      "unmapped_includes": [
+        {
+          "field": "unit.prefix",
+          "id": "p:ronna",
+          "reason": "adopted by the CGPM in 2022; the units_siprefix1 CD (2009-01-10) predates them"
+        }
+      ]
+    },
+    {
+      "id": "uncertainty-standard",
+      "group": "uncertainty",
+      "type": "asciimath",
+      "input": "\"ustd(1.230, 0.004)\"",
+      "expect": {
+        "value": "1.230",
+        "unit": null,
+        "dimension": null,
+        "quantity_kind": null,
+        "prefixes": [],
+        "scale": null,
+        "uncertainty": {
+          "category": "standard",
+          "notation": "absolute",
+          "magnitude": "0.004",
+          "coverage_factor": null,
+          "coverage_probability": null,
+          "lower": null,
+          "upper": null,
+          "interval_kind": null,
+          "distribution": null,
+          "marker": "standard-uncertainty(1.230,0.004)",
+          "openmath": {
+            "cd": "pmquant",
+            "name": "ustd"
+          }
+        },
+        "typography": {
+          "number_unit_spacing": null
+        },
+        "intent": {
+          "unit_property": null,
+          "uncertainty_marker": "standard-uncertainty(1.230,0.004)"
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "uncertainty-standard-with-kg-unit",
+      "group": "uncertainty",
+      "type": "asciimath",
+      "input": "\"ustd(1.2, 0.1, \"unitsml(kg)\")\"",
+      "expect": {
+        "value": "1.2",
+        "unit": {
+          "text": "kg",
+          "normalized": "kg",
+          "ucum": "kg",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "g",
+              "unit_id": "u:gram",
+              "power": "1",
+              "prefix": {
+                "id": "p:kilo",
+                "symbol": "k",
+                "name": "kilo",
+                "base": 10,
+                "power": 3,
+                "openmath": {
+                  "cd": "units_siprefix1",
+                  "name": "kilo"
+                }
+              },
+              "openmath": {
+                "cd": "SI_NamedDerivedUnits1",
+                "name": "gram"
+              }
+            }
+          ]
+        },
+        "prefixes": [
+          {
+            "id": "p:kilo"
+          }
+        ],
+        "dimension": {
+          "vector": {
+            "Mass": "1"
+          },
+          "unitsml_id": "d:mass",
+          "name": "mass",
+          "openmath": {
+            "cd": "dimensions1",
+            "name": "mass"
+          }
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:mass",
+          "nist_id": "NISTq2",
+          "name": "mass",
+          "basis": "single-unit-primary",
+          "ambiguous": false,
+          "openmath": {
+            "cd": "SI_BaseQuantities",
+            "name": "mass"
+          }
+        },
+        "scale": "ratio",
+        "uncertainty": {
+          "category": "standard",
+          "notation": "absolute",
+          "magnitude": "0.1",
+          "marker": "standard-uncertainty(1.2,0.1,$unit)",
+          "openmath": {
+            "cd": "pmquant",
+            "name": "ustd"
+          }
+        },
+        "typography": {
+          "number_unit_spacing": "space"
+        },
+        "intent": {
+          "unit_property": ":unit",
+          "uncertainty_marker": "standard-uncertainty(1.2,0.1,$unit)"
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "uncertainty-expanded",
+      "group": "uncertainty",
+      "type": "asciimath",
+      "input": "\"uexp(10.0, 0.3, 2, 0.95)\"",
+      "expect": {
+        "value": "10.0",
+        "unit": null,
+        "uncertainty": {
+          "category": "expanded",
+          "notation": null,
+          "magnitude": "0.3",
+          "coverage_factor": "2",
+          "coverage_probability": "0.95",
+          "marker": "expanded-uncertainty(10.0,0.3,2,0.95)",
+          "openmath": {
+            "cd": "pmquant",
+            "name": "uexp"
+          }
+        },
+        "intent": {
+          "uncertainty_marker": "expanded-uncertainty(10.0,0.3,2,0.95)"
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "uncertainty-coverage-interval",
+      "group": "uncertainty",
+      "type": "asciimath",
+      "input": "\"ucov(10.3, 9.9, 10.7, 0.95, shortest)\"",
+      "expect": {
+        "value": "10.3",
+        "uncertainty": {
+          "category": "coverage_interval",
+          "notation": null,
+          "magnitude": null,
+          "lower": "9.9",
+          "upper": "10.7",
+          "coverage_probability": "0.95",
+          "interval_kind": "shortest",
+          "marker": "coverage-interval:shortest(10.3,9.9,10.7,0.95)",
+          "openmath": {
+            "cd": "pmquant",
+            "name": "ucov"
+          }
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "uncertainty-affine-degree-celsius",
+      "group": "affine",
+      "type": "asciimath",
+      "input": "\"ustd(1.230, 0.004, \"unitsml(degC)\")\"",
+      "expect": {
+        "value": "1.230",
+        "unit": {
+          "text": "degC",
+          "ucum": "Cel",
+          "terms": [
+            {
+              "kind": "unit",
+              "symbol": "degC",
+              "unit_id": "u:degree_Celsius",
+              "openmath": {
+                "cd": "SI_NamedDerivedUnits1",
+                "name": "degree-Celsius"
+              }
+            }
+          ]
+        },
+        "dimension": {
+          "vector": {
+            "ThermodynamicTemperature": "1"
+          },
+          "unitsml_id": "d:temperature"
+        },
+        "quantity_kind": {
+          "unitsml_id": "q:celsius_temperature",
+          "basis": "unit-override"
+        },
+        "scale": "interval",
+        "uncertainty": {
+          "category": "standard",
+          "magnitude": "0.004",
+          "marker": "standard-uncertainty(1.230,0.004,$unit)",
+          "openmath": {
+            "cd": "pmquant",
+            "name": "ustd"
+          }
+        },
+        "typography": {
+          "number_unit_spacing": "space"
+        },
+        "intent": {
+          "unit_property": ":unit",
+          "uncertainty_marker": "standard-uncertainty(1.230,0.004,$unit)"
+        },
+        "unmapped": []
+      }
+    },
+    {
+      "id": "invalid-variable-exponent",
+      "group": "invalid",
+      "type": "unitsml",
+      "input": "m^x",
+      "error": {
+        "class": "Plurimath::Math::ParseError",
+        "message": "Invalid formula"
+      }
+    },
+    {
+      "id": "invalid-unknown-unit",
+      "group": "invalid",
+      "type": "unitsml",
+      "input": "zzz",
+      "error": {
+        "class": "Plurimath::Math::UnitsmlParseError",
+        "message": "cannot be read as UnitsML"
+      }
+    },
+    {
+      "id": "invalid-unsupported-shape",
+      "group": "invalid",
+      "type": "asciimath",
+      "input": "x + 1",
+      "error": {
+        "class": "Plurimath::SemanticUnits::UnsupportedError"
+      }
+    }
+  ]
+}
