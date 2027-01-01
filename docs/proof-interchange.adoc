@@ -1,0 +1,389 @@
+= Proof-language interchange: Lean 4 and Metamath statements
+:toc:
+
+This page records the statement-level interchange layer for proof
+languages added for
+https://github.com/plurimath/plurimath/issues/846[#846] (Lean 4/Mathlib)
+and
+https://github.com/plurimath/plurimath/issues/848[#848]
+(Dedukti/Lambdapi, Metamath, Coq/Rocq, Isabelle, HOL Light), the 2026
+proof-hub research spike, and the exchange gaps that remain.
+
+The layer exchanges *statements and notation*, not proofs. Plurimath reads
+a Lean 4 or Metamath statement into the shared Formula tree, maps it to
+MathML, LaTeX, AsciiMath, UnicodeMath, OMML, HTML and OpenMath, and writes
+Lean 4 or Metamath back. It is not a type checker, elaborator, proof
+assistant, proof verifier or proof kernel, and it makes no claim that a
+translated statement is well-typed or that any proof exists.
+
+== Lean 4 statement subset (`:lean`)
+
+`Plurimath::Math.parse(text, :lean)` reads a practical Lean 4 subset into a
+Formula; `Formula#to_lean` writes it back. The module lives in
+`lib/plurimath/lean/` (`Plurimath::Lean`): `Lexer`, `Parser`, `Writer`, and
+the shared-model nodes `Statement`, `Binder`, `Quantifier`, `Application`
+and `TypeName`, all `Plurimath::Math::Core` subclasses written by the same
+per-format writers as the other notations.
+
+=== Declarations
+
+The parser accepts top-level `theorem`, `lemma`, `def`, `abbrev` and
+`example` declarations:
+
+* an optional name (absent for `example`);
+* binder groups `(x : T)` (explicit), `{x : T}` (implicit), `{{x : T}}`
+  and `⦃x : T⦄` (strict implicit), `[inst : C]` and `[C]` (instance);
+* a `: type` expression;
+* an optional `:=` body.
+
+For `theorem`, `lemma` and `example` the body is an opaque proof text.
+`Formula#to_lean` replaces it with `:= by sorry` by default; pass
+`proof: :preserve` to write the original text back. For `def` and
+`abbrev` the body is parsed as an expression when it is inside the
+expression subset (stored as the node's `definition`) and kept verbatim as
+opaque text otherwise; the Lean writer emits the parsed definition, else
+the opaque text, else `sorry`.
+
+`import` lines are collected and written back on `to_lean` unless
+`include_imports: false` is passed. `namespace`/`section`/`end` are
+tracked and written back around their declarations. `open`, `variable`,
+`universe`, `set_option` and `#` commands are skipped; modifiers
+(`private`, `protected`, `noncomputable`, `unsafe`, `partial`) and
+`@[...]` attributes are accepted and ignored. Block (`/- -/`) and line
+(`--`) comments are dropped. A file with several declarations parses to a
+Formula holding one `Statement` node per declaration; a bare expression
+parses to its expression tree.
+
+=== Expressions, binders and types
+
+The expression parser follows Lean's precedence, loose to tight:
+
+[cols="2,3"]
+|===
+|Level |Accepted forms
+
+|binder | `∀`, `forall`, `∃`, `exists`, `fun`, `λ`, with bare (`x : T`) or
+bracketed binders
+|equivalence | `↔`, `<->`
+|implication | `→`, `->` (right-associative)
+|disjunction | `∨`, `\/`
+|conjunction | `∧`, `/\`
+|negation | `¬`
+|relations | `=`, `≠`, `!=`, `<`, `>`, `≤`, `<=`, `≥`, `>=`, `∈`
+|additive | `+`, `-` (binary and prefix)
+|multiplicative | `*`, `/`
+|power | `^` (right-associative)
+|application | whitespace juxtaposition (`P x`, `f x y`)
+|atoms | identifiers (including qualified `Nat.succ`), numbers, decimal
+numbers, strings, character literals, `( expression )`, `( e : T )`, `()`
+|===
+
+`∀`/`∃`/`fun` produce `Lean::Quantifier` nodes holding `Lean::Binder`
+groups; juxtaposition produces `Lean::Application` nodes; type and
+universe names (`Nat`, `Int`, `Rat`, `Real`, `Complex`, `Prop`, `Type`,
+`Sort`, `ℕ`, `ℤ`, `ℚ`, `ℝ`, `ℂ`, and `Type*`, normalised to `Type`)
+produce `Lean::TypeName` nodes.
+
+=== Presentation and OpenMath mapping
+
+A `Statement` renders in the presentation targets as its binders as a `∀`
+prefix over its type expression, keeping each binder's bracket
+(`(a b : ℕ)`, `{α : Type}`, `[inst : C]`); a `def` whose body parsed
+renders as `∀ binders, name arguments = body`. The proof body never
+appears in presentation output. `TypeName` renders as `ℕ`, `ℤ`, `ℚ`,
+`ℝ`, `ℂ` (`\mathbb{N}`, ...) for the numeric sorts and as an upright
+identifier (`\mathrm{Prop}`, `\mathrm{Type}`, `\mathrm{Sort}`) for the
+universes; AsciiMath uses `NN`, `ZZ`, `QQ`, `RR`, `CC`.
+
+OpenMath output writes:
+
+[cols="2,3"]
+|===
+|Lean form |OpenMath
+
+|`∀`, `∃`, `fun` | `OMBIND` over `quant1/forall`, `quant1/exists`,
+`fns1/lambda`; each named binder is `OMV` or, when typed,
+`OMATTR(OMATP(sts:type, T), OMV)`; an anonymous binder (an instance or
+type-only group) contributes a hypothesis, conjoined for `∃` and
+implicated for `∀` with `logic1/and` or `logic1/implies`
+|`Nat`, `Int`, `Rat`, `Real`, `Complex` | `setname1/N`, `Z`, `Q`, `R`,
+`C`; `Prop`, `Type`, `Sort` are written as `OMV` identifiers (no
+OpenMath CD defines Lean's universes)
+|`→`, `↔`, `∧`, `∨`, `¬`, `⊕` | `logic1/implies`, `equivalent`, `and`,
+`or`, `not`, `xor`
+|application `f a b` | `OMA(f, a, b)` — unlike multiplication, which is
+`arith1/times`
+|`a = b`, `a ∈ b` | `relation1/eq`, `set1/in`
+|`def … := body` | `relation1/eq(name arguments, body)` under the
+binders
+|===
+
+OpenMath parsing converts `quant1/forall` and `quant1/exists` bindings
+(typed bound variables through `OMATTR(sts:type, …)`) back to
+`Quantifier` nodes and `setname1` sorts back to `TypeName`, so a Lean
+theorem's statement survives Lean → OpenMath → Formula → Lean. Other
+bindings, including `fns1/lambda` outside `arith1/sum`/`product`, keep
+the retained semantic XML they had before; `fun` therefore reads back as
+opaque XML through OpenMath (fidelity limit below).
+
+`Formula#to_lean` also writes Formulas parsed from the other notations:
+common relations, arithmetic, connectives, `∀`/`∃`, `\mathbb{N}`,
+Greek identifiers, fenced groups and `\frac`/`^`/`\sqrt` map to Lean
+spellings; `to_lean(kind: :theorem, name: "…")` wraps an expression as a
+declaration with `:= by sorry`. Nodes with no faithful Lean spelling (for
+example a `Sum` from AsciiMath) raise `Plurimath::Lean::UnsupportedError`.
+The CLI uses the same `VALID_TYPES` registry:
+
+[source,sh]
+----
+plurimath convert -i 'theorem add_comm (a b : Nat) : a + b = b + a := by sorry' \
+  -f lean -t latex
+plurimath convert -i 'theorem add_comm (a b : Nat) : a + b = b + a := by sorry' \
+  -f lean -t openmath
+plurimath convert -i '\forall x : \mathbb{N}, x = x' -f latex -t lean
+----
+
+=== Fidelity limits
+
+This subset reconstructs notation and statement structure only. It does
+not represent, and does not pretend to reconstruct:
+
+* **elaboration and typeclasses**: `[inst : C]` is kept as an instance
+  binder node and rendered as a bracketed group; instance resolution,
+  default instances, coercion insertion and `↑` coercions are not
+  elaborated; implicitness is presentation, not an elaboration rule;
+* **dependent types and universes**: binder types are expressions, not
+  elaborated `Expr`s; Pi/Sigma types, universe levels and level
+  unification are not computed; `Type*` is normalized to `Type`;
+* **definitional equality**: `def`, `abbrev`, reducibility, `rfl`,
+  `simp` and rewriting are never interpreted; a proof body is opaque and
+  `sorry` is emitted unless `proof: :preserve` keeps the original text;
+* **notation, macros and delaborators**: `notation`, `notation3`,
+  `infix`, `prefix`, `syntax`, `macro`, structures, inductives,
+  classes and instances are outside the subset; `∑`/`∏`, `let`, `match`,
+  `if`, `where`, `do`, `by` terms, `have`, `calc`, `⟨…⟩` tuples, set
+  builders and list literals are not parsed;
+* **imports and namespaces**: `import` names are preserved, not
+  resolved; `open`/`variable`/`universe`/`set_option` are skipped, so a
+  declaration that depends on section `variable`s must bind its own
+  variables to be self-contained;
+* **OpenMath**: `Prop`/`Type`/`Sort` have no standard OpenMath CD and
+  are emitted as `OMV`; `fun` writes `fns1/lambda` but reads back only
+  as retained XML; `∈` writes `set1/in` and reads back; mixed
+  type-ascriptions or notation not in the table refuse explicitly
+  rather than guessing;
+* **elaboration of statement meaning**: translating a Lean `Prop` into
+  MathML, LaTeX or OpenMath loses Lean's propositions-as-types reading;
+  the OpenMath form is a notation-level reconstruction, not a
+  type-checked formula.
+
+Nothing here validates a statement with `lean`; an optional external
+check is a separate step.
+
+== Metamath statement prototype (`:metamath`)
+
+`Plurimath::Math.parse(text, :metamath)` reads a Metamath database's
+statement structure (`Plurimath::Metamath` in
+`lib/plurimath/metamath/`): `$c` constants, `$v` variables, `$f` floating
+hypotheses, `$e` essential hypotheses, `$d` disjoint-variable groups,
+`$a` syntax axioms and assertion axioms, `$p` theorems, `${ … $}` blocks,
+and `$( … $)` comments. Each assertion (`$p` theorem or `$a` axiom with
+typecode `|-`) becomes a `Metamath::Theorem` node carrying its label,
+typecode, raw statement tokens, parsed statement Formula, frame
+hypotheses (`Metamath::Hypothesis`: floating or essential), disjoint
+groups and opaque proof text. Essential hypotheses are parsed at theorem
+time from the active frame, so block-scoped declarations do not leak.
+
+Syntax axioms define the grammar: an `$a wff ( ph -> ps ) $.` defines a
+`wff` pattern whose variables (typed by the active `$f` hypotheses, with
+built-in set.mm defaults for `ph`/`ps`/…, `x`/`y`/… and `A`/`B`/…) are
+sub-nonterminals; patterns are tried in order with backtracking, and a
+variable typed by `$f` matches as a leaf. A small built-in grammar
+covers common `wff`/`class` forms so a bare expression such as
+`( ph -> ps )` also parses. Literal tokens map to the shared symbols
+(`->`, `<->`, `-.`, `/\`, `\/`, `A.`, `E.`, `e.`, `=`, `=/=`, `(/)`,
+`C_`, `u.`, `i^i`, …); the set.mm wff variables `ph`, `ps`, `ch`, `th`,
+… map to φ, ψ, χ, θ, … and other variables stay identifiers.
+
+Presentation renders a theorem's essential hypotheses as premises before
+`⊢` and its statement (`φ ⊢ φ → ψ`, or `⊢ φ → ψ` with no premises), so
+the usual Formula writers produce MathML, LaTeX, AsciiMath, UnicodeMath,
+OMML and HTML. OpenMath output writes the statement with the essential
+hypotheses as nested `logic1/implies` premises. `Formula#to_metamath`
+writes a `Theorem` node back as a self-contained `$c`/`$v`/`$f`/`$e`/
+`$d`/`$p` (or `$a`) snippet, and writes a plain Formula as Metamath
+tokens; `to_metamath` on a bare expression is the reverse direction.
+
+Proofs stay opaque: the `$=` proof tokens are stored as a joined string
+and written back unchanged, and a missing proof is written `$= ? $.`.
+No proof step is checked, the proof is never used to reconstruct a
+theorem, and an unparseable statement refuses with
+`Plurimath::Metamath::ParseError`. Using a different proof verifier (for
+example `mm-lean4`, below) remains the consumer's choice. Limits: full
+`set.mm` relies on the database's own syntax axioms; syntax axioms with
+optional tokens, syntax definitions added after a theorem, and the
+`$[ … $]` include directive are outside the prototype; `$d` groups are
+kept as written, not expanded into pairs across frames; a bare expression
+uses the built-in grammar only.
+
+== Statement interchange matrix (2026)
+
+The matrix records what exists for *statements* (not proof bodies), and
+where Plurimath's semantic layer can feed or be fed. "Notation" means a
+shared Formula/OpenMath/MathML statement; "logic" means an elaborated
+term in a logical framework.
+
+[cols="2,3,3,3"]
+|===
+|System |Statement export |Translator or bridge |Gap
+
+|Lean 4 / Mathlib
+|Plurimath `:lean` subset; Mathlib has no official OpenMath/MathML
+statement export
+|lean2dk (Dedukti), Lean4Less (Lean → Dedukti, removing definitional
+equalities), MathML4Lean (LaTeX → MathML at build time, 2,000 of 2,113
+Mathlib docstring spans byte-identical to a Rust oracle),
+OpenSymbolicRules/Lean (`*.osr.json` rules grounded in OpenMath CDs),
+imprimatur (Lean ↔ paper LaTeX), PyLeanX
+|full elaboration, dependent types, typeclasses, universes and
+definitional equality are outside the statement layer
+
+|Coq / Rocq
+|no Plurimath subset
+|CoqInE (Rocq → Dedukti)
+|statement extraction to a shared notation not built; CoqInE carries
+elaborated terms, not notation
+
+|Isabelle/HOL
+|no Plurimath subset
+|isabelle_dedukti (Isabelle → Dedukti)
+|statement extraction not built
+
+|HOL Light
+|no Plurimath subset
+|hol2dk (HOL Light → Dedukti)
+|no HOL Light/HOL4 → Lean importer is known (gap noted in #848)
+
+|HOL4
+|no Plurimath subset
+|none to Lean
+|gap noted in #848
+
+|Agda
+|no Plurimath subset
+|none known in the 2026 spike set
+|gap
+
+|Metamath (`set.mm`)
+|Plurimath `:metamath` prototype; `$d`/`$f`/`$e` as semantic structure
+|a `set.mm` theory checked in Dedukti; mm-lean4 is a verifier, not an
+importer
+|proof checking stays with Metamath verifiers or Dedukti; mm-lean4 does
+not import statements
+
+|Dedukti / Lambdapi
+|λΠ-calculus modulo rewriting as logical-framework hub
+|lean2dk, CoqInE, hol2dk, isabelle_dedukti, mml2lambdapi (Mizar),
+Personoj (PVS), Alethe/TSTP SMT proofs into Lambdapi,
+isabelle_dedukti, a set.mm theory in Dedukti
+|notation/presentation interchange is separate from the λΠ encoding;
+Plurimath statements can annotate OpenMath sidecars, not replace the
+logical framework
+
+|MMT / OMDoc
+|theory graphs and OpenMath content
+|OMDoc/MMT consume OpenMath; `sts:type` attributes on bound variables
+|not a proof kernel; theory-graph integration not implemented
+
+|ICC IR (2026 proposal)
+|four-constructor intermediate representation for proof interchange
+|proposal stage
+|not yet a stable target; watch
+
+|Plurimath / OpenMath
+|shared Formula model; OpenMath 2/3, Content MathML, MathML, LaTeX,
+AsciiMath, UnicodeMath, OMML, HTML
+|this layer: Lean 4 and Metamath statements; OpenMath quant1/sts/setname1
+mapping
+|elaborated logic remains outside; new proof languages need their own
+statement readers
+|===
+
+== Proof-hub research spike (2026)
+
+=== Dedukti / Lambdapi
+
+Dedukti and Lambdapi (λΠ-calculus modulo rewriting) are the closest
+thing to a logical-framework hub: translators exist from Lean (lean2dk),
+Coq/Rocq (CoqInE), HOL Light (hol2dk), Isabelle (isabelle_dedukti), Mizar
+(mml2lambdapi) and PVS (Personoj), SMT proofs in the Alethe/TSTP family
+target Lambdapi, and a `set.mm` theory has been checked in Dedukti.
+Lean4Less is the targeted approach for Lean → Dedukti: it removes Lean's
+definitional equalities so the translation fits the framework's
+rewriting discipline. These translators carry statements *and* proof
+terms; none of them is a notation/presentation interchange and none
+renders a statement to MathML or LaTeX.
+
+=== MMT / OMDoc and ICC IR
+
+MMT/OMDoc model theory graphs over OpenMath content and already use
+`OMATTR`/`sts:type` for typed objects; they complement a proof hub but do
+not check proofs. A 2026 ICC proposal describes a four-constructor
+intermediate representation for proof interchange; it is a proposal, not
+yet a stable target. Plurimath's semantic layer is notation-level and
+should stay independent of either.
+
+=== Gaps noted
+
+* No HOL Light or HOL4 → Lean importer is available; hol2dk goes through
+  Dedukti.
+* `mm-lean4` is a verifier, not a Metamath → Lean importer.
+* Mathlib has no official OpenMath or MathML export; MathML4Lean
+  generates MathML from docstring LaTeX spans, not from elaborated
+  terms.
+* EuroProofNet Working Group 1 coordinates proof-tool interoperability;
+  there is no shared notation-level statement interchange standard yet.
+* Proof bodies are not exchanged by Plurimath; a proof-exchange pipeline
+  must hand proof terms to a kernel or framework.
+
+=== Recommendation
+
+1. Plurimath remains the **statement and notation layer**: the Lean 4
+   subset and the Metamath prototype here, with OpenMath as the semantic
+   exchange form and MathML/LaTeX as presentation forms.
+2. For proof exchange, point users at **Dedukti/Lambdapi** through the
+   existing translators (lean2dk, CoqInE, hol2dk, isabelle_dedukti,
+   mml2lambdapi) and keep proof kernels separate; Plurimath never claims
+   to verify a proof.
+3. Track **MMT/OMDoc** for theory graphs and the **ICC IR** as a future
+   proof-level target, and monitor `mm-lean4` and Lean4Less for changes
+   in the Metamath/Lean direction.
+4. Extend the statement-interchange matrix incrementally: readers for
+   Coq/Rocq, Isabelle/HOL and HOL Light at the notation level, and fuller
+   `set.mm` syntax handling, are the next slots; each must keep the
+   explicit fidelity-limit note that elaboration and proof terms are not
+   reconstructed.
+
+== Liaison list
+
+* W3C MathML Working Group (MathML 4 presentation and `intent`)
+* OpenMath Society (content dictionaries: `logic1`, `quant1`,
+  `fns1`, `set1`, `setname1`, `sts`)
+* EuroProofNet Working Group 1 (proof-tool interoperability)
+* CalConnect TC UNITS (units and measurement, shared with the
+  uncertainty/UnitsML side of Plurimath)
+
+== Roadmap and open gaps
+
+* Corpi: local additive fixtures live in
+  `spec/fixtures/proof-interchange/` (`lean/*.lean`,
+  `metamath/*.mm`); a shared testsuite generation can pin them once the
+  cross-repository workflow accepts them.
+* Lean: additional reading of `structure`/`inductive` headers, `let`,
+  `fun` through OpenMath, `∑`/`∏`, universe parameters and notation
+  declarations; optional external syntax check with `lean`.
+* Metamath: complete `set.mm` syntax handling and `$[ … $]` includes;
+  optional projection of `$e`/`$d` into OpenMath typing/hypothesis
+  attributes.
+* Proof languages: Coq/Rocq, Isabelle/HOL, Agda and HOL Light statement
+  readers into the same shared model.

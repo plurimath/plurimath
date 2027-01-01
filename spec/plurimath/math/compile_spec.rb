@@ -23,6 +23,9 @@ RSpec.describe Plurimath::Math::Compile do
       content_mathml: '<math xmlns="http://www.w3.org/1998/Math/MathML">' \
                       "<apply><plus/><cn>1</cn><cn>2</cn></apply></math>",
       typst: "x^2 + 1/2",
+      lean: "theorem add_comm (a b : Nat) : a + b = b + a := by sorry",
+      metamath: "$c wff |- $. $v ph ps $. $f wff ph $. $f wff ps $. " \
+                "$a wff ( ph -> ps ) $. $p ax1 |- ( ph -> ps ) $= ? $.",
     }
   end
 
@@ -38,6 +41,8 @@ RSpec.describe Plurimath::Math::Compile do
     when :openmath then formula.to_openmath
     when :content_mathml then formula.to_content_mathml
     when :typst then formula.to_typst
+    when :lean then formula.to_lean
+    when :metamath then formula.to_metamath
     end
   end
 

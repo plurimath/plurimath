@@ -25,13 +25,19 @@ module Plurimath
       # demand from the class tree instead of listing every node class.
       class NodeClassMap
         DYNAMIC = Plurimath.shareable(->(map, name) { map[name] })
+        # The namespaces whose Core subclasses may travel in a polymorphic
+        # node field. Lean and Metamath nodes render through the same writers
+        # and round-trip through to_hash / from_hash like Math nodes.
+        PREFIXES = Plurimath.shareable(
+          %w[Plurimath::Math:: Plurimath::Lean:: Plurimath::Metamath::].freeze,
+        )
 
         def [](name)
           map = Plurimath::Context.current.runtime.derived(self) { {} }
           return map[name] if map.key?(name)
 
           klass = begin
-            name.is_a?(String) && name.start_with?("Plurimath::Math::") &&
+            name.is_a?(String) && PREFIXES.any? { |prefix| name.start_with?(prefix) } &&
               Object.const_get(name)
           rescue NameError
             nil

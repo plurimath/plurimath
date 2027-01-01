@@ -13,7 +13,7 @@
   "tools": [
     {
       "name": "plurimath_validate",
-      "description": "Validate formula text in one math notation (asciimath, latex, unicode, mathml, omml, html, unitsml, pma, openmath, content_mathml, typst). Returns ok with parsed-tree statistics, or a structured diagnostic with code, byte_offset, char_offset, category, message and cause. Never raises for malformed input.",
+      "description": "Validate formula text in one math notation (asciimath, latex, unicode, mathml, omml, html, unitsml, pma, openmath, content_mathml, lean, metamath, typst). Returns ok with parsed-tree statistics, or a structured diagnostic with code, byte_offset, char_offset, category, message and cause. Never raises for malformed input.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -35,6 +35,8 @@
               "pma",
               "openmath",
               "content_mathml",
+              "lean",
+              "metamath",
               "typst"
             ]
           },
@@ -113,6 +115,8 @@
               "pma",
               "openmath",
               "content_mathml",
+              "lean",
+              "metamath",
               "typst"
             ]
           },
@@ -191,6 +195,8 @@
               "pma",
               "openmath",
               "content_mathml",
+              "lean",
+              "metamath",
               "typst"
             ]
           },
@@ -207,6 +213,7 @@
               "asciimath",
               "openmath",
               "content_mathml",
+              "lean",
               "typst"
             ]
           },
