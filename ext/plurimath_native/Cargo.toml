@@ -1,0 +1,27 @@
+# Plurimath Native Extension
+#
+# The MRI tier of plurimath: a cdylib defining Plurimath::Native and
+# Plurimath::Numeric::Native through magnus, binding the plurimath-rs
+# crate directly.
+
+[package]
+name = "plurimath_native"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# rb-sys for Ruby C API - WITHOUT link-ruby for dynamic extension
+rb-sys = { version = "0.9.124", features = ["global-allocator"] }
+
+# magnus for Ruby bindings
+magnus = { version = "0.9" }
+
+# The engine with its magnus bindings, pinned to the engine revision the
+# gem ships; bumped with the engine's release train so platform gems stay
+# byte-reproducible.
+plurimath = { git = "https://github.com/plurimath/plurimath-rs", rev = "714208e9ce5641d6be971fe7043686fdbf0e03cf", features = ["ruby", "facade", "numeric", "quantity"] }

@@ -37,7 +37,7 @@ module Plurimath
         case result
         when ::Openmath::Evaluation::Uncertain
           Math::Evaluation::Result.new(value: result.value, quantity: result)
-        when Numeric
+        when ::Numeric
           Math::Evaluation::Result.new(value: result)
         else
           raise Errors::Evaluation::UnsupportedExpressionError,

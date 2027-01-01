@@ -618,7 +618,7 @@ module Plurimath
         end
 
         def numeric_binding?(value)
-          (value.is_a?(Numeric) && value.real?) ||
+          (value.is_a?(::Numeric) && value.real?) ||
             (value.is_a?(String) && exact_decimal_string?(value))
         end
 

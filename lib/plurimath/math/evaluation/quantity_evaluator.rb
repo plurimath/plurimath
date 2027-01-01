@@ -106,7 +106,7 @@ module Plurimath
         def quantity(value)
           original = value if value.is_a?(::Unitsml::Quantity)
           magnitude = original ? original.value : value
-          unless magnitude.is_a?(Numeric) && magnitude.real? && magnitude.finite?
+          unless magnitude.is_a?(::Numeric) && magnitude.real? && magnitude.finite?
             raise Errors::Evaluation::InvalidBindingError.new("quantity magnitude", magnitude)
           end
           # Conversion may rationalize a limited magnitude. Preserve the

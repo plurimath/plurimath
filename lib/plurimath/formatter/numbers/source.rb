@@ -91,7 +91,7 @@ module Plurimath
         end
 
         def validate_numeric!(value)
-          valid_type = value.is_a?(Numeric) || value.is_a?(String)
+          valid_type = value.is_a?(::Numeric) || value.is_a?(String)
           return if valid_type && (non_decimal_base? || NUMERIC_PATTERN.match?(raw))
 
           raise Plurimath::Errors::InvalidNumber, value

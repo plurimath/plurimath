@@ -5,7 +5,7 @@ module Plurimath
     module Evaluation
       # Exact rational expression algebra. Sampling never substitutes a
       # finite Taylor series for a reciprocal.
-      class SamplingFraction < Numeric
+      class SamplingFraction < ::Numeric
         attr_reader :numerator, :denominator, :size
 
         def initialize(numerator, denominator = nil)
