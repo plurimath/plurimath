@@ -61,12 +61,22 @@ module Plurimath
         "Mprescripts" => :mprescripts_to_prescripts,
       }.freeze
 
-      def initialize
+      def initialize(annotations: nil)
         @memoized = {}
+        @annotation_groups = annotations || []
       end
 
-      # Main entry point: Mml model → Plurimath model
-      def mml_to_plurimath(mml_node)
+      # Main entry point: Mml model → Plurimath model.
+      #
+      # MathML 4 allows `intent` and `arg` on any element (plurimath#853):
+      # any translated node whose source element carries them is wrapped in
+      # Function::Intent / Function::Arg, so the annotation survives a read
+      # and is written back. An mrow whose intent is a measurement-uncertainty
+      # marker is read into Function::Uncertainty instead, which owns that
+      # intent. `annotate_arg: false` translates one element without its own
+      # arg (the uncertainty reader takes the `arg="unit"` child's content,
+      # not the marker's argument annotation).
+      def mml_to_plurimath(mml_node, annotate_arg: true)
         return nil if mml_node.nil?
         return text_node_to_plurimath(mml_node) if mml_node.is_a?(String)
 
@@ -74,10 +84,75 @@ module Plurimath
         raise "Unknown mml node type: #{mml_node.class}" unless translation
         return if translation == :skip
 
-        send(translation, mml_node)
+        result = send(translation, mml_node)
+        return nil if result.nil?
+        return annotate_math_root(result, mml_node, annotate_arg) if math_root?(mml_node)
+
+        result = wrap_arg(result, mml_node) if annotate_arg
+        wrap_intent(result, mml_node)
       end
 
       private
+
+      def wrap_arg(result, mml_node)
+        arg = attribute_of(mml_node, :arg)
+        return result unless present_attr?(arg)
+
+        Plurimath::Math::Function::Arg.new(
+          result,
+          Plurimath::Math::Symbols::Symbol.new(arg),
+        )
+      end
+
+      def wrap_intent(result, mml_node)
+        intent = attribute_of(mml_node, :intent)
+        return result unless present_attr?(intent)
+        return result if result.is_a?(Plurimath::Math::Function::Uncertainty)
+        return result if result.is_a?(Plurimath::Math::Function::Intent)
+
+        Plurimath::Math::Function::Intent.new(
+          result,
+          Plurimath::Math::Function::Text.new(intent),
+        )
+      end
+
+      # <math> keeps its Formula root: its own annotations wrap the content
+      # inside it. A single-child formula is unwrapped first so a read, write,
+      # re-read cycle gives the same node tree.
+      def annotate_math_root(formula, mml_node, annotate_arg)
+        content = formula.value.length == 1 ? formula.value.first : formula
+        annotated = content
+        if annotate_arg
+          arg = attribute_of(mml_node, :arg)
+          if present_attr?(arg)
+            annotated = Plurimath::Math::Function::Arg.new(
+              annotated,
+              Plurimath::Math::Symbols::Symbol.new(arg),
+            )
+          end
+        end
+        intent = attribute_of(mml_node, :intent)
+        if present_attr?(intent)
+          annotated = Plurimath::Math::Function::Intent.new(
+            annotated,
+            Plurimath::Math::Function::Text.new(intent),
+          )
+        end
+        return formula if annotated.equal?(content)
+
+        Plurimath::Math::Formula.new(
+          [annotated],
+          display_style: formula.displaystyle,
+        )
+      end
+
+      def attribute_of(mml_node, name)
+        mml_node.public_send(name) if mml_node.respond_to?(name)
+      end
+
+      def math_root?(mml_node)
+        mml_node.is_a?(Mml::Base::Math)
+      end
 
       # The translator for a node: the nearest ancestor (the node's own
       # class first, so a substituted subclass still translates as its
@@ -135,10 +210,9 @@ module Plurimath
         fill_ternary_third_values(mrow_obj.value)
         return mrow_obj.value.first if mrow_obj.value.length == 1
 
-        if mrow.respond_to?(:intent) && mrow.intent && !mrow.intent.empty?
-          content = mrow_obj.is_a?(Plurimath::Math::Formula) ? mrow_obj : Plurimath::Math::Formula.new([mrow_obj])
+        if mrow.respond_to?(:intent) && present_attr?(mrow.intent)
           return Plurimath::Math::Function::Intent.new(
-            content,
+            mrow_obj,
             Plurimath::Math::Function::Text.new(mrow.intent),
           )
         end
@@ -169,7 +243,7 @@ module Plurimath
           )
         end
 
-        unit = mml_to_plurimath(units.first)
+        unit = mml_to_plurimath(units.first, annotate_arg: false)
         return if unit.nil?
 
         unit.is_a?(Plurimath::Math::Formula) ? unit : Plurimath::Math::Formula.new([unit])
@@ -673,8 +747,41 @@ module Plurimath
                                                 :annotation)
         annotations += build_annotation_entries(semantics.annotation_xml_value,
                                                 :"annotation-xml")
-        Plurimath::Math::Function::Semantics.new(content,
-                                                 annotations.empty? ? nil : annotations)
+        metas = captured_annotation_meta
+        unless metas
+          fallback = []
+          fallback += build_annotation_meta(semantics.annotation_value,
+                                            :annotation)
+          fallback += build_annotation_meta(semantics.annotation_xml_value,
+                                            :"annotation-xml")
+          metas = fallback if fallback.any? { |meta| !meta.empty? }
+        end
+        Plurimath::Math::Function::Semantics.new(
+          content,
+          annotations.empty? ? nil : annotations,
+          metas,
+        )
+      end
+
+      # The captured metadata of the next semantics group, reordered to
+      # match the annotation entries (annotation first, then annotation-xml).
+      def captured_annotation_meta
+        group = @annotation_groups&.shift
+        return unless group
+
+        ordered = group.select { |entry| entry["tag"] == "annotation" } +
+          group.select { |entry| entry["tag"] == "annotation-xml" }
+        metas = ordered.map do |entry|
+          meta = entry.fetch("attributes").transform_keys(&:to_s)
+          next {} unless semantic_annotation?(meta, entry["tag"])
+
+          xml = entry["content_xml"]
+          if entry["tag"] == "annotation-xml" && !xml.nil? && !xml.strip.empty?
+            meta["content_xml"] = xml
+          end
+          meta
+        end
+        metas if metas.any? { |meta| !meta.empty? }
       end
 
       # MathML element: <maction> - read as the child it renders.

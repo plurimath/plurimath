@@ -49,6 +49,7 @@ module Plurimath
   autoload :BaseNumberPrefix, "plurimath/base_number_prefix"
   autoload :Catalog, "plurimath/catalog"
   autoload :Cli, "plurimath/cli"
+  autoload :CompilationRequest, "plurimath/compilation_request"
   autoload :Configuration, "plurimath/configuration"
   autoload :Context, "plurimath/context"
   autoload :Deprecation, "plurimath/deprecation"
@@ -66,11 +67,14 @@ module Plurimath
   autoload :ParseError, "plurimath/errors/parse_error"
   autoload :PresentationProfile, "plurimath/presentation_profile"
   autoload :SemanticUnits, "plurimath/semantic_units"
+  autoload :Semantic, "plurimath/semantic"
   autoload :InvalidTypeError, "plurimath/errors/invalid_type_error"
   autoload :Math, "plurimath/math"
   autoload :Mathml, "plurimath/mathml"
   autoload :NumberFormatter, "plurimath/number_formatter"
+  autoload :PandocFilter, "plurimath/pandoc_filter"
   autoload :Omml, "plurimath/omml"
+  autoload :Typst, "plurimath/typst"
   autoload :UnicodeMath, "plurimath/unicode_math"
   autoload :Unitsml, "plurimath/unitsml"
   autoload :Utility, "plurimath/utility"
@@ -161,9 +165,12 @@ module Plurimath
     %w[amath latexmath umath].each { |gem_name| load_typed_model(gem_name) }
     [
       Asciimath, Latex, UnicodeMath, Html, Omml, Mathml, Unitsml, Pma,
-      Openmath, ContentMathml, Math
+      Openmath, ContentMathml, Math,
+      Typst, Typst::Constants, Typst::SymbolTable, Typst::Ast, Typst::Lexer,
+      Typst::Parser, Typst::Mapper, Typst::Writer, Typst::ParseError,
+      Typst::UnsupportedError
     ]
-    %i[asciimath latex unicodemath].each { |lang| Utility.publish_symbol_tables!(lang) }
+    %i[asciimath latex unicodemath mathml].each { |lang| Utility.publish_symbol_tables!(lang) }
     UnicodeMath::Mapper::Rules.candidate_rules(nil)
     Math::Function::Nary.new.intent_names
     self

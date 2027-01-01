@@ -8,7 +8,11 @@ module Plurimath
   module EvaluationRequest
     SCHEMA = "plurimath.evaluate.numeric/1"
     QUANTITY_SCHEMA = "plurimath.evaluate.quantity/1"
+    SERIES_SCHEMA = "plurimath.evaluate.series/1"
+    CONSTRAINT_SCHEMA = "plurimath.evaluate.constraint/1"
     autoload :Quantity, "plurimath/evaluation_request/quantity"
+    autoload :Series, "plurimath/evaluation_request/series"
+    autoload :Constraint, "plurimath/evaluation_request/constraint"
     ENGINE = "plurimath.numeric/1"
     GRAMMAR = "plurimath.numeric-ast/1"
     DECIMAL = /\A[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z/
@@ -29,6 +33,12 @@ module Plurimath
       request = JSON.parse(json)
       if request.is_a?(Hash) && request["schema"] == QUANTITY_SCHEMA
         return Quantity.call(request)
+      end
+      if request.is_a?(Hash) && request["schema"] == SERIES_SCHEMA
+        return Series.call(request)
+      end
+      if request.is_a?(Hash) && request["schema"] == CONSTRAINT_SCHEMA
+        return Constraint.call(request)
       end
 
       keys!(request, %w[schema ast bindings mode guard_digits], %w[schema ast])

@@ -1,0 +1,309 @@
+= Series aggregations and constraint evaluation (PM 1011 / PM 1012)
+
+This page documents the Ruby API and serialized request profiles for the
+PM 1009-1013 semantic math program slice implemented in the `plurimath` gem:
+
+* the series value and its aggregations (PM 1011 clause 8), including the
+  type A loop end to end through the GUM propagation of PM 1011 clause 6;
+* the constraint evaluation (PM 1012): simple and guarded acceptance, the
+  conditional zone, the signed residual under the PM 1004 accuracy classes,
+  and the applicability guards;
+* the serialized request profiles `plurimath.evaluate.series/1` and
+  `plurimath.evaluate.constraint/1` (PM 1013 request/response discipline);
+* two sealed local corpus generations replayed by the spec suite.
+
+The register documents are PM 1009 (the quantity type system), PM 1010 (the
+expression language), PM 1011 (evaluation processing), PM 1012 (constraint
+evaluation) and PM 1013 (the embedded-consumer contract).
+
+== Series (PM 1011 clause 8)
+
+`Plurimath::Math::Evaluation::Series` is the ordered quantity values with an
+optional index axis and one unit. Every element is a `Unitsml::Quantity`;
+magnitudes are exact integers, rationals, `BigDecimal` values or exact decimal
+strings (binary floats are refused). A series of different dimensions raises
+`Plurimath::Errors::Evaluation::DimensionMismatch`; a series of one dimension
+in different units is a mixed-unit construction refusal
+(`Series::InvalidSeries`).
+
+[source,ruby]
+----
+series = Plurimath::Math::Evaluation::Series.from_magnitudes(
+  ["9.8", "10.0", "10.2"], unit: "V", axis: ["t0", "t1", "t2"]
+)
+Plurimath::Math::Evaluation::Series.count_of(series)   # => 3
+Plurimath::Math::Evaluation::Series.mean_of(series)    # => 10 V
+Plurimath::Math::Evaluation::Series.min_of(series)     # => 9.8 V
+Plurimath::Math::Evaluation::Series.max_of(series)     # => 10.2 V
+series.at("t1")                                        # => 10.0 V
+----
+
+The statistics follow JCGM 100 4.2.3 (the `n-1` experimental standard
+deviation). `stddev_of` returns a `Series::Measure` with the quantity at the
+series' unit, the exact rational sample variance and the degrees of freedom.
+An exact rational root stays exact (`Rational("2/3")`); an irrational root is
+rounded half-up to `guard_digits` significant digits (default 12).
+
+`type_a` returns the type A standard uncertainty of the mean, `s/sqrt(n)`, at
+the series' unit. Its `uncertainty_node` constructs the PM 1002
+standard-category `Math::Function::Uncertainty` node. The loop closes over
+the existing `Plurimath::Math::Evaluation::Gum` module:
+
+[source,ruby]
+----
+type_a = series.type_a(guard_digits: 12)
+# mean 10 V, sample variance 0.04 V^2, variance of the mean 1/75 V^2,
+# standard deviation 0.2 V (exact), standard uncertainty 0.115470053838 V
+formula = Plurimath::Math.parse("x^2", :asciimath)
+result = Plurimath::Math::Evaluation::Gum.analyze(
+  formula,
+  estimates: { "x" => type_a.mean.value },
+  components: {
+    "x" => { variance: type_a.variance_of_mean,
+             degrees_of_freedom: type_a.degrees_of_freedom }
+  },
+  independent: true, order: 1, guard_digits: 30,
+)
+# estimate 100, variance 16/3, effective degrees of freedom 2 (Welch-Satterthwaite)
+coverage = Plurimath::Math::Evaluation::Statistics.coverage(
+  standard_uncertainty: result[:standard_uncertainty],
+  probability: "0.95",
+  degrees_of_freedom: result[:effective_degrees_of_freedom],
+  guard_digits: 8,
+)
+# coverage factor 4.3026527
+----
+
+The aggregates refuse a non-series operand with
+`Plurimath::Errors::Evaluation::NotASeries` carrying the operand (PM 1011
+clause 9). `stddev_of` and `type_a` need at least two observations and refuse
+a shorter series with `UnsupportedExpressionError`.
+
+== Constraint evaluation (PM 1012)
+
+`Plurimath::Math::Evaluation::Constraint.evaluate` evaluates a limit, a
+result and a decision rule into a verdict.
+
+[source,ruby]
+----
+C = Plurimath::Math::Evaluation::Constraint
+def amount(text, unit) = C::Amount.from_text(text, Unitsml.parse(unit))
+C.evaluate(
+  limit: amount("100.0", "V"),
+  operator: "<=",
+  result: amount("99.7", "V"),
+  rule: { kind: :guarded, k: 2 },
+  uncertainty: { category: :expanded, magnitude: amount("0.5", "V") },
+)
+# verdict :conditional, residual -0.3 V, expanded uncertainty 0.5 V,
+# guard band 1.0 V, zone [99.0 V, 100.0 V]
+----
+
+Wire requests preserve the stated decimal places through `Constraint::Amount`
+(an integer string is exact; a decimal string is limited to its stated decimal
+places; a `BigDecimal` magnitude is limited to `precision - exponent`). The
+Ruby API accepts an `Amount` or a `Unitsml::Quantity`.
+
+=== Decision rules
+
+*Simple acceptance* has no guard band: the result satisfies the limit or it
+does not; an exact boundary comparison (`<=`, `>=`) is satisfied. *Guarded
+acceptance* has the guard band `w = k*U` (PM 1012 clause 6.2), where `U` is
+the result's expanded uncertainty. When the request states a *standard*
+uncertainty `u`, `U = k*u` per PM 1011 clause 6.3 and the band is `k*U`
+(PM 1012 clause 6.2); when it states an *expanded* uncertainty, `U` is that
+stated magnitude. The conditional zone is `[L - w, L]` for an upper limit
+(`<=`) and `[L, L + w]` for a lower limit (`>=`), closed at both ends: a
+result below (above, for a lower limit) the zone is satisfied, over the limit
+is not-satisfied, and inside the zone is conditional. The register's clause
+6.2 example (`L <= 100.0 V`, result `99.7 V ± 0.5 V`, `k = 2`) yields the
+conditional verdict, residual `-0.3 V`, band `1.0 V` and zone
+`[99.0 V, 100.0 V]`; the band edge `99.0 V` is conditional.
+
+=== Signed residual and accuracy
+
+The signed residual is `result - limit` in the limit's unit, after the result
+is converted into the limit's unit when the units differ (PM 1009 clause 5).
+It is negative under an upper limit and positive over a lower limit. The
+accuracy follows PM 1004's contamination rule: a residual of limited operands
+is limited to the coarser decimal place of its operands; exact operands stay
+exact. The residual of `99.7 V` against `100.0 V` is `-0.3 V` (limited to one
+decimal place); of `9.99 kOhm` against `10.00 kOhm` is `-0.01 kOhm`.
+(UnitsML's ASCII unit symbol for the ohm is `Ohm`; the register's `kΩ` is
+written `kOhm` in the request wire.)
+
+Dimension coherence precedes the comparison: the limit and the result (and any
+stated uncertainty) must share the dimension; otherwise
+`Plurimath::Errors::Evaluation::DimensionMismatch` carries `expected` and
+`got`.
+
+=== Applicability guards
+
+A guard is evaluated through the same evaluator path as a boolean expression
+of PM 1011:
+
+* a name equality guard — `{ name: "regime", equals: "R 134" }` against a
+  scope hash (`{ "regime" => "R 134" }`);
+* a boolean expression — a `Plurimath::Math::Formula` parsed from AsciiMath
+  with numeric scope bindings, or `{ expression: "x <= 5", bindings: { "x" => "3" } }`;
+* a literal `true` or `false`.
+
+A guard evaluating false yields the verdict `:inapplicable` with
+`applicability: :inapplicable` (no residual; the rule is still carried). A
+non-boolean guard raises `UnsupportedExpressionError`; a missing scope name
+raises `MissingVariableError`.
+
+== Serialized profiles (PM 1013 request/response discipline)
+
+Both profiles are dispatched by `Plurimath::EvaluationRequest.call(json)`:
+JSON in, canonical sorted-key JSON out, no filesystem or environment reads,
+and the version stamps `engine` and `grammar` on every response.
+
+=== `plurimath.evaluate.series/1`
+
+Request fields: `schema`, `operation`, `series` (`values` decimal strings,
+`unit`, optional `axis`), and per operation `index` (`at`) or `expression`,
+`variable`, optional `probability`, `guard_digits` (`propagate`). Operations:
+`count_of`, `min_of`, `max_of`, `mean_of`, `stddev_of`, `at`, `type_a`,
+`propagate`.
+
+`propagate` takes the series' type A standard uncertainty through the
+expression AST (the numeric/quantity AST nodes) with `Gum.analyze`
+first-order independent propagation, Welch-Satterthwaite effective degrees of
+freedom, and a coverage factor from the stated `probability` (1-8 guard
+digits) or the PM 1011 clause 6.3 default `k = 2` recorded as
+`coverage_factor_source: "default"`. `adequacy` is reported as
+`not_assessed`: the LPU-adequacy verdict is not computed by this slice.
+
+[source,json]
+----
+{
+  "schema": "plurimath.evaluate.series/1",
+  "operation": "type_a",
+  "series": { "unit": "V", "values": ["9.8", "10.0", "10.2"] },
+  "guard_digits": 12
+}
+----
+
+The response carries the exact rational mean and variances, the guard-digit
+standard deviation and standard uncertainty with their exactness flags, and
+the PM 1002 standard-category uncertainty object (`category`, `value`,
+`magnitude`, `unit`). Quantity fields carry the exact rational magnitude,
+canonical magnitude, dimension id and vector, scale, unit terms and the
+normalized unit text.
+
+=== `plurimath.evaluate.constraint/1`
+
+Request fields: `schema`, `limit` (`value`, `unit`, `operator`: `<=` or
+`>=`), `result` (`value`, `unit`, optional `uncertainty` with `category`
+`standard` or `expanded`, `magnitude` and optional `unit`), `rule` (`kind`:
+`simple` or `guarded`, with `k` for guarded), and optional `guard` and
+`scope`.
+
+[source,json]
+----
+{
+  "schema": "plurimath.evaluate.constraint/1",
+  "limit": { "value": "100.0", "unit": "V", "operator": "<=" },
+  "result": {
+    "value": "99.7", "unit": "V",
+    "uncertainty": { "category": "expanded", "magnitude": "0.5" }
+  },
+  "rule": { "kind": "guarded", "k": "2" }
+}
+----
+
+[source,json]
+----
+{
+  "engine": "plurimath.constraint/1",
+  "grammar": "plurimath.numeric-ast/1",
+  "ok": true,
+  "result": {
+    "applicability": "applicable",
+    "expanded_uncertainty": "0.5",
+    "guard_band": "1.0",
+    "residual": {
+      "canonical_magnitude": "-3/10",
+      "dimension_id": "NISTd18",
+      "dimensions": { "ElectricCurrent": "-1", "Length": "2", "Mass": "1", "Time": "-3" },
+      "magnitude": "-0.3",
+      "scale": "ratio",
+      "terms": [ { "power": "1", "prefix": null, "unit": "NISTu16" } ],
+      "unit": "V"
+    },
+    "residual_accuracy": "limited",
+    "rule": { "k": "2", "kind": "guarded" },
+    "verdict": "conditional",
+    "zone": { "lower": "99.0", "upper": "100.0" }
+  },
+  "schema": "plurimath.evaluate.constraint/1"
+}
+----
+
+Verdict strings are `satisfied`, `not-satisfied`, `conditional` and
+`inapplicable`; the rule echoes `k` as an exact decimal string. Error responses
+carry `ok: false` and a typed `error` code: `InvalidRequest`,
+`UnitSyntaxError`, `DimensionMismatch` (with `expected` and `got`),
+`UnsupportedExpressionError`, `MissingVariableError`, `UnitNotConvertible`,
+`ScaleOperationError`.
+
+== Corpus generations
+
+Two sealed local generations pin the wire:
+
+* `spec/fixtures/evaluation/pm-1011-series-v1.json` — the series aggregations,
+  `at`, type A and the type-A propagation loop (default and probability
+  coverage), plus refusal vectors;
+* `spec/fixtures/evaluation/pm-1012-constraints-v1.json` — the R 60 simple and
+  guarded vectors (including the PM 1012 clause 6.2/7 examples and the band
+  edge), the R 134 applicability guards, and refusal vectors.
+
+Each generation has schema `plurimath.evaluation-generation/1`, carries its
+register references, and seals its cases with the SHA-256 of the canonical
+JSON of the case list (`seal.cases`, `seal.cases_sha256`).
+`spec/plurimath/evaluation_pm_corpus_spec.rb` verifies the seal and replays
+every expected wire byte for byte. Regenerate the generations with:
+
+[source,sh]
+----
+bundle exec ruby -Ilib spec/support/generate_pm_corpus.rb
+----
+
+The frozen `plurimath-testsuite` evaluation corpus is not modified; these are
+additive local generations. The PM 1012 annexes name the R 60 and R 134 case
+families without literal payloads, so the vectors are derived from the
+register's stated examples and clauses. Upstreaming the generations into the
+testsuite `evaluation/` layout is a follow-up.
+
+== Remaining programme items
+
+This slice does not claim the whole PM 1009-1013 program. The following items
+remain:
+
+* PM 1011 clause 5: the numeric evaluator's uncertainty-node refusal
+  (`UnsupportedExpressionError` from PM 1004 clause 6) is not lifted. Uncertainty
+  values enter through the series and constraint profiles and the Gum module.
+* PM 1011 clause 6 propagation over the serialized request: type B distribution
+  components (rectangular, triangular, normal, U-shaped/arcsine, Student-t),
+  `uncertainty_components` arrays, correlated terms, and the GUF2 second-order
+  mode are available in the Ruby `Gum`/`Covariance` API
+  (`Gum.propagate`, `Gum.propagate_covariance`, `Gum.analyze(order: 2)`) but
+  are not wired into a request profile. The type-A loop is wired.
+* PM 1011 clause 7: the LPU-adequacy verdict (GUM-6 Annex F 2N-point check or
+  JCGM 101 7.9.5 MCM validation) and the `NonlinearityNotValidated` /
+  `InputNotNormal` refusals are not implemented; the `propagate` operation
+  reports `adequacy: "not_assessed"`.
+* PM 1011 clause 8: the predicate slice of `series.at(t)` has no syntax in the
+  register and is not implemented; `at(t)` supports the axis label or the
+  zero-based position.
+* PM 1011 clause 9: the new error classes `NotASeries` and `DimensionMismatch`
+  exist as typed errors; `UnitNotConvertible`, `UnknownUnit`,
+  `AffineUnitInAlgebra`, `NonlinearityNotValidated`, `InputNotNormal` and
+  `UndefinedOperand` are not yet separate Ruby error classes (the wire maps
+  conversion failures to `UnitNotConvertible`).
+* PM 1012 clause 9: the rendered trace (limit, result, substitution steps,
+  comparison, band, zone, verdict in MathML, LaTeX and UnicodeMath) is not
+  implemented; the wire returns the structured verdict record.
+* PM 1013: cross-runtime byte parity (TypeScript and native/Rust engines)
+  for the new profiles is not part of this Ruby slice.

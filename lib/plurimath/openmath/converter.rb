@@ -14,11 +14,11 @@ module Plurimath
         "arith1/times" => Math::Symbols::Cdot,
         "arith1/minus" => Math::Symbols::Minus,
         "arith1/unary_minus" => Math::Symbols::Minus,
-        "arith1/divided_by" => Math::Symbols::Slash,
+        "arith1/divide" => Math::Symbols::Slash,
         "arith1/power" => nil, # Function::Power, handled structurally
         "arith1/abs" => nil, # Function::Abs
-        "arith1/max" => Math::Function::Max,
-        "arith1/min" => Math::Function::Min,
+        "minmax1/max" => Math::Function::Max,
+        "minmax1/min" => Math::Function::Min,
         "relation1/eq" => Math::Symbols::Equal,
         "relation1/neq" => Math::Symbols::Ne,
         "relation1/gt" => Math::Symbols::Greater,
@@ -49,6 +49,24 @@ module Plurimath
         "arith1/abs" => Math::Function::Abs,
         "rounding1/floor" => Math::Function::Floor,
         "rounding1/ceiling" => Math::Function::Ceil,
+        "linalg1/determinant" => Math::Function::Det,
+        "transc1/exp" => Math::Function::Exp,
+        "transc1/ln" => Math::Function::Ln,
+        "transc1/sin" => Math::Function::Sin,
+        "transc1/cos" => Math::Function::Cos,
+        "transc1/tan" => Math::Function::Tan,
+        "transc1/sec" => Math::Function::Sec,
+        "transc1/csc" => Math::Function::Csc,
+        "transc1/cot" => Math::Function::Cot,
+        "transc1/sinh" => Math::Function::Sinh,
+        "transc1/cosh" => Math::Function::Cosh,
+        "transc1/tanh" => Math::Function::Tanh,
+        "transc1/sech" => Math::Function::Sech,
+        "transc1/csch" => Math::Function::Csch,
+        "transc1/coth" => Math::Function::Coth,
+        "transc1/arcsin" => Math::Function::Arcsin,
+        "transc1/arccos" => Math::Function::Arccos,
+        "transc1/arctan" => Math::Function::Arctan,
       }.freeze
 
       attr_reader :object
@@ -136,7 +154,8 @@ module Plurimath
           raise UnsupportedError.new(node.to_s, :openmath)
         end
 
-        key = "#{operator.cd}/#{operator.name}"
+        key = CdMap.canonical_key(operator.cd, operator.name) ||
+          "#{operator.cd}/#{operator.name}"
         check_binding(operator, key)
         # The pmquant quantity constructors evaluate from the retained
         # OpenMath source (Formula#evaluate); the node keeps the application
@@ -168,7 +187,7 @@ module Plurimath
           integer_operation(key, operands)
         when *UNARY_FUNCTIONS.keys
           UNARY_FUNCTIONS.fetch(key).new(operands.first)
-        when "arith1/max", "arith1/min"
+        when "minmax1/max", "minmax1/min"
           arguments = operands.flat_map.with_index do |item, index|
             index.zero? ? [item] : [Math::Symbols::Comma.new, item]
           end
@@ -253,15 +272,19 @@ module Plurimath
         case key
         when "arith1/unary_minus", "nums1/integer", "logic1/not", *UNARY_FUNCTIONS.keys then 1
         when "logic1/and", "logic1/or", "logic1/xor" then 2..Float::INFINITY
-        when "arith1/plus", "arith1/times", "arith1/max", "arith1/min" then 1..Float::INFINITY
+        when "arith1/plus", "arith1/times", "minmax1/max", "minmax1/min" then 1..Float::INFINITY
         else 2
         end
       end
 
       def check_binding(operator, key)
-        unless ::Openmath::Evaluation::BindingTable.default.lookup(operator.cd, operator.name)
-          raise UnsupportedError.new(key, :openmath)
-        end
+        # A symbol needs an operation binding in the published openmath
+        # table (through the CD map's canonical/legacy resolution), or a
+        # mapped unary conversion the Formula evaluator can compute without
+        # the openmath gem's table (the transcendentals).
+        bound = CdMap.binding_key(operator.cd, operator.name) ||
+          UNARY_FUNCTIONS.key?(key)
+        raise UnsupportedError.new(key, :openmath) unless bound
 
         base = operator.cdbase&.delete_suffix("/")
         return if base.nil? || base == "http://www.openmath.org/cd"
