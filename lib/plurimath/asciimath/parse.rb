@@ -10,8 +10,9 @@ module Plurimath
     # Parslet::ParseFailed with a cause at amath's rejection position.
     #
     # The raw tree is what Amath.parse and Amath::Parser.raw return (amath
-    # 0.1's contract); plurimath's own parsing uses the typed model from
-    # Amath.parse_model instead.
+    # 0.1's contract); plurimath's own parsing reads dialect L's bound
+    # attribute map from Amath.parse_bound (the tree Amath.parse_model
+    # builds the typed model from) and the typed model for pma.
     class Parse
       # amath is a runtime dependency (published on RubyGems); this line is
       # only guidance for installs where the gem is unexpectedly missing.

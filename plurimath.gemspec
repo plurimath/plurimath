@@ -34,7 +34,7 @@ Gem::Specification.new do |spec|
   # The Rust extension (ext/plurimath_native, magnus + rb-sys), built on
   # install; a platform without a Rust toolchain installs the pure-Ruby gem.
   spec.extensions = ["ext/plurimath_native/extconf.rb"]
-  spec.add_dependency "amath", ">= 0.2.18", "< 0.3"
+  spec.add_dependency "amath", ">= 0.2.29", "< 0.3"
   spec.add_dependency "bigdecimal"
   # the locale-symbol authority (rhoella-cldr 0.2.1's sealed 96-locale bake;
   # plurimath#649 — Plurimath MUST USE RHOELLA)

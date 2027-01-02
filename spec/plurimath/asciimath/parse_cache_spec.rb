@@ -102,7 +102,7 @@ RSpec.describe Plurimath::Asciimath::ParseCache do
       cache_in(Plurimath::Context.current).clear
     end
 
-    it "stores the parsed document and builds an independent Formula per call" do
+    it "stores the parsed bound map and builds an independent Formula per call" do
       first = Plurimath::Math.parse("x^2 + 1", :asciimath)
       second = Plurimath::Math.parse("x^2 + 1", :asciimath)
 
@@ -118,11 +118,13 @@ RSpec.describe Plurimath::Asciimath::ParseCache do
       Plurimath::Math.parse("x^2 + 1", :asciimath)
 
       key = [:legacy, ".", :ruby, Amath.artifact_path, "x^2 + 1"]
-      document = cache_in(Plurimath::Context.current).fetch(key) do
+      bound = cache_in(Plurimath::Context.current).fetch(key) do
         raise "expected #{key.inspect} to be cached"
       end
 
-      expect(document).to be_a(Amath::Model::Document)
+      expect(bound).to be_a(Hash)
+      expect(bound[:expression]).to be_a(Hash)
+      expect(bound[:decimal]).to eq(".")
     end
 
     it "keys documents by dialect" do

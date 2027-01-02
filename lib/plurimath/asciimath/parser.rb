@@ -22,13 +22,17 @@ module Plurimath
       end
       private :legacy_text
 
-      # The amath gem parses #text (dialect L, the configured engine) into
-      # its typed model, which Mapper turns into a Formula. A grammar refusal
-      # raises Parslet::ParseFailed at the position amath reports in #text.
+      # The amath gem parses #text (dialect L, the configured engine); Mapper
+      # turns the parse into a Formula. Dialect L reads the bound attribute
+      # map Amath.parse_bound returns (the tree the typed model is built
+      # from), so the mapper does not pay for one LUTAML model object per
+      # node; pma reads the typed model of Amath.parse_model. A grammar
+      # refusal raises Parslet::ParseFailed at the position amath reports in
+      # #text.
       #
-      # The typed model is memoised per Ractor (see ParseCache), so a
-      # repeated expression skips the grammar; the Formula is always built
-      # fresh from the cached document.
+      # The parse is memoised per Ractor (see ParseCache), so a repeated
+      # expression skips the grammar; the Formula is always built fresh from
+      # the cached parse.
       def parse
         Parse.new.load_amath
         parse_with_amath
@@ -41,18 +45,18 @@ module Plurimath
         configuration = Plurimath.configuration
         decimal = dialect == :pma ? "." : configuration.decimal
         engine = configuration.asciimath_engine
-        document = document_for(
+        parsed = parsed_for(
           decimal, engine, configuration.asciimath_cache_size
         )
-        Mapper.new.call(document, text)
+        Mapper.new.call(parsed, text)
       rescue ::Amath::ParseError => e
         raise Parse.parse_failed(e, text)
       end
 
-      # The typed model of #text: from this Ractor's parse cache when it is
+      # The parse of #text: from this Ractor's parse cache when it is
       # enabled, else a fresh parse. Only a successful parse is stored, so a
       # refusal leaves no entry behind and raises on every call.
-      def document_for(decimal, engine, cache_size)
+      def parsed_for(decimal, engine, cache_size)
         return parse_document(decimal, engine) if cache_size.zero?
 
         parse_cache.fetch(
@@ -61,9 +65,15 @@ module Plurimath
         ) { parse_document(decimal, engine) }
       end
 
+      # Dialect L's bound attribute map (Amath.parse_bound), or pma's typed
+      # document (Amath.parse_model).
       def parse_document(decimal, engine)
-        ::Amath.parse_model(text, dialect: dialect, engine: engine,
-                                  decimal: decimal)
+        if dialect == :pma
+          ::Amath.parse_model(text, dialect: :pma, engine: engine,
+                                    decimal: decimal)
+        else
+          ::Amath.parse_bound(text, decimal: decimal, engine: engine)
+        end
       end
 
       # The parse memo belongs to the Ractor's Runtime and is never shared.

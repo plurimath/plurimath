@@ -81,21 +81,24 @@ exists; nothing on this page changes until that happens.
 == Grammar source of truth
 
 Plurimath has no AsciiMath grammar of its own. `Plurimath::Asciimath::Parser`
-calls `Amath.parse_model(text, dialect: :legacy, engine:
+calls `Amath.parse_bound(text, engine:
 Plurimath.configuration.asciimath_engine, decimal:
-Plurimath.configuration.decimal)`, and `Plurimath::Asciimath::Mapper` turns
-the returned typed model (`Amath::Model::Document`) into a Formula with the
-rule table `Plurimath::Asciimath::Mapper::Rules`. The `:pma` input type
-goes through the same parser and mapper with `dialect: :pma`
+Plurimath.configuration.decimal)` for dialect L and reads the bound attribute
+map it returns (the capture tree `Amath.parse_model` builds the typed model
+from), and `Amath.parse_model(text, dialect: :pma, engine: ...)` for `:pma`
 (link:pma.adoc#selection[pma selection]); `:asciimath` is always dialect L.
-`Plurimath::Asciimath::Parse` stays as a tree-level entry point that returns
+`Plurimath::Asciimath::Mapper` turns either into a Formula with the
+rule table `Plurimath::Asciimath::Mapper::Rules`. Dialect L maps the bound
+map directly so parsing does not materialize one LUTAML model object per
+node. `Plurimath::Asciimath::Parse` stays as a tree-level entry point that returns
 amath's internal legacy-shaped raw tree; Plurimath's own parsing does not use
 it. The grammar is
 the amath PARG artifact `artifacts/asciimath.json`, compiled by Parsanol from
 `grammars/asciimath.parg`. That file is itself generated from
 `grammars/asciimath.parg.template` and `data/vocabulary.json`, which amath
 exports once from a pinned Plurimath revision. amath's own contracts are
-`docs/parser-contract.adoc` (the typed-model API that Plurimath uses) and
+`docs/parser-contract.adoc` (the parser API — the typed model and the bound
+attribute map — that Plurimath uses) and
 `docs/stage-contract.adoc` (the shared profile for the stage gems).
 
 Before the grammar runs, `Plurimath::Asciimath::Parser` replaces the bracket
@@ -138,13 +141,14 @@ bindings, which amath removes before returning the tree.
 Standards repeat formulas heavily: a stem set can be hundreds of distinct
 expressions where the same short expressions (`p`, `G_1`, `x`, `a`) recur
 within one document and across standards. `Plurimath::Asciimath::Parser`
-memoises the typed model that `Amath.parse_model` returns in a per-Ractor,
-bounded LRU cache (`Plurimath::Asciimath::ParseCache`), keyed by dialect,
-decimal marker, engine, amath artifact path and the preprocessed text. A hit
-skips the grammar and maps a fresh `Formula` from the cached document, so
-every caller receives its own formula tree and refusals are never cached.
-The cache is Ractor state on `Context::Runtime` and is never shared across
-Ractors or published in a Context snapshot.
+memoises the parse in a per-Ractor, bounded LRU cache
+(`Plurimath::Asciimath::ParseCache`) — dialect L's bound attribute map
+(`Amath.parse_bound`), pma's typed model (`Amath.parse_model`) — keyed by
+dialect, decimal marker, engine, amath artifact path and the preprocessed
+text. A hit skips the grammar and maps a fresh `Formula` from the cached
+parse, so every caller receives its own formula tree and refusals are never
+cached. The cache is Ractor state on `Context::Runtime` and is never shared
+across Ractors or published in a Context snapshot.
 
 The cache is configured with `Plurimath::Configuration#asciimath_cache_size`
 (default 256 entries; `0` disables it):

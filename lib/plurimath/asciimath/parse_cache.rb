@@ -2,16 +2,16 @@
 
 module Plurimath
   class Asciimath
-    # A bounded, thread-safe memo of successfully parsed amath documents for
-    # one Ractor.
+    # A bounded, thread-safe memo of successful parses for one Ractor.
     #
-    # Entries hold the Amath::Model::Document that Amath.parse_model returned,
-    # keyed by everything the parse depends on (dialect, decimal marker,
-    # engine, artifact path and the preprocessed text). A hit skips the
-    # grammar: Mapper builds a fresh Formula from the cached document, so a
-    # caller that mutates its Formula cannot affect the cache or another
-    # caller. Refusals are never stored: the parse raises to the caller and
-    # leaves the cache unchanged.
+    # Entries hold the parse result — dialect L's bound attribute map from
+    # Amath.parse_bound, or pma's Amath::Model::Document from
+    # Amath.parse_model — keyed by everything the parse depends on (dialect,
+    # decimal marker, engine, artifact path and the preprocessed text). A
+    # hit skips the grammar: Mapper builds a fresh Formula from the cached
+    # parse, so a caller that mutates its Formula cannot affect the cache or
+    # another caller. Refusals are never stored: the parse raises to the
+    # caller and leaves the cache unchanged.
     #
     # The cache is Ractor state owned by Context::Runtime (see
     # Parser#parse_cache) and is never published in a Context snapshot, so no
