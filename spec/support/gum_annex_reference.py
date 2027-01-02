@@ -4,7 +4,6 @@ normal equations; trigonometric/exponential functions use80-digit mpmath.
 """
 from pathlib import Path
 from fractions import Fraction as F
-from itertools import product
 from math import prod
 import json
 import mpmath as mp
