@@ -23,7 +23,15 @@ module Plurimath
 
       # Resolves a "__class" value to a node class. The map is filled on
       # demand from the class tree instead of listing every node class.
-      class NodeClassMap
+      #
+      # It is a Hash subclass because lutaml 0.12.84 only honors a
+      # polymorphic rule's class_map when it is a Hash. The instance stays
+      # empty ([] resolves on demand), which also keeps lutaml's compiled
+      # key-value plan off node_fields mappings and leaves hydration on the
+      # interpretive walk that resolves the concrete class per node through
+      # []. A populated plain Hash would let the compiled lane hydrate nested
+      # nodes through the declared Core type and lose the concrete class.
+      class NodeClassMap < ::Hash
         DYNAMIC = Plurimath.shareable(->(map, name) { map[name] })
         # The namespaces whose Core subclasses may travel in a polymorphic
         # node field. Lean and Metamath nodes render through the same writers
