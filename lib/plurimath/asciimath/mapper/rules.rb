@@ -1190,53 +1190,108 @@ module Plurimath
           Utility.get_class(function).new(UncertaintyTree.node(uncertainty))
         end
 
+        # Rules grouped by the key set of their pattern hash: a Parslet
+        # pattern that is a Hash matches only a node whose keys are exactly
+        # the pattern's keys (Parslet::Pattern#element_match_hash requires
+        # equal sizes), so lookup by the node's sorted keys yields every rule
+        # that could match, in the same priority order as the linear scan.
+        # Each group holds the [pattern, block] pairs of Rules.rules that
+        # share a key set; nil when a rule's pattern is not a Hash (no such
+        # rule exists) and the linear scan in Parslet::Transform must be
+        # used. Built once and shared, like the rules themselves.
+        def self.rule_index
+          @rule_index ||= begin
+            index = {}
+            ok = rules.all? do |pattern, block|
+              shape = pattern.instance_variable_get(:@pattern)
+              next false unless shape.is_a?(Hash)
+
+              key = shape.keys.sort.freeze
+              (index[key] ||= []) << [pattern, block]
+            end
+            ok ? index.transform_values(&:freeze).freeze : nil
+          end
+        end
+
         # Parslet::Transform#apply, without recursion: it transforms every
         # child left to right, then the node itself, exactly as Parslet does,
         # but keeps its own stack. A long AsciiMath sum is a tree about two
         # levels deep per term, which overflows a small (1 MiB, as on Windows)
         # stack when each level is a Ruby call.
+        #
+        # A frame is [node, keys, out, index, parent_key]: keys is node.keys
+        # for a Hash and nil for an Array (indexed directly), out is the
+        # rebuilt node, and parent_key is where the rebuilt node is stored in
+        # its parent's out.
         def apply(obj, context = nil)
           return transform_elt(obj, context) unless obj.is_a?(Hash) || obj.is_a?(Array)
 
-          stack = [apply_frame(obj)]
+          stack = [apply_frame(obj, nil)]
           loop do
             frame = stack.last
-            if frame[:index] < frame[:items].size
-              key, value = frame[:items][frame[:index]]
-              frame[:index] += 1
-              next stack.push(apply_frame(value, key)) if value.is_a?(Hash) || value.is_a?(Array)
-
-              store_applied(frame[:out], key, transform_elt(value, context))
+            keys = frame[1]
+            index = frame[3]
+            if index < (keys ? keys.size : frame[0].size)
+              frame[3] = index + 1
+              key = keys ? keys[index] : index
+              value = frame[0][key]
+              if value.is_a?(Hash) || value.is_a?(Array)
+                stack.push(apply_frame(value, key))
+              else
+                frame[2][key] = transform_elt(value, context)
+              end
             else
               stack.pop
-              result = transform_elt(frame[:out], context)
+              result = transform_elt(frame[2], context)
               return result if stack.empty?
 
-              store_applied(stack.last[:out], frame[:key], result)
+              stack.last[2][frame[4]] = result
             end
           end
         end
 
-        def apply_frame(node, key = nil)
-          items = node.is_a?(Hash) ? node.to_a : node.each_with_index.map { |v, i| [i, v] }
-          { items: items, out: node.is_a?(Hash) ? {} : [], index: 0, key: key }
+        def apply_frame(node, key)
+          if node.is_a?(Hash)
+            [node, node.keys, {}, 0, key]
+          else
+            [node, nil, [], 0, key]
+          end
         end
 
-        def store_applied(out, key, value)
-          out.is_a?(Hash) ? out[key] = value : out << value
-        end
-
-        private :apply_frame, :store_applied
+        private :apply_frame
 
         # A hash that comes back from Parslet::Transform#transform_elt matched no
         # rule. One that still holds an uncertainty tree or node would reach
         # the Formula as a raw Hash and fail only on output, so it is
         # rejected here instead. This hook runs after child traversal, once per
         # node, as #apply calls it.
+        #
+        # Only a Hash can match a rule (every pattern is a Hash), so a
+        # non-Hash node is returned as is, and a Hash is matched against the
+        # rules of its key set from #rule_index.
         def transform_elt(obj, context)
-          result = super
+          table = self.class.rule_index
+          result =
+            if table && @rules.empty?
+              obj.is_a?(Hash) ? transform_hash(obj, context, table) : obj
+            else
+              super
+            end
           UncertaintyTree.stranded!(result) if result.is_a?(Hash)
           result
+        end
+
+        # The result of the highest-priority rule whose pattern matches
+        # +hash+, or +hash+ itself when no rule does.
+        def transform_hash(hash, context, table)
+          candidates = table[hash.keys.sort]
+          return hash unless candidates
+
+          candidates.each do |pattern, block|
+            bindings = pattern.match(hash, context)
+            return call_on_match(bindings, block) if bindings
+          end
+          hash
         end
 
         # Builds Math::Function::Uncertainty from the fields of an
@@ -1401,4 +1456,5 @@ end
 
 if defined?(Ractor)
   Ractor.make_shareable(Plurimath::Asciimath::Mapper::Rules.rules)
+  Ractor.make_shareable(Plurimath::Asciimath::Mapper::Rules.rule_index)
 end
